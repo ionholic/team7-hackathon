@@ -5,7 +5,17 @@ import type { Weather } from './operations.ts'
 export const spot = { latitude: 34.91, longitude: 127.69 }
 export const windLimit = 10 // 시연 가정. 터미널 하역 중지 기준으로 바꿔 넣는다.
 export const rainLimit = 1
-export type Hour = { at: number; wind: number; gust: number; rain: number }
+export const fogLimit = 1 // 시정 km 미만
+export const heatLimit = 33 // 기상청 폭염 특보의 체감온도 기준을 기온에 단순 적용한 시연값
+// visibility는 km. 값이 없으면 Infinity, 기온이 없으면 NaN으로 둔다.
+export type Hour = {
+  at: number
+  wind: number
+  gust: number
+  rain: number
+  temp: number
+  visibility: number
+}
 export type Forecast = { date: string; fetchedAt: string; hours: Hour[] }
 
 const kst = (ms: number) => new Date(ms + 9 * 3600000)
@@ -22,7 +32,7 @@ export function forecastUrl(date: string) {
   const q = new URLSearchParams({
     latitude: String(spot.latitude),
     longitude: String(spot.longitude),
-    hourly: 'wind_speed_10m,wind_gusts_10m,precipitation',
+    hourly: 'wind_speed_10m,wind_gusts_10m,precipitation,temperature_2m,visibility',
     wind_speed_unit: 'ms',
     timezone: 'Asia/Seoul',
     start_hour: date + 'T16:00',
@@ -41,6 +51,8 @@ export function parseForecast(value: unknown, date: string): Hour[] {
       wind_speed_10m: number[]
       wind_gusts_10m: number[]
       precipitation: number[]
+      temperature_2m?: (number | null)[]
+      visibility?: (number | null)[]
     }
   }
   const u = v?.hourly_units
@@ -57,7 +69,11 @@ export function parseForecast(value: unknown, date: string): Hour[] {
       throw Error('예보 값이 누락됐습니다.')
     // 모델에 따라 순간풍속이 평균보다 낮게 나오는 시간이 있어 평균풍속을 하한으로 둔다.
     const gust = Math.max(wind, Number.isFinite(h.wind_gusts_10m?.[i]) ? h.wind_gusts_10m[i] : wind)
-    return { at, wind, gust, rain }
+    const temp = Number.isFinite(h.temperature_2m?.[i]) ? Number(h.temperature_2m![i]) : NaN
+    const meters = h.visibility?.[i]
+    const visibility =
+      Number.isFinite(meters) && u?.visibility === 'm' ? Number(meters) / 1000 : Infinity
+    return { at, wind, gust, rain, temp, visibility }
   })
   if (hours.some((x) => x.at < 0 || x.at > 2 * 1440)) throw Error('예보 날짜가 다릅니다.')
   return hours
@@ -69,6 +85,8 @@ export function peak(hours: Hour[], from: number, to: number) {
     wind: Math.max(0, ...span.map((h) => h.wind)),
     gust: Math.max(0, ...span.map((h) => h.gust)),
     rain: Math.max(0, ...span.map((h) => h.rain)),
+    temp: Math.max(-Infinity, ...span.map((h) => h.temp).filter(Number.isFinite)),
+    visibility: Math.min(Infinity, ...span.map((h) => h.visibility)),
     windy: span.filter((h) => h.wind >= windLimit).length,
   }
 }
@@ -76,7 +94,11 @@ export function peak(hours: Hour[], from: number, to: number) {
 // 근무 시간대 최댓값으로 시뮬레이션의 날씨 선택지를 고른다.
 export function skyFrom(hours: Hour[], from: number, to: number): Weather {
   const p = peak(hours, from, to)
-  return p.wind >= windLimit ? 'wind' : p.rain >= rainLimit ? 'rain' : 'clear'
+  if (p.wind >= windLimit) return 'wind'
+  if (p.rain >= rainLimit) return 'rain'
+  if (p.visibility < fogLimit) return 'fog'
+  if (p.temp >= heatLimit) return 'heat'
+  return 'clear'
 }
 
 export async function loadForecast(date = nightOf(), signal?: AbortSignal): Promise<Forecast> {

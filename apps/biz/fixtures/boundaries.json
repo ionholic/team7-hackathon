@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "timeZone": "Asia/Seoul",
+  "importMay": [
+    "등록 가능", "등록 가능", "등록 가능", "등록 가능",
+    "중복 항차", "중복 항차", "필수 항목 누락", "5월 날짜 확인",
+    "검수 시각 확인", "검수 시각 확인", "검수 시각 확인", "근무조·강도 확인", "근무조·강도 확인"
+  ],
+  "port": [
+    {"label":"강풍만 발생", "sky":"wind", "recheck":false, "slip":0, "first":300, "shortage":false, "cover":false, "end":"06:00", "wait":120, "rest":60, "work":29, "load":30},
+    {"label":"준비 여유를 모두 사용", "sky":"clear", "recheck":false, "slip":30, "first":300, "shortage":false, "cover":false, "end":"06:00", "wait":120, "rest":60, "work":29, "load":30},
+    {"label":"여유 초과 첫 눈금", "sky":"clear", "recheck":false, "slip":45, "first":300, "shortage":false, "cover":false, "end":"06:15", "wait":135, "rest":60, "work":29, "load":30.125},
+    {"label":"지원자 미배정", "sky":"rain", "recheck":true, "slip":90, "first":330, "shortage":true, "cover":false, "end":"07:00", "wait":210, "rest":0, "work":36.5, "load":38.25},
+    {"label":"지원자 배정 후", "sky":"rain", "recheck":true, "slip":90, "first":330, "shortage":true, "cover":true, "end":"07:00", "wait":150, "rest":60, "work":36.5, "load":37.75},
+    {"label":"최대 지연과 긴 첫 검수", "sky":"wind", "recheck":true, "slip":180, "first":360, "shortage":false, "cover":false, "end":"08:30", "wait":210, "rest":60, "work":39, "load":40.75}
+  ],
+  "disclosure": [
+    {"label":"참여자 9명, 응답쌍 20건", "unique":9, "pairs":20, "up":5, "show":false},
+    {"label":"참여자 10명, 응답쌍 20건", "unique":10, "pairs":20, "up":5, "show":true},
+    {"label":"상승 0건", "unique":10, "pairs":10, "up":0, "show":true},
+    {"label":"응답 없음", "unique":0, "pairs":0, "up":0, "show":false},
+    {"label":"참여자가 응답쌍보다 많음", "unique":11, "pairs":10, "up":2, "show":false},
+    {"label":"상승이 응답쌍보다 많음", "unique":10, "pairs":10, "up":11, "show":false},
+    {"label":"응답쌍이 근무 25건보다 많음", "unique":12, "pairs":26, "up":8, "show":false}
+  ]
+}

@@ -10,31 +10,21 @@ import {
   RefreshCw,
   Ship,
   HelpCircle,
-  Check,
 } from 'lucide-react'
 import { num, time } from './model.ts'
 import {
-  cases,
   compact,
   deltaText,
   plannedLoad,
-  sameConditions,
   standByWeight,
   type Scenario,
   type Simulation,
   type Weather,
+  weather as skies,
 } from './operations.ts'
+import { chains, factors, normal, normalRun, offDuty, slices, skyMetric } from './fatigueFactors.ts'
 import {
-  chains,
-  factors,
-  leadChain,
-  normal,
-  normalRun,
-  offDuty,
-  slices,
-  stepChanges,
-} from './fatigueFactors.ts'
-import {
+  fogLimit,
   loadForecast,
   peak,
   skyFrom,
@@ -44,6 +34,7 @@ import {
   type Hour,
 } from './liveWeather.ts'
 import './portBoard.css'
+import { findTrial, fromSky, recovery } from './weatherLab.ts'
 
 const from = 16 * 60,
   until = 34 * 60
@@ -51,6 +42,7 @@ const pos = (m: number) => (100 * (Math.min(Math.max(m, from), until) - from)) /
 const at = (m: number) => ({ left: pos(m) + '%' })
 const span = (a: number, b: number) => ({ left: pos(a) + '%', width: pos(b) - pos(a) + '%' })
 const ticks = [16, 19, 22, 24, 27, 30, 33]
+const hotLine = 30 // 시간표 배경 표시용. 예보 판정 기준(heatLimit)과는 별도.
 
 export function skyHours(s: Simulation, forecast: Forecast | null): Hour[] {
   if (forecast) return forecast.hours.filter((h) => h.at >= from && h.at < until)
@@ -59,6 +51,8 @@ export function skyHours(s: Simulation, forecast: Forecast | null): Hour[] {
     wind: s.sky.speed,
     gust: s.sky.speed,
     rain: s.sky.rain,
+    temp: s.sky.temp,
+    visibility: s.sky.visibility,
   }))
 }
 
@@ -82,30 +76,29 @@ export function FactorControls({
   toDispatch: () => void
 }) {
   const p = forecast ? peak(forecast.hours, 1140, r.end) : null
-  const wind = p ? p.wind : r.sky.speed,
-    rain = p ? p.rain : r.sky.rain
   const two = r.calls[1]
-  const windy = wind >= windLimit,
-    wet = rain >= rainLimit
+  const trial = findTrial(s)
   const tone = (warn: boolean, alert = false): Tone => (alert ? 'alert' : warn ? 'warn' : 'ok')
   return (
     <section className="factorTiles" aria-label="오늘 밤 피로 요인과 현장 조건">
-      <div className={'factorTile ' + tone(windy || wet)}>
+      <div className={'factorTile ' + tone(s.sky !== 'clear')}>
         <small>
           <CloudSun size={15} /> 날씨
         </small>
-        <b>{(p ? '예보 최대 ' : r.sky.name + ' ') + num(wind) + ' m/s'}</b>
+        <b>{p ? '예보 최대 ' + num(p.wind) + ' m/s' : skyMetric(r.sky)}</b>
         <select
           aria-label="날씨"
           value={s.sky}
           onChange={(e) => {
             setForecast(null)
-            patch({ sky: e.target.value as Weather })
+            patch(fromSky(e.target.value as Weather))
           }}
         >
-          <option value="clear">맑음 · 3 m/s</option>
-          <option value="wind">강풍 · 12 m/s</option>
-          <option value="rain">비 · 8 mm/h</option>
+          <option value="clear">맑음</option>
+          <option value="wind">강풍</option>
+          <option value="rain">비</option>
+          <option value="fog">안개</option>
+          <option value="heat">고온</option>
         </select>
         <WeatherFeed
           forecast={forecast}
@@ -116,12 +109,20 @@ export function FactorControls({
           clear={() => setForecast(null)}
         />
         <span>
-          {windy
-            ? '강풍 기준 ' + windLimit + ' m/s 넘음'
-            : wet
-              ? '강수 ' + num(rain) + ' mm/h'
-              : '작업 영향 낮음'}
-          {s.sky !== 'clear' && <em>점수에 직접 더하지 않음 · 재확인이 늘면 고강도에 체크</em>}
+          {p
+            ? p.wind >= windLimit
+              ? '강풍 기준 ' + windLimit + ' m/s 넘음'
+              : p.rain >= rainLimit
+                ? '강수 ' + num(p.rain) + ' mm/h'
+                : p.visibility < fogLimit
+                  ? '시정 ' + num(p.visibility) + ' km'
+                  : '작업 영향 낮음'
+            : trial && s.sky !== 'clear'
+              ? '예시 작업 변화: ' + trial.note
+              : s.sky === 'clear'
+                ? '작업 영향 낮음'
+                : '작업 변화는 아래에서 직접 선택'}
+          {s.sky !== 'clear' && <em>날씨 자체는 점수에 더하지 않습니다.</em>}
         </span>
       </div>
       <div className={'factorTile ' + tone(r.late > 0)}>
@@ -192,11 +193,11 @@ export function FactorControls({
             : '번호·봉인 대조 4점 · 4점 이상이 고강도'}
         </span>
       </div>
-      <div className={'factorTile ' + tone(false, !r.rest)}>
+      <div className={'factorTile ' + tone(false, !r.scheduledRest)}>
         <small>
           <Coffee size={15} /> 휴게
         </small>
-        <b>{r.rest ? compact(r.rest) + ' 확보' : '확보 못 함'}</b>
+        <b>{r.scheduledRest ? compact(r.rest) + ' 확보' : '확보 못 함'}</b>
         <label className="checkLine">
           <input
             type="checkbox"
@@ -205,9 +206,21 @@ export function FactorControls({
           />
           <span>02시 교대 인원 부족</span>
         </label>
+        <label className="checkLine">
+          <input
+            type="checkbox"
+            checked={!!s.split}
+            onChange={(e) => patch({ split: e.target.checked })}
+          />
+          <span>검수 중 30분 추가 휴식</span>
+        </label>
         <span>
-          {cover ? cover + ' 교대 · 02:00–03:00' : r.rest ? '02:00–03:00' : '휴게 1시간이 대기로 · '}
-          {!r.rest && (
+          {cover
+            ? cover + ' 교대 · 02:00–03:00'
+            : r.scheduledRest
+              ? '02:00–03:00' + (r.extra ? ' · 21:30 30분 추가' : '')
+              : '휴게 1시간이 대기로 · '}
+          {!r.scheduledRest && (
             <button className="link" onClick={toDispatch}>
               지원자 배정 ↓
             </button>
@@ -226,11 +239,25 @@ function SkyLane({ hours }: { hours: Hour[] }) {
         style={{ bottom: (windLimit / 20) * 100 + '%' }}
         title={'강풍 기준 ' + windLimit + ' m/s'}
       />
+      {hours.map(
+        (h) =>
+          (h.visibility < fogLimit || h.temp >= hotLine) && (
+            <i
+              key={'band' + h.at}
+              className={'skyBand ' + (h.visibility < fogLimit ? 'haze' : 'heat')}
+              style={span(h.at, h.at + 60)}
+            />
+          ),
+      )}
       {hours.map((h) => (
         <i
           key={h.at}
           className={
-            'skyBar' + (h.wind >= windLimit ? ' windy' : '') + (h.rain >= rainLimit ? ' wet' : '')
+            'skyBar' +
+            (h.wind >= windLimit ? ' windy' : '') +
+            (h.rain >= rainLimit ? ' wet' : '') +
+            (h.visibility < fogLimit ? ' foggy' : '') +
+            (h.temp >= hotLine ? ' hot' : '')
           }
           style={{ ...span(h.at, h.at + 60), height: Math.max(6, Math.min(1, h.wind / 20) * 100) + '%' }}
           title={
@@ -241,7 +268,9 @@ function SkyLane({ hours }: { hours: Hour[] }) {
             num(h.gust) +
             ' · 강수 ' +
             num(h.rain) +
-            ' mm'
+            ' mm' +
+            (Number.isFinite(h.visibility) ? ' · 시정 ' + num(h.visibility) + ' km' : '') +
+            (Number.isFinite(h.temp) ? ' · ' + num(h.temp) + '°C' : '')
           }
         />
       ))}
@@ -300,7 +329,7 @@ function WorkLane({ r, ghost }: { r: Simulation; ghost?: boolean }) {
           </i>
         )
       })}
-      {!ghost && !r.rest && (
+      {!ghost && !r.scheduledRest && (
         <i className="restGap" style={span(1560, 1620)} title="휴게 공백 02:00–03:00">
           휴게 공백
         </i>
@@ -315,16 +344,17 @@ export function NightBoard({
   r,
   forecast,
   cover,
-  lead,
+  bare,
 }: {
   s: Scenario
   r: Simulation
   forecast: Forecast | null
   cover?: string
-  lead?: boolean
+  bare?: boolean
 }) {
   const hours = skyHours(r, forecast)
   const duty = peak(hours, 1140, r.end)
+  const sky = forecast ? skyFrom(hours, 1140, r.end) : s.sky
   const p = forecast ? peak(forecast.hours, 1140, r.end) : null
   const weather = p ? '예보 최대 ' + num(p.wind) + ' m/s' : undefined
   const rail = useRef<HTMLDivElement>(null)
@@ -336,8 +366,8 @@ export function NightBoard({
       el.scrollLeft = (lane.clientWidth * pos(23 * 60)) / 100
   }, [])
   return (
-    <section className={'panel card nightBoard' + (lead ? ' leadOnly' : '')}>
-      {!lead && (
+    <section className={'panel card nightBoard' + (bare ? ' bare' : '')}>
+      {!bare && (
         <div className="flex wrap">
           <h2>오늘 밤 근무 한눈에</h2>
           <small>
@@ -346,7 +376,7 @@ export function NightBoard({
         </div>
       )}
       <div className="causeChains" aria-live="polite">
-        {(lead ? [leadChain(s, r, { weather, cover })] : chains(s, r, { weather, cover })).map((c) => (
+        {(bare ? [] : chains(s, r, { weather, cover })).map((c) => (
           <p key={c.join()}>
             {c.map((step, i) => (
               <span key={step}>
@@ -368,6 +398,13 @@ export function NightBoard({
         <span className="k pause">휴게</span>
         <span className="k late">06시 이후</span>
         <span className="k limit">강풍 기준 {windLimit} m/s</span>
+        {hours.some((h) => h.rain >= rainLimit) && (
+          <span className="k rain">비 {rainLimit} mm/h 이상</span>
+        )}
+        {hours.some((h) => h.visibility < fogLimit) && (
+          <span className="k haze">시정 {fogLimit} km 미만</span>
+        )}
+        {hours.some((h) => h.temp >= hotLine) && <span className="k heat">기온 {hotLine}°C 이상</span>}
         <small className="slideHint">좌우로 이동 ↔</small>
       </div>
       <div
@@ -402,8 +439,21 @@ export function NightBoard({
             </span>
             <SkyLane hours={hours} />
             <span className="pvEnd">
-              <b className={duty.wind >= windLimit ? 'warn' : ''}>최대 {num(duty.wind)} m/s</b>
-              <small>근무 중 · 비 {num(duty.rain)} mm</small>
+              <b className={sky !== 'clear' ? 'warn' : ''}>
+                {sky === 'rain'
+                  ? '비 ' + num(duty.rain) + ' mm/h'
+                  : sky === 'fog'
+                    ? '시정 ' + num(duty.visibility) + ' km'
+                    : sky === 'heat'
+                      ? num(duty.temp) + '°C'
+                      : '최대 ' + num(duty.wind) + ' m/s'}
+              </b>
+              <small>
+                {skies[sky].name}
+                {sky === 'clear' || sky === 'wind'
+                  ? ' · 비 ' + num(duty.rain) + ' mm'
+                  : ' · 풍속 ' + num(duty.wind) + ' m/s'}
+              </small>
             </span>
           </div>
           {r.calls.map((c) => (
@@ -447,9 +497,9 @@ export function NightBoard({
             <WorkLane r={r} />
             <span className="pvEnd">
               <b className={r.end > offDuty ? 'warn' : ''}>{time(r.end)} 퇴근</b>
-              <small className={!r.rest ? 'warn' : ''}>
+              <small className={!r.scheduledRest ? 'warn' : ''}>
                 {r.end > offDuty ? '+' + compact(r.end - offDuty) + ' · ' : ''}
-                {r.rest ? '휴게 ' + compact(r.rest) : '휴게 없음'}
+                {r.scheduledRest ? '휴게 ' + compact(r.rest) : '휴게 없음'}
               </small>
             </span>
           </div>
@@ -501,8 +551,19 @@ export function StackRows({ s, r }: { s: Scenario; r: Simulation }) {
   )
 }
 
-export function LoadBreakdown({ s, r, explain }: { s: Scenario; r: Simulation; explain: () => void }) {
+export function LoadBreakdown({
+  s,
+  r,
+  cover,
+  explain,
+}: {
+  s: Scenario
+  r: Simulation
+  cover?: string
+  explain: () => void
+}) {
   const list = factors(s, r)
+  const sleep = recovery(s, cover)
   const most = Math.max(1, ...list.map((f) => Math.abs(f.value)))
   return (
     <section className="panel card loadBreak">
@@ -544,6 +605,11 @@ export function LoadBreakdown({ s, r, explain }: { s: Scenario; r: Simulation; e
           </>
         )}
         근무 길이는 점·시간에 따로 더하지 않으니 위 시간표와 함께 보세요.
+      </p>
+      <p className={'stayNote' + (sleep.delta > 0 ? ' warn' : '')}>
+        퇴근 후 다음 출근 준비 전 수면 가능 <b>{sleep.usable}</b> · {sleep.label}
+        {sleep.delta > 0 ? ' · 정시 퇴근보다 ' + compact(sleep.delta) + ' 줄어듦' : ''}. 귀가·출근 준비
+        각 90분 가정, 실제 수면 기록과는 구분합니다.
       </p>
     </section>
   )
@@ -599,48 +665,5 @@ export function WeatherFeed({
         {state === 'error' ? '불러오지 못함 · 다시 시도' : '오늘 밤 실제 예보 불러오기'}
       </button>
     </div>
-  )
-}
-
-// 시연 단계. 앞 단계 조건 위에 한 가지씩 더해지는 누적 구조를 번호와 변경 칩으로 보여 준다.
-export function StorySteps({
-  value,
-  onChange,
-  cover,
-}: {
-  value: Scenario
-  onChange: (s: Scenario) => void
-  cover?: string
-}) {
-  const list = Object.entries(cases)
-  const at = list.findIndex(([, v]) => sameConditions(value, v))
-  return (
-    <ol className="storySteps" aria-label="시연 단계">
-      {list.map(([name, v], i) => (
-        <li key={name} className={i < at ? 'past' : ''}>
-          <button aria-pressed={i === at} onClick={() => onChange({ ...v })}>
-            <span className="stepNo">{i + 1}</span>
-            <b>{name}</b>
-            <small>
-              {stepChanges(i ? list[i - 1][1] : null, v).map((c) => (
-                <em key={c}>
-                  {i ? '+ ' : ''}
-                  {c}
-                </em>
-              ))}
-            </small>
-          </button>
-        </li>
-      ))}
-      <li className={'resolve' + (cover ? ' done' : '')}>
-        <div>
-          <span className="stepNo">{cover ? <Check size={14} /> : list.length + 1}</span>
-          <b>지원 배정</b>
-          <small>
-            <em>{cover ? cover + ' 교대 · 휴게 회복' : '근로자 요청 → 관리자 배정'}</em>
-          </small>
-        </div>
-      </li>
-    </ol>
   )
 }

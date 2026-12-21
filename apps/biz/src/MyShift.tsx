@@ -1,3 +1,7 @@
+import { fieldNote } from './relay.ts'
+import { AssignedPlan } from './Compare.tsx'
+import { PersonalLink } from './Handoff.tsx'
+import { recovery } from './weatherLab.ts'
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -15,26 +19,28 @@ import {
 } from 'lucide-react'
 import { useBiz, Rule, Dialog } from './ui.tsx'
 import { useLink } from './link.tsx'
-import { compact, simulate, deltaText, anchorDate, offsetDate } from './operations.ts'
+import { compact, simulate, offsetDate } from './operations.ts'
 import {
-  daySleep,
+  isPersonal,
+  sleepWeek,
   mergedSleep,
   samplePersonal,
   sleepPlan,
   sleepStore,
   sleepGoal,
   type Personal,
-  type Interval,
 } from './sleep.ts'
 import { time, minute, person, num } from './model.ts'
+import { workerShiftFacts } from './workerFacts.ts'
 import { Ribbon } from './PortLab.tsx'
 import { MyChanges } from './Exchange.tsx'
 import { Port } from './Port.tsx'
+import { openRoster } from './RosterView.tsx'
 
 function getDiary(): Personal {
   try {
     const saved = JSON.parse(localStorage.getItem(sleepStore) || 'null')
-    if (Array.isArray(saved?.sleep) && saved.before && saved.after) return saved
+    if (isPersonal(saved)) return saved
   } catch {
     /* 시크릿 모드에서는 메모리만 사용 */
   }
@@ -50,19 +56,22 @@ function SleepEdit({
   commit: (v: Personal) => void
   hide: () => void
 }) {
+  const [noSleep, setNoSleep] = useState(diary.noSleep ?? false)
   const [fields, setFields] = useState(() =>
     diary.sleep.map((s) => ({ start: displayTime(s.start), end: displayTime(s.end) })),
   )
   function patch(i: number, key: 'start' | 'end', value: string) {
     setFields(fields.map((s, k) => (k === i ? { ...s, [key]: value } : s)))
   }
-  const intervals = fields.map((s) => {
-    const start = minute(s.start),
-      end = minute(s.end)
-    return { start: start >= 1140 ? start - 1440 : start, end: end > 1140 ? end - 1440 : end }
-  })
+  const intervals = noSleep
+    ? []
+    : fields.map((s) => {
+        const start = minute(s.start),
+          end = minute(s.end)
+        return { start: start >= 1140 ? start - 1440 : start, end: end > 1140 ? end - 1440 : end }
+      })
   const bad =
-    fields.some((s) => !s.start || !s.end) ||
+    (!noSleep && fields.some((s) => !s.start || !s.end)) ||
     intervals.some((s) => s.end <= s.start || s.end - s.start >= 1440)
   const merged = mergedSleep(intervals)
   const overlap = merged.minutes < intervals.reduce((n, s) => n + s.end - s.start, 0)
@@ -70,26 +79,31 @@ function SleepEdit({
     <Dialog title="내 수면 기록" onDismiss={hide}>
       <div className="body">
         <p>4월 1일 19시부터 4월 2일 19시까지입니다. 밤 11시는 전날 23시로 입력하세요.</p>
-        {fields.map((s, i) => (
-          <div className="sleepFields" key={i}>
-            <label>
-              {i + 1}차 잠든 시각
-              <input type="time" value={s.start} onChange={(e) => patch(i, 'start', e.target.value)} />
-            </label>
-            <label>
-              깬 시각
-              <input type="time" value={s.end} onChange={(e) => patch(i, 'end', e.target.value)} />
-            </label>
-            <button
-              className="icon"
-              aria-label={i + 1 + '차 삭제'}
-              onClick={() => setFields(fields.filter((_, j) => i !== j))}
-            >
-              <Trash2 />
-            </button>
-          </div>
-        ))}
-        {fields.length < 6 && (
+        <label className="checkLine sleepChoice">
+          <input type="checkbox" checked={noSleep} onChange={(e) => setNoSleep(e.target.checked)} />
+          <span>못 잤어요(0시간)</span>
+        </label>
+        {!noSleep &&
+          fields.map((s, i) => (
+            <div className="sleepFields" key={i}>
+              <label>
+                {i + 1}차 잠든 시각
+                <input type="time" value={s.start} onChange={(e) => patch(i, 'start', e.target.value)} />
+              </label>
+              <label>
+                깬 시각
+                <input type="time" value={s.end} onChange={(e) => patch(i, 'end', e.target.value)} />
+              </label>
+              <button
+                className="icon"
+                aria-label={i + 1 + '차 삭제'}
+                onClick={() => setFields(fields.filter((_, j) => i !== j))}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          ))}
+        {!noSleep && fields.length < 6 && (
           <button
             className="outline"
             onClick={() => setFields([...fields, { start: '16:30', end: '17:00' }])}
@@ -101,11 +115,15 @@ function SleepEdit({
           <p role="alert">같은 24시간 안에서 깬 시각을 잠든 시각보다 늦게 입력하세요.</p>
         ) : (
           <div className="notice">
-            <b>{merged.minutes ? '합계 ' + compact(merged.minutes) : '기록 없음'}</b>
+            <b>{noSleep ? '0시간' : merged.minutes ? '합계 ' + compact(merged.minutes) : '기록 없음'}</b>
             <p>
-              {overlap
-                ? '겹치는 시간은 한 번만 계산했습니다.'
-                : '수면을 나눠 잔 횟수로 감점하지 않습니다.'}
+              {noSleep
+                ? '저장하면 기존 수면 구간을 지우고 주간 평균에 0시간으로 포함합니다.'
+                : !fields.length
+                  ? '기록이 없는 날은 주간 평균에서 제외합니다.'
+                  : overlap
+                    ? '겹치는 시간은 한 번만 계산했습니다.'
+                    : '수면을 나눠 잔 횟수로 감점하지 않습니다.'}
             </p>
           </div>
         )}
@@ -119,7 +137,7 @@ function SleepEdit({
           className="primary"
           disabled={bad}
           onClick={() => {
-            commit({ ...diary, sleep: intervals })
+            commit({ ...diary, sleep: intervals, noSleep })
             hide()
           }}
         >
@@ -129,33 +147,27 @@ function SleepEdit({
     </Dialog>
   )
 }
-function Week({ sleep }: { sleep: Interval[] }) {
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = offsetDate(anchorDate, i - 3)
-    return mergedSleep(i === 3 ? sleep : daySleep('GM001', date)).minutes
-  })
-  const recorded = days.filter((x) => x > 0)
-  const mean = recorded.reduce((s, v) => s + v, 0) / recorded.length
-  const upper = Math.max(540, ...days)
+const sleepText = (v: number | null) => (v === null ? '기록 없음' : v === 0 ? '0시간' : compact(v))
+function Week({ week }: { week: ReturnType<typeof sleepWeek> }) {
+  const { days, count, mean } = week
+  const upper = Math.max(540, ...days.map((v) => v ?? 0))
   return (
     <div className="sleepWeek">
       <div className="flex wrap">
         <h3>주간 수면</h3>
         <small>
-          3.30 – 4.05 · {recorded.length}일 평균 {compact(Math.round(mean))}
+          3.30 – 4.05 · {count}일 평균 {compact(mean)}
         </small>
       </div>
       <div
         className="weekBars"
         role="img"
-        aria-label={days
-          .map((v, i) => '월화수목금토일'[i] + '요일 ' + (v ? compact(v) : '기록 없음'))
-          .join(', ')}
+        aria-label={days.map((v, i) => '월화수목금토일'[i] + '요일 ' + sleepText(v)).join(', ')}
       >
         {days.map((v, i) => (
           <div key={i} className={i === 3 ? 'currentDay' : ''}>
-            <b>{v ? num(v / 60) : '–'}</b>
-            <i style={{ height: (v / upper) * 74 + '%' }} />
+            <b>{v === null ? '–' : num(v / 60)}</b>
+            <i style={{ height: ((v ?? 0) / upper) * 74 + '%' }} />
             <small>{'월화수목금토일'[i]}</small>
           </div>
         ))}
@@ -204,7 +216,8 @@ export function MyShift() {
     }
   }
   const r = simulate(live.conditions, live.cover)
-  const m = mergedSleep(diary.sleep)
+  const facts = workerShiftFacts(r, live)
+  const m = sleepWeek(diary)
   const plan = sleepPlan(r.end)
   const delta = diary.after - diary.before
   const next = data.plans[5].filter((s) => s.confirmed && s.crew.includes('GM001'))
@@ -217,6 +230,7 @@ export function MyShift() {
             <MoonStar size={22} />
             <b>쉼표</b> <span>근로자 · 예시</span>
           </div>
+          <button onClick={() => openRoster(go)}>내 근무표</button>
           <button onClick={() => go('port')}>
             <ArrowLeft /> 관리자 화면
           </button>
@@ -244,6 +258,48 @@ export function MyShift() {
             <RotateCcw /> 내 예시 복원
           </button>
         </div>
+        <AssignedPlan />
+        <section className="mineInsight" aria-label="컨디션과 근무 비교">
+          <div>
+            <span>근무 전 수면</span>
+            <b>{m.minutes === null ? '미기록' : compact(m.minutes)}</b>
+            <button className="link" onClick={() => edit(true)}>
+              수면 수정 <Pencil size={14} />
+            </button>
+          </div>
+          <div>
+            <span>첫 작업 강도</span>
+            <b>{r.grade} / 5</b>
+            <div className="meter5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <i key={n} className={r.grade >= n ? 'on' : ''} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <span>피로 · 본인 응답</span>
+            <b>
+              {diary.before} → {diary.after}
+              <em> / 5</em>
+            </b>
+            <div className="meter5 tired">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <i key={n} className={diary.after >= n ? 'on' : ''} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <span>퇴근 후 수면 가능 구간</span>
+            <b>{recovery(live.conditions).label}</b>
+            <small>다음 19시 출근 기준</small>
+          </div>
+        </section>
+        <div className="flex wrap">
+          <button className="link" onClick={() => go('stage')}>
+            다른 기상 조건 비교 <ArrowRight />
+          </button>
+          <PersonalLink />
+        </div>
         <div className="mineGrid">
           <div className="gridFlow">
             <section className="card mineHero">
@@ -262,7 +318,7 @@ export function MyShift() {
                   : '예정된 시간에 검수를 시작해요.'}
               </p>
               <p>
-                {r.sky.name} · 풍속 {r.sky.speed} m/s · {r.grade === 5 ? '표식 재확인' : '일반 검수'}
+                {r.sky.name} · {r.sky.temp}°C · 첫 검수 {facts.first}
               </p>
               <button
                 className="primary"
@@ -272,7 +328,7 @@ export function MyShift() {
                 <Check />
                 {live.seen ? '배정 확인 완료' : '배정 확인 보내기'}
               </button>
-              <Port />
+              <Port sky={live.conditions.sky} />
             </section>
             <section className="card panel mySchedule gridFlow">
               <h2>내 작업 순서</h2>
@@ -290,13 +346,18 @@ export function MyShift() {
                 </div>
               ))}
               <Ribbon r={r} />
-              <div className={'callout ' + (r.rest ? '' : 'attention')} aria-live="polite">
+              <div className={'callout ' + (r.scheduledRest ? '' : 'attention')} aria-live="polite">
                 {live.cover
-                  ? person(live.cover).name + ' 님이 02:00에 인수합니다. 03:00까지 쉬세요.'
+                  ? live.field
+                    ? fieldNote(live.field)
+                    : person(live.cover).name +
+                      ' 님이 02:00에 호출을 맡을 예정입니다. 인계 후 휴게, 03:00 복귀 예정입니다.'
                   : live.requested
                     ? '휴게 지원을 요청했습니다. 관리자 확인을 기다리고 있어요.'
-                    : r.rest
-                      ? '새벽 2시부터 1시간 휴게가 예정돼 있어요.'
+                    : r.scheduledRest
+                      ? r.extra
+                        ? '21시 30분부터 30분, 02시부터 1시간 쉬도록 편성했어요.'
+                        : '02시부터 1시간 휴게가 예정돼 있어요.'
                       : '새벽 2시 교대자가 필요해요. 휴게 지원을 요청해 보세요.'}
               </div>
               {!live.cover && !live.requested && (
@@ -307,7 +368,7 @@ export function MyShift() {
                   >
                     <Coffee /> 02시 휴게 지원 요청
                   </button>
-                  <small>배정 정보와 휴게 지원 요청만 관리자에게 보냅니다.</small>
+                  <small>배정 정보와 지원 요청만 보냅니다. 수면 기록과 피로 점수는 나만 봅니다.</small>
                 </>
               )}
               <button className="link" onClick={() => go('port')}>
@@ -356,7 +417,7 @@ export function MyShift() {
                 </span>
               </div>
               <div className="flex wrap">
-                <strong>{m.minutes ? compact(m.minutes) : '기록 없음'}</strong>
+                <strong>{sleepText(m.minutes)}</strong>
                 <button className="outline" onClick={() => edit(true)}>
                   <Pencil /> 기록 수정
                 </button>
@@ -371,9 +432,9 @@ export function MyShift() {
                 ))}
               </div>
               <p>
-                {m.minutes ? (
+                {m.minutes !== null ? (
                   <>
-                    가장 긴 수면은 {compact(m.longest)}입니다.{' '}
+                    {m.longest > 0 && '가장 긴 수면은 ' + compact(m.longest) + '입니다. '}
                     {m.minutes < sleepGoal
                       ? '7시간 목표보다 ' + compact(sleepGoal - m.minutes) + ' 짧아요.'
                       : '오늘의 수면 시간 목표를 채웠어요.'}
@@ -382,7 +443,7 @@ export function MyShift() {
                   '기록을 추가하면 합계와 가장 긴 구간을 표시합니다.'
                 )}
               </p>
-              <Week sleep={diary.sleep} />
+              <Week week={m} />
             </section>
             <section className="card panel privateReport gridFlow">
               <div className="flex wrap">
@@ -416,14 +477,18 @@ export function MyShift() {
                     ? '다음 근무 전 휴식 계획을 확인하세요.'
                     : '오늘의 변화를 기록했어요.'}
                 </b>
-                <p>
-                  실작업 {compact(r.active)}, 현장 대기 {compact(r.waiting)}. 대기 포함 업무 부담은 정상
-                  예시 대비 {deltaText(r.diff)}%입니다.
-                </p>
                 <small>
-                  피로 점수는 직접 입력한 값입니다. 수면이나 강풍만으로 이유를 단정할 수 없습니다.
+                  피로 점수는 직접 입력한 값입니다. 수면이나 날씨만으로 이유를 단정할 수 없습니다.
                 </small>
               </div>
+              <dl className="shiftFacts" aria-label="배정 기준 근무 정보">
+                <dt>퇴근</dt>
+                <dd>{facts.finish}</dd>
+                <dt>휴게</dt>
+                <dd>{facts.rest}</dd>
+                <dt>첫 검수 강도</dt>
+                <dd>{facts.first}</dd>
+              </dl>
               <Rule lock>이 기기의 수면과 피로 기록은 관리자 화면과 월간 표본에 전송되지 않습니다.</Rule>
             </section>
             <details className="card panel myFuture">

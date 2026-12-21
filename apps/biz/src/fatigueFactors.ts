@@ -1,34 +1,34 @@
 // 선박·근무 연동 화면의 요인 분해. simulate() 계산식은 바꾸지 않고 화면 설명만 만든다.
 import { time } from './model.ts'
-import {
-  cases,
-  compact,
-  simulate,
-  standByWeight,
-  weather,
-  type Scenario,
-  type Simulation,
-} from './operations.ts'
+import { cases, compact, simulate, standByWeight, type Scenario, type Simulation } from './operations.ts'
 
 export const normal = cases['정상 입항']
 export const normalRun = simulate(normal)
 export const offDuty = 1800 // 익일 06:00 정시 퇴근
 const hours = (m: number) => m / 60
 
-export type FactorKey = 'weather' | 'grade' | 'late' | 'first' | 'rest'
+export type FactorKey = 'weather' | 'grade' | 'late' | 'first' | 'rest' | 'split'
 export type Factor = { key: FactorKey; label: string; value: number; note: string }
+
+// 날씨별로 현장에서 가장 먼저 보는 관측값
+export function skyMetric(sky: Simulation['sky']) {
+  if (sky.rain) return sky.name + ' ' + sky.rain + ' mm/h'
+  if (sky.visibility < 1) return sky.name + ' · 시정 ' + sky.visibility + ' km'
+  if (sky.temp >= 30) return sky.name + ' ' + sky.temp + '°C'
+  return sky.name + ' ' + sky.speed + ' m/s'
+}
 
 // 정상 입항 30점·시간에서 각 요인이 더하거나 뺀 몫. 합은 simulate()의 load와 같다.
 export function factors(s: Scenario, r: Simulation): Factor[] {
   const longer = s.first - normal.first
-  const lost = normalRun.rest - r.rest
+  const lost = normalRun.scheduledRest - r.scheduledRest
   const extraGrade = r.grade - normalRun.grade
   return [
     {
       key: 'weather',
       label: '날씨',
       value: 0,
-      note: s.sky === 'clear' ? '맑음' : r.sky.name + ' · 점수에 직접 더하지 않음',
+      note: s.sky === 'clear' ? '맑음' : skyMetric(r.sky) + ' · 점수에 직접 더하지 않음',
     },
     {
       key: 'grade',
@@ -61,7 +61,13 @@ export function factors(s: Scenario, r: Simulation): Factor[] {
       key: 'rest',
       label: '휴게 공백',
       value: hours(lost) * standByWeight,
-      note: lost ? '휴게 ' + compact(lost) + '이 대기로' : '휴게 ' + compact(r.rest) + ' 확보',
+      note: lost ? '휴게 ' + compact(lost) + '이 대기로' : '휴게 ' + compact(r.scheduledRest) + ' 확보',
+    },
+    {
+      key: 'split',
+      label: '분할 휴식',
+      value: r.extra ? -hours(r.extra) * standByWeight : 0,
+      note: r.extra ? '검수 중 ' + compact(r.extra) + ' 휴식 · 대기 줄어듦' : '없음',
     },
   ]
 }
@@ -89,74 +95,47 @@ export function slices(s: Scenario, r: Simulation): Slice[] {
   ]
 }
 
-type ChainKey = 'slip' | 'weather' | 'rest' | 'first' | 'normal'
-type ChainOpts = { weather?: string; cover?: string }
 // 조건 → 현장 변화 → 결과를 한 줄씩. 화면 상단 배너에 쓴다.
-function chainList(s: Scenario, r: Simulation, opts: ChainOpts) {
-  const out: { key: ChainKey; steps: string[] }[] = []
-  if (s.slip)
-    out.push({
-      key: 'slip',
-      steps: r.late
-        ? [
-            '벌크선 ' + s.slip + '분 늦게 입항',
-            '준비 여유 30분 사용',
-            '검수 ' + compact(r.late) + ' 늦게 시작',
-            time(r.end) + ' 퇴근',
-          ]
-        : ['벌크선 ' + s.slip + '분 늦게 입항', '준비 여유 30분 안', '03:00 검수 그대로'],
-    })
-  const weather = opts.weather ?? r.sky.name + ' ' + r.sky.speed + ' m/s'
+export function chains(s: Scenario, r: Simulation, opts: { weather?: string; cover?: string } = {}) {
+  const out: string[][] = []
+  const sky = opts.weather ?? skyMetric(r.sky)
+  if (s.slip) {
+    const cause = (s.sky === 'fog' ? '안개로 ' : '') + '벌크선 ' + s.slip + '분 늦게 입항'
+    out.push(
+      r.late
+        ? [cause, '준비 여유 30분 사용', '검수 ' + compact(r.late) + ' 늦게 시작', time(r.end) + ' 퇴근']
+        : [cause, '준비 여유 30분 안', '03:00 검수 그대로'],
+    )
+  }
   if (s.recheck)
-    out.push({
-      key: 'weather',
-      steps: [
-        ...(s.sky === 'clear' ? [] : [weather]),
-        '화물 표식 재확인',
-        '첫 검수 ' + normalRun.grade + '→' + r.grade + '점',
-      ],
-    })
-  else if (s.sky !== 'clear')
-    out.push({ key: 'weather', steps: [weather, '표식 재확인 없음', '강도 그대로'] })
+    out.push([
+      ...(s.sky === 'clear' ? [] : [sky]),
+      '화물 표식 재확인',
+      '첫 검수 ' + normalRun.grade + '→' + r.grade + '점',
+    ])
+  if (s.first !== normal.first)
+    out.push([
+      s.sky === 'rain' && s.first > normal.first
+        ? sky + ' · 젖은 표식 추가 대조'
+        : '첫 검수 ' + compact(s.first),
+      '고강도 검수 ' +
+        compact(Math.abs(s.first - normal.first)) +
+        (s.first > normal.first ? ' 늘어남' : ' 줄어듦'),
+      s.first > normal.first ? '현장 대기 줄어듦' : '현장 대기 늘어남',
+    ])
+  if (r.extra)
+    out.push([
+      ...(s.sky === 'heat' ? [sky] : []),
+      '21:30 검수 중 ' + compact(r.extra) + ' 휴식',
+      '호출 대기 ' + compact(r.extra) + ' 줄어듦',
+    ])
   if (s.shortage)
-    out.push({
-      key: 'rest',
-      steps: opts.cover
+    out.push(
+      opts.cover
         ? ['02시 교대 인원 부족', opts.cover + ' 지원', '휴게 1시간 확보']
         : ['02시 교대 인원 부족', '휴게 1시간이 대기로', '지원자 배정 필요'],
-    })
-  if (s.first !== normal.first)
-    out.push({
-      key: 'first',
-      steps: [
-        '첫 검수 ' + compact(s.first),
-        '고강도 검수 ' +
-          compact(Math.abs(s.first - normal.first)) +
-          (s.first > normal.first ? ' 늘어남' : ' 줄어듦'),
-        s.first > normal.first ? '현장 대기 줄어듦' : '현장 대기 늘어남',
-      ],
-    })
-  if (!out.length) out.push({ key: 'normal', steps: ['정시 입항', '03:00 검수 시작', '06:00 퇴근'] })
-  return out
-}
-export function chains(s: Scenario, r: Simulation, opts: ChainOpts = {}) {
-  return chainList(s, r, opts).map((c) => c.steps)
-}
-// 발표 화면은 시연 순서상 가장 나중에 더해진 요인 한 줄만 보여 준다.
-const recent: ChainKey[] = ['rest', 'slip', 'weather', 'first', 'normal']
-export function leadChain(s: Scenario, r: Simulation, opts: ChainOpts = {}) {
-  const list = chainList(s, r, opts)
-  return recent.map((k) => list.find((c) => c.key === k)).find(Boolean)!.steps
-}
-
-// 시연 단계 사이에 바뀐 조건. 단계가 누적인지, 한 번에 여러 조건이 바뀌는지 화면에 드러낸다.
-export function stepChanges(prev: Scenario | null, next: Scenario) {
-  if (!prev) return ['기준 근무']
-  const out: string[] = []
-  if (prev.sky !== next.sky) out.push('날씨 ' + weather[next.sky].name)
-  if (prev.recheck !== next.recheck) out.push(next.recheck ? '표식 재확인' : '재확인 없음')
-  if (prev.slip !== next.slip) out.push(next.slip ? '입항 +' + next.slip + '분' : '정시 입항')
-  if (prev.first !== next.first) out.push('첫 검수 ' + compact(next.first))
-  if (prev.shortage !== next.shortage) out.push(next.shortage ? '02시 교대 공백' : '교대 인원 충분')
+    )
+  if (!out.length && s.sky !== 'clear') out.push([sky, '작업 변화 확인 안 됨', '강도·시간 그대로'])
+  if (!out.length) out.push(['정시 입항', '03:00 검수 시작', '06:00 퇴근'])
   return out
 }

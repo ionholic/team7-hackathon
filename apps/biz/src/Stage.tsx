@@ -1,199 +1,228 @@
 import {
   ArrowLeft,
-  ArrowUpRight,
   ArrowRight,
-  BedDouble,
-  Check,
+  ChartColumn,
   Clock3,
-  Coffee,
+  CloudFog,
+  CloudRain,
+  Download,
   HardHat,
-  LockKeyhole,
+  MoveRight,
   RotateCcw,
-  UserRoundCog,
+  Ship,
+  SlidersHorizontal,
+  Sun,
+  ThermometerSun,
+  Wind,
 } from 'lucide-react'
+import { useBiz, saveCSV } from './ui.tsx'
 import { useLink } from './link.tsx'
-import { useBiz } from './ui.tsx'
-import { person, time } from './model.ts'
-import {
-  cases,
-  compact,
-  coverCrew,
-  deltaText,
-  initialDispatch,
-  simulate,
-  type Scenario,
-} from './operations.ts'
-import { sleepPlan } from './sleep.ts'
-import { NightBoard, StackRows, StorySteps } from './PortBoard.tsx'
-import { factors } from './fatigueFactors.ts'
+import { cases, compact, reviseDispatch, simulate } from './operations.ts'
+import { num, person, report, raw, time } from './model.ts'
+import { Port } from './Port.tsx'
+import { cause, findTrial, recovery, trials, trialTable } from './weatherLab.ts'
+import { PersonalLink } from './Handoff.tsx'
+import { NightBoard } from './PortBoard.tsx'
 
-// 발표 중에만 두 역할을 병치한다. 개인 기기의 수면·자가응답 저장소는 읽지 않는다.
+const icons = [Sun, Wind, CloudRain, CloudFog, ThermometerSun, Clock3]
+const april = report(4, raw[4])
 export function Stage() {
   const { live, send } = useLink()
-  const { go, show } = useBiz()
-  const s = live.conditions
-  const r = simulate(s, live.cover)
-  const plan = sleepPlan(r.end)
-  function play(conditions: Scenario) {
-    send({ ...initialDispatch(), version: live.version + 1, conditions: { ...conditions } }, '')
+  const { go, show, changeMonth } = useBiz()
+  const s = live.conditions,
+    r = simulate(s, live.cover),
+    trial = findTrial(s)
+  const info = recovery(s, live.cover)
+  function setCase(key: string) {
+    if (
+      (live.cover || live.requested) &&
+      !window.confirm(
+        '다른 조건으로 연습하면 이전 휴게 지원과 요청, 현장 기록이 초기화됩니다. 전환할까요?',
+      )
+    )
+      return
+    send(reviseDispatch(live, cases[key]), '')
   }
-  const headline = live.cover
-    ? '교대자를 배정해 새벽 2시 휴게를 확보했습니다'
-    : live.requested
-      ? '새벽 2시, 교대를 맡을 검수원이 필요합니다'
-      : !r.rest
-        ? '교대 인원이 부족해 휴게 1시간이 대기로 바뀝니다'
-        : r.late
-          ? '입항이 ' + s.slip + '분 늦어져 퇴근은 ' + r.late + '분 늦어집니다'
-          : s.recheck
-            ? '화물 표식을 다시 확인해 작업 강도가 높아졌습니다'
-            : '두 척을 검수하는 야간 근무, 실제 작업은 ' + compact(r.active) + '입니다'
   return (
-    <main className="stage">
-      <header className="mineNav">
-        <div className="flex">
+    <main className="wxStage">
+      <header>
+        <div>
           <button onClick={() => go('home')}>
-            <ArrowLeft />
-            <b>쉼표 × 쉼표 비즈</b>
+            <ArrowLeft /> 쉼표 비즈
           </button>
-          <span>7팀 · 발표용 예시</span>
-          <button
-            onClick={() => send({ ...initialDispatch(), conditions: { ...cases['정상 입항'] } }, '')}
-          >
-            <RotateCcw /> 처음부터
+          <span>광양항 제품부두　/　4월 2일 야간 · 가상 시연</span>
+          <button onClick={() => setCase('정상 입항')}>
+            <RotateCcw /> 맑음으로
+          </button>
+          <button onClick={() => go('port')}>
+            <SlidersHorizontal /> 조건 조정
           </button>
         </div>
       </header>
-      <div className="stageBody">
-        <div className="stageTitle">
-          <small>광양항 제품부두　/　4월 2일 야간　/　A조</small>
-          <h1 aria-live="polite">{headline}</h1>
+      <div className="wxBody">
+        <div className="wxHeading">
+          <div>
+            <small>쉼표 × 쉼표 비즈　 /　 근무와 회복</small>
+            <h1>같은 야간근무, 무엇이 달라질까요?</h1>
+          </div>
+          <button onClick={() => saveCSV('가상_기상별_근무와_회복', trialTable())}>
+            <Download /> 6개 조건 비교표
+          </button>
         </div>
-        <StorySteps value={s} onChange={play} cover={live.cover && person(live.cover).name} />
-        <NightBoard s={s} r={r} forecast={null} cover={live.cover && person(live.cover).name} lead />
-        <div className="stagePair">
-          <section className="panel card stageBusiness">
-            <div className="flex">
-              <h2>
-                <UserRoundCog />
-                현장 관리자
-              </h2>
-              <button className="link" onClick={() => go('port')}>
-                조건 조정 <ArrowUpRight />
-              </button>
-            </div>
-            <div className="stageLoad">
-              <small>업무 부담 (점·시간 · 시연용 가설)</small>
-              <StackRows s={s} r={r} />
-              <div className="loadChips">
-                {factors(s, r)
-                  .filter((f) => f.value)
-                  .map((f) => (
-                    <span key={f.key} className={f.value > 0 ? 'up' : 'down'}>
-                      {f.label} {deltaText(f.value)}
-                    </span>
-                  ))}
-                <button className="link stageWhy" onClick={() => show({ kind: 'formula', r })}>
-                  계산 기준 <ArrowRight />
-                </button>
-              </div>
-            </div>
-            {live.requested && !live.cover ? (
+        <div className="wxChoices" role="group" aria-label="날씨와 작업 변화">
+          {trials.map(({ id, key, label, note }, i) => {
+            const Icon = icons[i]
+            return (
               <button
-                className="primary stageAction"
-                onClick={() =>
-                  send({ ...live, cover: coverCrew[0].id, seen: false, version: live.version + 1 }, '')
-                }
+                key={id}
+                data-case={id}
+                aria-pressed={trial?.id === id}
+                onClick={() => setCase(key)}
               >
-                <Coffee /> {coverCrew[0].name} 님을 02시 지원자로 배정
+                <Icon />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{note}</small>
+                </span>
               </button>
-            ) : (
-              <div className="callout stageAction">
-                <Check size={16} />{' '}
-                {live.cover
-                  ? '지원자 ' + person(live.cover).name + ' · 02:00–03:00 교대'
-                  : '김민수 · ' + live.version + '차 배정 전달'}
-                {' · '}
-                {live.seen ? '확인 완료' : '확인 대기'}
-              </div>
-            )}
-          </section>
-          <section className="panel card stageWorker">
-            <div className="flex">
+            )
+          })}
+        </div>
+        <div className="wxStory" aria-live="polite">
+          <div>
+            <strong>{trial?.headline ?? '직접 조정한 작업 조건을 비교해 보세요.'}</strong>
+            <p>{cause(s)}</p>
+          </div>
+          <div className="wxObs">
+            <b>
+              {r.sky.name} · {r.sky.temp}°C
+            </b>
+            <span>
+              풍속 {r.sky.speed} m/s　강수 {r.sky.rain} mm/h　시정 {r.sky.visibility} km
+            </span>
+          </div>
+        </div>
+        <NightBoard s={s} r={r} forecast={null} cover={live.cover && person(live.cover).name} bare />
+        <div className="wxPair">
+          <section className="wxWork">
+            <div className="wxSec">
               <h2>
-                <HardHat />
-                근로자 · 김민수
+                <Ship /> 현장 작업
               </h2>
-              <button className="link" onClick={() => go('me')}>
-                개인 화면 <ArrowUpRight />
+              <button onClick={() => show({ kind: 'formula', r })}>
+                계산 근거 <ArrowRight />
               </button>
             </div>
-            <div className="stageWorkerRow">
-              <div className={'stageSea' + (r.end > 1800 ? ' late' : '')}>
-                <small>
-                  <Clock3 size={15} /> 4월 3일 퇴근 예정
-                </small>
-                <strong>{time(r.end)}</strong>
-                <span>
-                  {compact(r.duty)} 근무
-                  {r.end > 1800 ? ' · 예정보다 +' + compact(r.end - 1800) : ' · 예정대로'}
-                </span>
-              </div>
-              <div className="restPlan">
-                <BedDouble />
-                <div>
-                  <small>퇴근 후 수면 계획 예시</small>
-                  <b>
-                    {time(plan.start)} – {time(plan.end)}
-                  </b>
-                  <small>이동·준비 90분 후 7시간</small>
+            <div className="wxMetrics">
+              <div>
+                <small>첫 검수 강도</small>
+                <strong>
+                  {r.grade}
+                  <em> / 5</em>
+                </strong>
+                <div className="meter5">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <i key={n} className={r.grade >= n ? 'on' : ''} />
+                  ))}
                 </div>
               </div>
-            </div>
-            <div className="stageNotice">
-              <Coffee size={19} />
-              <span>
-                {live.cover
-                  ? person(live.cover).name + ' 님이 02시에 인수합니다.'
-                  : live.requested
-                    ? '지원 요청을 보냈습니다. 관리자 화면에서 배정하세요.'
-                    : r.rest
-                      ? '02:00부터 1시간 휴게 예정입니다.'
-                      : '예정된 02시 휴게를 지키려면 지원이 필요해요.'}
-              </span>
-            </div>
-            <div className="row stageAction">
-              <button
-                className="outline"
-                disabled={live.seen}
-                onClick={() => send({ ...live, seen: true }, '')}
-              >
-                <Check />
-                {live.seen ? '확인 완료' : '배정 확인'}
-              </button>
-              {!live.cover ? (
-                <button
-                  className="primary"
-                  disabled={live.requested}
-                  onClick={() => send({ ...live, requested: true, seen: true }, '')}
-                >
-                  <Coffee />
-                  {live.requested ? '지원 요청 완료' : '휴게 지원 요청'}
-                </button>
-              ) : (
-                <button className="primary" onClick={() => go('home')}>
-                  월간 통계 <ArrowRight />
-                </button>
-              )}
+              <div>
+                <small>작업 부담</small>
+                <strong>
+                  {num(r.work)}
+                  <em> 점·시간</em>
+                </strong>
+                <b>기준 29 {r.work === 29 ? '유지' : '→ ' + num(r.work)}</b>
+              </div>
+              <div>
+                <small>호출 대기</small>
+                <strong>{compact(r.waiting)}</strong>
+                <b>휴게 {compact(r.rest)}</b>
+              </div>
             </div>
           </section>
+          <section className="wxSleep">
+            <div className="wxSec">
+              <h2>
+                <HardHat /> 퇴근 후 회복 계획
+              </h2>
+              <button onClick={() => go('me')}>
+                근로자 화면 <ArrowRight />
+              </button>
+            </div>
+            <div className="wxPort" data-sky={s.sky}>
+              <div>
+                <small>수면 가능 구간</small>
+                <strong>{info.usable}</strong>
+              </div>
+              <Port sky={s.sky} />
+            </div>
+            <div className="wxTimes">
+              <div>
+                <small>퇴근</small>
+                <b>{time(r.end)}</b>
+              </div>
+              <MoveRight />
+              <div>
+                <small>취침 가능</small>
+                <b>{time(info.start)}</b>
+              </div>
+              <MoveRight />
+              <div>
+                <small>준비 시작</small>
+                <b>{time(info.until)}</b>
+              </div>
+            </div>
+            <p>
+              19시 재출근 · 귀가와 출근 준비에 각각 90분을 가정합니다. 실제 수면은 본인이 기록합니다.
+            </p>
+            <PersonalLink />
+          </section>
         </div>
-        <div className="stageFoot flex wrap">
-          <small>
-            <LockKeyhole size={14} /> 개인 수면·피로는 개인 화면에만 남습니다. 업무 부담은 피로 진단값이
-            아닙니다.
-          </small>
-          <small>조건을 선택하면 예시 배정과 지원 상태가 함께 바뀝니다.</small>
+        <section className="wxStudy">
+          <div>
+            <small>별도 집계　/　4월 야간 근무</small>
+            <h2>피로가 2점 이상 오른 비율</h2>
+            <p>근무 전후 응답 {april.survey?.pairs}건 · 예상 강도별 비교</p>
+          </div>
+          <div className="wxBars">
+            {april.groups.map(
+              (g) =>
+                g.survey && (
+                  <div key={g.level}>
+                    <span>{g.level === '높음' ? '고강도' : '보통'}</span>
+                    <i>
+                      <u style={{ width: g.survey.rate + '%' }} />
+                    </i>
+                    <strong>{g.survey.rate}%</strong>
+                    <small>
+                      {g.survey.up} / {g.survey.pairs}건
+                    </small>
+                  </div>
+                ),
+            )}
+          </div>
+          <div className="wxSteps">
+            <button onClick={() => go('home')}>
+              <ChartColumn /> 월간 분석
+            </button>
+            <button
+              onClick={() => {
+                changeMonth(4)
+                go('compare')
+              }}
+            >
+              5월 편성안 비교 <ArrowRight />
+            </button>
+          </div>
+        </section>
+        <div className="wxFoot">
+          <span>
+            조건을 고르면 가상 배정이 갱신됩니다. 실제로 달라진 작업만 계산하며, 피로 응답은 고정됩니다.
+          </span>
+          <button onClick={() => go('demo')}>
+            기록 정정·휴게 실습 <ArrowRight />
+          </button>
         </div>
       </div>
     </main>

@@ -1,0 +1,169 @@
+.relayWindow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 1.15fr);
+  align-items: center;
+  gap: 16px 32px;
+  padding: 20px 24px;
+  background: #10354a;
+  color: #fff;
+  border-radius: var(--card);
+}
+.relayWindow small,
+.relayLegend {
+  font-size: 13px;
+  color: #cce3eb;
+}
+.relayWindow h2 {
+  color: #fff;
+  font-size: 21px;
+  line-height: 1.35;
+  margin: 6px 0;
+}
+.relayWindow p {
+  font-size: 14px;
+  color: #d6eceb;
+}
+.relayWindow svg {
+  margin-right: 6px;
+  color: #78e1be;
+}
+.relayLegend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.relayStrip {
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.relayStrip div {
+  flex-basis: 0;
+  min-width: 95px;
+  padding: 9px 2px;
+  display: grid;
+  text-align: center;
+  background: #254e64;
+}
+.relayStrip .open {
+  color: #533411;
+  background: #ffcd78;
+}
+.relayStrip .covered {
+  color: #113d34;
+  background: #7ee7c9;
+}
+.relayStrip small {
+  color: inherit;
+  white-space: nowrap;
+}
+.relayForm {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.relayForm label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.relayForm small,
+.relayForm p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.relayForm strong {
+  font-size: 14px;
+  padding: 10px 12px;
+  background: #f0f5f8;
+  border-radius: 9px;
+}
+.relayForm .relayAgree {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  cursor: pointer;
+}
+.relayForm input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #007668;
+}
+.relayForm select,
+.relayForm input[type='time'] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background: white;
+  min-height: 40px;
+  border: 1px solid #b1c4d0;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.relayAnswer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.relayAnswer [aria-pressed='true'] {
+  color: #00574e;
+  background: #d1f5e9;
+  border-color: #008272;
+}
+.relayForm button {
+  min-height: 40px;
+}
+@media (max-width: 1000px) {
+  .relayWindow {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .relayWindow {
+    padding: 13px;
+    gap: 10px;
+  }
+  .relayWindow h2 {
+    font-size: 18px;
+  }
+  .relayStrip div {
+    min-width: 0;
+    flex: 1 !important;
+    font-size: 13px;
+  }
+  .relayStrip small {
+    font-size: clamp(10px, 2.85vw, 12px);
+  }
+}
+
+.relayActual {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ddf3ef;
+  font-size: 13px;
+  margin-top: 9px;
+}
+.relayMeter {
+  flex: 1;
+  position: relative;
+  background: #617d8d;
+  height: 8px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.relayMeter i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #7ee7c9;
+}

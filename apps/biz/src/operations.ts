@@ -27,11 +27,14 @@ const grade1 = windLog.expected,
   grade2 = 3,
   second = 1620,
   onDuty = 1140
-export const wind = { name: '강풍', speed: 12, rain: 0 }
+// 현장 조건과 확인된 작업 변화를 분리한다. 아래 관측값은 시연용 설정이다.
+export const wind = { name: '강풍', speed: 12, rain: 0, temp: 15, visibility: 8 }
 export const weather = {
-  clear: { name: '맑음', speed: 3, rain: 0 },
+  clear: { name: '맑음', speed: 3, rain: 0, temp: 16, visibility: 12 },
   wind,
-  rain: { name: '비', speed: 5, rain: 8 },
+  rain: { name: '비', speed: 5, rain: 8, temp: 14, visibility: 3 },
+  fog: { name: '안개', speed: 2, rain: 0, temp: 13, visibility: 0.4 },
+  heat: { name: '고온', speed: 2, rain: 0, temp: 32, visibility: 10 },
 }
 export type Weather = keyof typeof weather
 export type Scenario = {
@@ -40,10 +43,14 @@ export type Scenario = {
   first: number
   slip: number
   shortage: boolean
+  split?: boolean
 }
 export const cases: Record<string, Scenario> = {
   '정상 입항': { sky: 'clear', recheck: false, first: 300, slip: 0, shortage: false },
   '강풍·재확인': { sky: 'wind', recheck: true, first: 300, slip: 0, shortage: false },
+  '비·추가 대조': { sky: 'rain', recheck: false, first: 330, slip: 0, shortage: false },
+  '안개·입항 지연': { sky: 'fog', recheck: false, first: 300, slip: 90, shortage: false },
+  '고온·분할 작업': { sky: 'heat', recheck: false, first: 300, slip: 0, shortage: false, split: true },
   '입항 90분 지연': { sky: 'wind', recheck: true, first: 300, slip: 90, shortage: false },
   '휴게 공백': { sky: 'rain', recheck: true, first: 330, slip: 90, shortage: true },
 }
@@ -53,10 +60,12 @@ export type Dispatch = {
   seen: boolean
   requested: boolean
   cover?: string
+  replies?: Partial<Record<string, import('./relay.ts').Reply>>
+  field?: import('./relay.ts').FieldRecord
 }
 export const initialDispatch = (): Dispatch => ({
   version: 1,
-  conditions: { ...cases['강풍·재확인'] },
+  conditions: { ...cases['정상 입항'] },
   seen: false,
   requested: false,
 })
@@ -75,7 +84,8 @@ export const sameConditions = (a: Scenario, b: Scenario) =>
   a.recheck === b.recheck &&
   a.slip === b.slip &&
   a.first === b.first &&
-  a.shortage === b.shortage
+  a.shortage === b.shortage &&
+  Boolean(a.split) === Boolean(b.split)
 
 export const shipLabel = (no: number) => '가상해운' + pad(no) + '호'
 export function callInfo(
@@ -124,10 +134,18 @@ export type Part = {
   end: number
   type: 'work' | 'bulk' | 'wait' | 'pause'
 }
-export function segments(first: number, secondStart: number, rest: number): Part[] {
-  const parts: Part[] = [{ title: '첫 검수', start: onDuty, end: onDuty + first, type: 'work' }]
+export function segments(first: number, secondStart: number, rest: number, extra = 0): Part[] {
+  const parts: Part[] = []
+  if (extra) {
+    const pauseAt = onDuty + 150
+    parts.push(
+      { title: '첫 검수', start: onDuty, end: pauseAt, type: 'work' },
+      { title: '분할 휴식', start: pauseAt, end: pauseAt + extra, type: 'pause' },
+      { title: '검수 재개', start: pauseAt + extra, end: onDuty + first + extra, type: 'work' },
+    )
+  } else parts.push({ title: '첫 검수', start: onDuty, end: onDuty + first, type: 'work' })
   const restAt = second - rest
-  parts.push({ title: '현장 대기', start: onDuty + first, end: restAt, type: 'wait' })
+  parts.push({ title: '현장 대기', start: onDuty + first + extra, end: restAt, type: 'wait' })
   if (rest) parts.push({ title: '휴게', start: restAt, end: second, type: 'pause' })
   if (secondStart > second)
     parts.push({ title: '입항 지연 대기', start: second, end: secondStart, type: 'wait' })
@@ -138,11 +156,14 @@ export const standByWeight = 0.5
 export const plannedWork = burden(windLog, true)
 export const plannedLoad = plannedWork + 2 * standByWeight
 export function simulate(s: Scenario, cover?: string) {
-  const one = callInfo(anchorDate, 1, 'first', '컨테이너', 0, s.first)
+  // 작업 중 중단 30분은 첫 선박 체류에만 반영하고 실검수와 업무 부담에서 제외한다.
+  const extra = s.split ? 30 : 0
+  const one = callInfo(anchorDate, 1, 'first', '컨테이너', 0, s.first + extra)
   const two = callInfo(anchorDate, 2, 'second', '벌크', s.slip, 180)
   const grade = grade1 + Number(s.recheck)
   const work = (grade * s.first + grade2 * 180) / 60
-  const rest = s.shortage && !cover ? 0 : 60
+  const scheduledRest = s.shortage && !cover ? 0 : 60
+  const rest = scheduledRest + extra
   const duty = two.finish - onDuty
   const active = s.first + 180
   const waiting = duty - active - rest
@@ -151,7 +172,9 @@ export function simulate(s: Scenario, cover?: string) {
   const diff = Math.round((load / plannedLoad - 1) * 100)
   return {
     calls: [one, two],
-    parts: segments(s.first, two.start, rest),
+    parts: segments(s.first, two.start, scheduledRest, extra),
+    scheduledRest,
+    extra,
     sky: weather[s.sky],
     grade,
     work,

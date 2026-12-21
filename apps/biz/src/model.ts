@@ -10,7 +10,11 @@ export const num = (n: number) => Number(n.toFixed(1)).toLocaleString('ko-KR')
 export const pct = (n: number, base: number) => (base ? Math.round((n / base) * 1000) / 10 : 0)
 export const duration = (v: number) =>
   Math.floor(v / 60) + '시간' + (v % 60 ? ' ' + (v % 60) + '분' : '')
-export const time = (v: number) => pad(Math.floor((v % 1440) / 60)) + ':' + pad(v % 60)
+export const time = (v: number) => {
+  // 전날 잠든 기록은 자정 기준 음수다. 날짜 이동은 stamp에서 별도로 처리한다.
+  const minutes = ((v % 1440) + 1440) % 1440
+  return pad(Math.floor(minutes / 60)) + ':' + pad(minutes % 60)
+}
 export const people = (
   '김민수 이도현 박서윤 한태경 장윤호 유은수 서민재 김하늘 윤서진 최준혁 ' +
   '문건우 오지호 손현우 강민지 허재윤 박성호 차수빈 황예린 정다온 노준영 ' +
@@ -59,6 +63,8 @@ export const missed = (e: Entry) => e.rest === '누락'
 
 // 실제 강도를 바꿔도 관측 날씨가 달라지지 않도록 날짜에서 먼저 정한다.
 export function siteWeather(month: Month, day: number) {
+  if ((month === 4 ? [9, 16, 25] : [5, 13]).includes(day)) return 'fog'
+  if (month === 5 && [19, 22, 30].includes(day)) return 'heat'
   if (day === 2 || day === 4 || (day * 7 + month) % 9 === 0) return 'wind'
   return (day + month) % 3 === 0 ? 'rain' : 'clear'
 }
@@ -90,6 +96,8 @@ function seed(month: Month) {
         actual === 5
           ? {
               wind: '강풍으로 화물 표식 재확인',
+              fog: '저시정 중 화물 번호 추가 대조',
+              heat: '분할 검수 인계 시 번호 재대조',
               rain: '비에 젖은 표식 재확인',
               clear: '화물 번호 추가 대조',
             }[siteWeather(month, d)]
@@ -227,15 +235,43 @@ export type Sailing = {
 export const keyOf = (s: Sailing) => s.code.toUpperCase() + '-' + s.voyage.toUpperCase()
 export const minute = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
 export const dayNum = (s: string) => Number(s.slice(-2))
+function interval(s: Sailing) {
+  const start = Date.parse(s.date) / 60000 + minute(s.start)
+  const duration = (minute(s.end) - minute(s.start) + 1440) % 1440
+  return [start, start + duration]
+}
 export const overlap = (a: Sailing, b: Sailing) => {
-  const interval = (s: Sailing) => {
-    const start = Date.parse(s.date) / 60000 + minute(s.start)
-    const duration = (minute(s.end) - minute(s.start) + 1440) % 1440
-    return [start, start + duration]
-  }
   const [x, y] = interval(a),
     [u, v] = interval(b)
   return x < v && u < y
+}
+// 각 검수의 시작 지점에서 동시 수요를 구한다. 앞 작업의 종료와 다음 시작이 같으면 겹치지 않는다.
+export function staffingGap(s: Sailing, data: Store) {
+  const assigned = Object.values(data.actions)
+    .flat()
+    .filter((a) => person(a.cover).team === s.team)
+  const spans = [
+    ...Object.values(data.plans)
+      .flat()
+      .filter((t) => t.team === s.team),
+    ...assigned.map((a) => relief(a.date)),
+  ]
+    .filter((t) => overlap(s, t))
+    .map((t) => ({ span: interval(t), need: t.need }))
+  const [start] = interval(s)
+  const capacity = people.filter((p) => p.team === s.team).length
+  const starts = [...new Set(spans.map((t) => Math.max(t.span[0], start)))].sort((a, b) => a - b)
+  const demands = starts.map((at) => ({
+    at,
+    required: spans.reduce((n, t) => n + (t.span[0] <= at && at < t.span[1] ? t.need : 0), 0),
+  }))
+  const peak = demands.sort((a, b) => b.required - a.required)[0]
+  if (!peak || peak.required <= capacity) return null
+  return {
+    at: (peak.at >= Date.parse(s.date) / 60000 + 1440 ? '익일 ' : '') + time(peak.at),
+    required: peak.required,
+    capacity,
+  }
 }
 export const suggested = (cargo: string) =>
   (({ 컨테이너: 6, 벌크: 4, 철재: 5 }) as Record<string, number>)[cargo] ?? 0
@@ -293,6 +329,8 @@ export type Walkthrough = {
   priorPlan?: { job: Sailing; action?: Action }
 }
 export type Store = {
+  appliedComparisons?: Partial<Record<number, import('./planComparison.ts').AppliedComparison>>
+  roster?: import('./roster.ts').Roster
   exchanges?: import('./exchange.ts').Exchange[]
   edits: Record<string, Edit>
   decisions: Record<string, Decision>
@@ -306,18 +344,24 @@ export const empty = (): Store => ({
   plans: { 5: schedule(5), 6: schedule(6) },
   actions: { 5: [], 6: [] },
 })
-export function candidates(sailing: Sailing, logs: Entry[], plans: Sailing[], actions: Action[]) {
+export function candidates(
+  sailing: Sailing,
+  logs: Entry[],
+  plans: Sailing[],
+  actions: Action[],
+  planMonth = sailing.date.slice(0, 7),
+) {
+  // 시간 충돌은 전월과 익월까지 확인하고, 횟수는 원래 편성 월에만 합산한다.
+  const others = plans.filter((s) => s.date !== sailing.date || keyOf(s) !== keyOf(sailing))
+  const monthly = others.filter((s) => s.confirmed && s.date.startsWith(planMonth))
   return people
     .filter((p) => p.team === sailing.team)
     .map((p) => {
-      const busy = plans.some(
-        (s) => keyOf(sailing) !== keyOf(s) && s.crew.includes(p.id) && overlap(s, sailing),
-      )
+      const busy = others.some((s) => s.crew.includes(p.id) && overlap(s, sailing))
       const cover = actions.some((a) => a.cover === p.id && overlap(sailing, relief(a.date)))
-      const assigned = plans.filter(
-        (s) => keyOf(sailing) !== keyOf(s) && s.confirmed && s.crew.includes(p.id),
-      )
-      const shifts = assigned.length + actions.filter((a) => a.cover === p.id).length
+      const assigned = monthly.filter((s) => s.crew.includes(p.id))
+      const shifts =
+        assigned.length + actions.filter((a) => a.cover === p.id && a.date.startsWith(planMonth)).length
       const heavy = assigned.filter((s) => s.grade >= 4).length
       return {
         ...p,
@@ -357,7 +401,8 @@ export function coverOptions(s: Sailing, logs: Entry[], plans: Sailing[], action
     support,
     logs,
     plans,
-    actions.filter((a) => a.key !== keyOf(s)),
+    actions.filter((a) => a.date !== s.date || a.key !== keyOf(s)),
+    s.date.slice(0, 7),
   ).filter((x) => !x.blocked && !s.crew.includes(x.id))
 }
 export function requests(month: Month, data?: Store): Ticket[] {

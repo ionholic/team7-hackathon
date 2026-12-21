@@ -1,8 +1,13 @@
+import { CallDuty, RelayPanel } from './Relay.tsx'
+import { trials } from './weatherLab.ts'
+import { FactorControls, LoadBreakdown, NightBoard } from './PortBoard.tsx'
+import type { Forecast } from './liveWeather.ts'
 import { useState } from 'react'
 import {
   ArrowRight,
-  Check,
   CloudRain,
+  CloudFog,
+  ThermometerSun,
   Coffee,
   FileSpreadsheet,
   Presentation,
@@ -19,13 +24,10 @@ import {
 import { num, person, time } from './model.ts'
 import { Dialog, Rule, useBiz } from './ui.tsx'
 import { useLink } from './link.tsx'
-import { FactorControls, LoadBreakdown, NightBoard, StorySteps } from './PortBoard.tsx'
-import type { Forecast } from './liveWeather.ts'
 import {
   cases,
   clock,
   compact,
-  coverCrew,
   initialDispatch,
   plannedLoad,
   reviseDispatch,
@@ -46,7 +48,7 @@ export function LabEntrance() {
           <Radio />
         </span>
         <div>
-          <b>선박 입항이 늦어지면 언제 퇴근할까요?</b>
+          <b>날씨에 따라 작업 강도와 회복 시간은 어떻게 달라질까요?</b>
           <small>
             {live.requested && !live.cover
               ? 'A조 김민수 · 새벽 2시 휴게 지원 요청이 도착했습니다.'
@@ -143,7 +145,7 @@ export function Ribbon({ r }: { r: Simulation }) {
       </div>
       <div className="ribbonLabels">
         {[
-          ['work', '컨테이너', r.calls[0].finish - r.calls[0].start],
+          ['work', '컨테이너', r.active - 180],
           ['wait', '대기', r.waiting],
           ['pause', '휴게', r.rest],
           ['bulk', '벌크', 180],
@@ -196,9 +198,8 @@ export function Formula({ r }: { r: Simulation }) {
   )
 }
 function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
-  const { live, send } = useLink()
+  const { live } = useLink()
   const { go } = useBiz()
-  const [selected, choose] = useState(coverCrew[0].id)
   return (
     <section
       id="dispatch-panel"
@@ -229,41 +230,7 @@ function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
         </button>
       )}
       {dirty && <small>전달하면 근로자 화면의 검수·퇴근 시각이 갱신됩니다.</small>}
-      {dirty ? null : live.cover ? (
-        <div className="callout">
-          <Check size={18} /> {person(live.cover).name} · 02:00–03:00 지원 확정
-        </div>
-      ) : (
-        (live.requested || live.conditions.shortage) && (
-          <div className="reliefBox">
-            <h3>
-              <Coffee />
-              {live.requested ? '근로자 휴게 지원 요청' : '새벽 2시 교대 공백'}
-            </h3>
-            <p>02:00–03:00 · 당일 미배정 A조 중 한 명을 선택하세요.</p>
-            <div className="row">
-              <select aria-label="휴게 지원자" value={selected} onChange={(e) => choose(e.target.value)}>
-                {coverCrew.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                className="primary"
-                onClick={() =>
-                  send(
-                    { ...live, cover: selected, seen: false, version: live.version + 1 },
-                    '휴게 지원을 배정했습니다.',
-                  )
-                }
-              >
-                지원 확정
-              </button>
-            </div>
-          </div>
-        )
-      )}
+      {!dirty && <RelayPanel />}
       <a href="#me" target="_blank" rel="noreferrer">
         근로자 화면을 새 탭으로 열기 ↗
       </a>
@@ -281,7 +248,7 @@ export function PortLab() {
   const cover = dirty ? undefined : live.cover
   const r = simulate(s, cover)
   const prior = live.cover
-    ? person(live.cover).name + '의 지원 배정'
+    ? person(live.cover).name + (live.field ? '의 지원 배정과 현장 기록' : '의 지원 배정')
     : live.requested
       ? '휴게 지원 요청'
       : ''
@@ -289,7 +256,9 @@ export function PortLab() {
     ? '변경안 미리보기'
     : cover
       ? live.seen
-        ? '수신 완료 · 현장 인계 확인 필요'
+        ? live.field
+          ? '수신 완료 · 현장 기록 있음'
+          : '수신 완료 · 현장 인계 확인 필요'
         : '지원 확정 · 재확인 대기'
       : live.requested
         ? '휴게 지원 요청 도착'
@@ -322,29 +291,27 @@ export function PortLab() {
     setDraft(v)
   }
   function clear() {
+    if (live.field && !window.confirm('지원 배정과 이 연습의 현장 기록을 초기화할까요?')) return
     choose(null)
-    send(initialDispatch(), '강풍·재확인 예시와 1차 배정으로 되돌렸습니다.')
+    send(initialDispatch(), '맑은 날의 정상 입항과 1차 배정으로 되돌렸습니다.')
   }
   return (
     <div className="portLab gridFlow">
       <div className="head flex wrap">
         <div>
-          <h1>선박·근무 연동</h1>
+          <h1>선박·근무 시뮬레이션</h1>
           <p>
             배가 늦거나 날씨가 나빠지면 오늘 밤 근무가 어떻게 바뀌는지 한 시간축에서 봅니다.
             <br />
-            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 그대로입니다.
+            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 맑은 날의 정상
+            입항으로 돌아갑니다.
           </p>
         </div>
         <div className="row">
           <button className="primary" onClick={() => go('stage')}>
-            <Presentation /> 발표 화면
+            <Presentation /> 한눈에 비교
           </button>
-          <button
-            className="outline"
-            onClick={clear}
-            title="강풍·재확인 예시와 1차 배정으로 되돌립니다."
-          >
+          <button className="outline" onClick={clear}>
             <RotateCcw /> 처음부터
           </button>
           <button className="outline" onClick={() => go('data')}>
@@ -352,7 +319,8 @@ export function PortLab() {
           </button>
         </div>
       </div>
-      <StorySteps value={s} onChange={choose} cover={cover && person(cover).name} />
+      <Presets value={s} onChange={choose} />
+      <CallDuty r={r} dirty={dirty} />
       <div className="dispatchSummary">
         <div role="status">
           <strong>
@@ -364,7 +332,7 @@ export function PortLab() {
                 ? '새 배정 전달 시 기존 ' + prior + ' 해제'
                 : '아직 근로자에게 전달되지 않았습니다.'
               : cover
-                ? person(cover).name + ' · 02:00–03:00 교대 예정'
+                ? person(cover).name + ' · 02:00–03:00 편성'
                 : live.requested
                   ? '김민수 · 02:00–03:00 지원자를 선택하세요.'
                   : '김민수 · A조'}
@@ -376,7 +344,12 @@ export function PortLab() {
           </button>
         )}
         <button className="outline" aria-controls="dispatch-panel" onClick={jumpToDispatch}>
-          {!dirty && live.requested && !cover ? '휴게 요청 확인' : '배정 영역 보기'} ↓
+          {cover && live.seen
+            ? '현장 기록 보기'
+            : !dirty && live.requested && !cover
+              ? '휴게 요청 확인'
+              : '배정 영역 보기'}{' '}
+          ↓
         </button>
       </div>
       <FactorControls
@@ -391,13 +364,13 @@ export function PortLab() {
       <NightBoard s={s} r={r} forecast={forecast} cover={cover && person(cover).name} />
       <div className="dockGrid">
         <div className="gridFlow labMain">
-          <LoadBreakdown s={s} r={r} explain={() => show({ kind: 'formula', r })} />
+          <LoadBreakdown s={s} r={r} cover={cover} explain={() => show({ kind: 'formula', r })} />
           <PortCalls r={r} />
         </div>
         <div className="gridFlow labTools">
           <Contact dirty={dirty} share={share} />
           <button className="link" onClick={() => go('home')}>
-            월간 피로·휴게 통계 <ChevronRight />
+            월간 업무 강도와 피로 <ChevronRight />
           </button>
         </div>
       </div>
@@ -406,18 +379,28 @@ export function PortLab() {
 }
 
 export function Presets({ value, onChange }: { value: Scenario; onChange: (s: Scenario) => void }) {
-  const icons = [Sun, Wind, Clock3, CloudRain]
+  const icons = [Sun, Wind, CloudRain, CloudFog, ThermometerSun, Clock3, Coffee]
   return (
-    <div className="presets" role="group" aria-label="시연 조건">
-      {Object.entries(cases).map(([name, v], i) => {
-        const Icon = icons[i]
-        return (
-          <button key={name} aria-pressed={sameConditions(value, v)} onClick={() => onChange({ ...v })}>
-            <Icon />
-            {name}
-          </button>
-        )
-      })}
+    <div className="presets trialPresets" role="group" aria-label="시연 조건">
+      {[...trials, { key: '휴게 공백', label: '휴게 공백', id: 'shortage', note: '교대 실습' }].map(
+        ({ key, label, id, note }, i) => {
+          const Icon = icons[i]
+          return (
+            <button
+              key={key}
+              data-case={id}
+              aria-pressed={sameConditions(value, cases[key])}
+              onClick={() => onChange({ ...cases[key] })}
+            >
+              <Icon />
+              <span>
+                {label}
+                <small>{note}</small>
+              </span>
+            </button>
+          )
+        },
+      )}
     </div>
   )
 }

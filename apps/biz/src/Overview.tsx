@@ -2,15 +2,14 @@ import { useState } from 'react'
 import {
   ArrowRight,
   ChevronRight,
+  ChartNoAxesColumnIncreasing,
+  GitCompareArrows,
+  CloudSun,
   CircleHelp,
-  ClipboardCheck,
-  Coffee,
   Download,
   Info,
-  LockKeyhole,
   ShieldCheck,
-  TrendingUp,
-  UsersRound,
+  Ship,
 } from 'lucide-react'
 import {
   report,
@@ -20,6 +19,8 @@ import {
   teams,
   requests,
   burden,
+  staffSummary,
+  people,
   type Report,
   type Entry,
   type Level,
@@ -29,180 +30,197 @@ import { MonthlyTabs, MonthlyNumbers, DayPreview } from './Monthly.tsx'
 import { comparisonCSV } from './monthly.ts'
 import { ChangeList, pendingTotal } from './Exchange.tsx'
 import { useLink } from './link.tsx'
-import { LabEntrance } from './PortLab.tsx'
-import { Port } from './Port.tsx'
+import './business.css'
 
-function Indicators({ r }: { r: Report }) {
-  const metrics = [
-    {
-      label: '야간 근무',
-      value: r.size,
-      unit: '건',
-      note: `검수원 ${r.workers}명 · 예상 고강도 ${r.groups[0].size}건`,
-      icon: UsersRound,
-      tone: 'teal',
-    },
-    {
-      label: '전후 응답률',
-      value: r.survey ? pct(r.survey.pairs, r.size) : null,
-      unit: '%',
-      note: r.survey ? `${r.size}건 중 ${r.survey.pairs}건 응답` : '집단 통계 비공개',
-      icon: ClipboardCheck,
-      tone: 'violet',
-    },
-    {
-      label: '피로 2점 이상 상승',
-      value: r.survey?.rate,
-      unit: '%',
-      note: r.survey ? `응답 ${r.survey.pairs}건 중 ${r.survey.up}건` : '집단 통계 비공개',
-      icon: TrendingUp,
-      tone: 'blue',
-    },
-    {
-      label: '휴게 누락률',
-      value: pct(r.lost, r.size),
-      unit: '%',
-      note: `전체 ${r.size}건 중 ${r.lost}건`,
-      icon: Coffee,
-      tone: 'orange',
-    },
-  ]
-  return (
-    <div className="metrics">
-      {metrics.map(({ icon: Icon, label, value, unit, tone, note }) => (
-        <article key={label} className={'card metric ' + tone}>
-          <div className="flex">
-            <b>{label}</b>
-            <span className="tile">
-              <Icon size={20} />
-            </span>
-          </div>
-          <strong>
-            {value == null ? (
-              '비공개'
-            ) : (
-              <>
-                {num(value)}
-                <span>{unit}</span>
-              </>
-            )}
-          </strong>
-          <small>{note}</small>
-        </article>
-      ))}
-    </div>
-  )
-}
-function Compare({ r }: { r: Report }) {
+function FatiguePanel({ r }: { r: Report }) {
   const { show } = useBiz()
+  const [high, ordinary] = r.groups
+  const difference =
+    high.survey && ordinary.survey
+      ? pct(high.survey.up, high.survey.pairs) - pct(ordinary.survey.up, ordinary.survey.pairs)
+      : null
   return (
-    <section className="card compare">
-      <div className="flex">
+    <section className="card panel fatiguePanel">
+      <div className="flex wrap">
         <div className="row">
-          <h2>예상 강도별 피로와 휴게</h2>
+          <h2>근무 전후 피로 변화</h2>
           <button className="mini" aria-label="집계 기준 확인" onClick={() => show({ kind: 'info' })}>
             <CircleHelp size={16} />
           </button>
         </div>
-        <div className="legend">
-          <span>피로 2점 이상 상승</span>
-          <span>휴게 누락</span>
-        </div>
+        {difference !== null && (
+          <span className="fatigueDelta">
+            고강도–보통 {difference > 0 ? '+' : ''}
+            {num(difference)}%p
+          </span>
+        )}
       </div>
-      <div className="chart">
-        {r.groups.map(({ level, size, lost, survey, rate }) => (
-          <div className="pair" key={level}>
-            <div className="category">
-              <b>{level}</b>
-              <span>{size}건</span>
-            </div>
-            <div className="rails">
-              {[
-                { label: '피로 상승', v: survey?.rate, n: survey?.up, d: survey?.pairs },
-                { label: '휴게 누락', v: rate, n: lost, d: size },
-              ].map(({ label, v, n, d }) => (
-                <div
-                  className="rail"
-                  key={label}
-                  aria-label={label + (v == null ? ' 비공개' : ` ${v}% · ${n}/${d}건`)}
-                >
-                  {v == null ? (
-                    <span className="hiddenRate">
-                      <LockKeyhole size={13} /> 공개 보류
-                    </span>
-                  ) : (
-                    <>
-                      <div className="track">
-                        <div style={{ width: v + '%' }} />
-                      </div>
-                      <b>{v}%</b>
-                      <small>
-                        {n} / {d}건
-                      </small>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div className="axis">
-          {[0, 25, 50, 75, 100].map((n) => (
-            <span style={{ left: n + '%' }} key={n}>
-              {n}%
-            </span>
-          ))}
-        </div>
-      </div>
+      <p className="muted">예상 강도별로 피로가 2점 이상 오른 근무의 비율</p>
       {r.survey ? (
-        <Rule>
-          피로 변화는 전후 응답 {r.survey.pairs}건, 휴게 누락은 전체 근무 {r.size}건 기준입니다.
-        </Rule>
+        <>
+          <div className="fatigueGroups">
+            {r.groups.map(({ level, size, survey }) => {
+              const s = survey!
+              return (
+                <div className="fatigueGroup" data-level={level} key={level}>
+                  <span className="fatigueLabel">{level === '높음' ? '예상 고강도' : '예상 보통'}</span>
+                  <div className="fatigueNumber">
+                    <strong>
+                      {num(s.rate)}
+                      <span>%</span>
+                    </strong>
+                    <small>
+                      {s.up} / {s.pairs}건
+                    </small>
+                  </div>
+                  <div className="fatigueTrack" aria-hidden="true">
+                    <i style={{ width: s.rate + '%' }} />
+                  </div>
+                  <small>
+                    {size}건 중 {s.pairs}건 전후 응답 · {num(pct(s.pairs, size))}%
+                  </small>
+                </div>
+              )
+            })}
+          </div>
+          <div className="fatigueSummary">
+            <b>전후 응답률 {num(pct(r.survey.pairs, r.size))}%</b>
+            <span>
+              {r.survey.pairs} / {r.size}건 · 동의 집단 집계
+            </span>
+          </div>
+        </>
       ) : (
-        <Rule lock>조별 피로 통계는 참여 인원과 역산 가능성을 확인할 수 없어 공개하지 않습니다.</Rule>
+        <Rule lock>조별 피로 통계는 참여 인원과 역산 가능성을 확인할 수 없어 공개를 보류합니다.</Rule>
       )}
     </section>
   )
 }
-function ratioText(times: string) {
-  return Number.isInteger(Number(times)) ? times : '약 ' + times
-}
-function Insight({ r }: { r: Report }) {
-  const { next, go, setDay, data } = useBiz()
-  const [high, mid] = r.groups
-  const times = num(high.lost / high.size / (mid.lost / mid.size))
-  const count = data.actions[next].length
+function ActualPanel({ logs }: { logs: Entry[] }) {
+  const n = logs.length
+  const mean = (planned: boolean) => (n ? logs.reduce((sum, e) => sum + burden(e, planned), 0) / n : 0)
+  const actual = mean(false)
+  const planned = mean(true)
+  const high = logs.filter((e) => e.actual >= 4).length
+  const max = Math.max(34, actual, planned)
   return (
-    <section className="card insight">
+    <section className="card panel actualPanel">
+      <div className="flex wrap">
+        <h2>실제 작업 부담</h2>
+        <span className="actualIcon">
+          <ChartNoAxesColumnIncreasing size={17} />
+        </span>
+      </div>
+      <p className="muted">검수 시간 × 확인한 작업 강도 · 근무 1건 평균</p>
+      <strong>
+        {num(actual)} <span>점·시간</span>
+      </strong>
+      <div className="actualBars">
+        {[
+          ['예상', planned],
+          ['실제', actual],
+        ].map(([label, amount]) => (
+          <div className="actualBar" data-kind={label} key={label}>
+            <span>{label}</span>
+            <div className="actualTrack" aria-hidden="true">
+              <i style={{ width: (Number(amount) / max) * 100 + '%' }} />
+            </div>
+            <b>{num(Number(amount))}</b>
+          </div>
+        ))}
+      </div>
+      <div className="actualSummary">
+        <b>
+          실제 고강도 {high} / {n}건
+        </b>
+        <span>확인 강도 4~5점</span>
+      </div>
+    </section>
+  )
+}
+function Concentration({ logs, team = '' }: { logs: Entry[]; team?: string }) {
+  const { go } = useBiz()
+  const workers = people
+    .filter((p) => !team || p.team === team)
+    .map((p) => ({
+      ...p,
+      ...staffSummary(logs, p.id),
+    }))
+    .filter((p) => p.rows.length)
+  const top = workers.sort((a, b) => b.high - a.high || b.actual - a.actual).slice(0, 5)
+  const max = Math.max(1, ...top.map((p) => p.rows.length))
+  return (
+    <section className="card panel concentration">
+      <div className="flex wrap">
+        <h2>검수원별 고강도 작업 집중</h2>
+        <button className="link" onClick={() => go('staff', team)}>
+          전체 근무 기록 <ChevronRight />
+        </button>
+      </div>
+      <p className="muted">실제 고강도 검수가 가장 많았던 5명 · 고강도 / 전체 야간 근무</p>
+      <div className="concentrationRows">
+        {top.map((p) => (
+          <div className="concentrationRow" key={p.id}>
+            <div>
+              <b>{p.name}</b> <small>{p.team}조</small>
+            </div>
+            <div className="concentrationTrack" aria-hidden="true">
+              <span style={{ width: (p.rows.length / max) * 100 + '%' }}>
+                <i style={{ width: (p.high / p.rows.length) * 100 + '%' }} />
+              </span>
+            </div>
+            <b>
+              {p.high} / {p.rows.length}건
+            </b>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+function NextPlan() {
+  const { next, go } = useBiz()
+  return (
+    <section className="card panel nextComparison">
       <div className="row">
-        <span className="signal"></span>
-        {next}월 근무 편성 제안
+        <span className="actualIcon">
+          <GitCompareArrows size={17} />
+        </span>
+        <span>{next}월 야간 근무</span>
       </div>
       <h2>
-        예상 고강도군의 휴게 누락률이
+        연속 고강도 배정을
         <br />
-        보통 강도의 <strong>{ratioText(times)}배</strong>입니다
+        줄일 수 있을까요?
       </h2>
-      <p>
-        {high.size}건 중 {high.lost}건에서 쉬지 못했습니다.
-        <br />
-        새벽 2시 교대 인원을 먼저 검토하세요.
-      </p>
-      <button
-        className="cta"
-        onClick={() => {
-          if (count) {
-            go('record')
-          } else {
-            setDay(7)
-            go('plan')
-          }
-        }}
-      >
-        {count ? `지원 ${count}건 확인하기` : `${next}월 배정 검토`}
-        <ArrowRight size={16} />
+      <p>같은 선박과 필요 인원으로 편성안을 비교합니다.</p>
+      <button className="cta" onClick={() => go('compare')}>
+        {next}월 편성안 비교 <ArrowRight size={16} />
       </button>
-      <Port />
+    </section>
+  )
+}
+function RestPanel({ r }: { r: Report }) {
+  return (
+    <section className="card panel restPanel">
+      <h2>휴게 운영</h2>
+      <p className="muted">전체 야간 근무 {r.size}건 · 배정 당시 예상 강도 기준</p>
+      <div className="restGroups">
+        {r.groups.map((g) => (
+          <div key={g.level}>
+            <b>
+              예상 {g.level === '높음' ? '고강도' : '보통'} · {g.size}건
+            </b>
+            <p>
+              누락{' '}
+              <strong>
+                {g.lost}건{g.size ? ' (' + num(g.rate) + '%)' : ''}
+              </strong>{' '}
+              · 지연 <strong>{g.late}건</strong>
+            </p>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }
@@ -302,19 +320,37 @@ export function Dashboard() {
       </Head>
       <div className="monthlyNav flex wrap">
         <MonthlyTabs />
-        <small>4월 → 5월 증감은 반올림 전 기준 · 고강도는 실제 4~5점</small>
+        <small>가상 운영 자료 · {r.size}건의 야간 근무 · 선박 연동 실습 제외</small>
       </div>
-      <MonthlyNumbers />
-      <div className="split">
-        <Compare r={r} />
-        <Insight r={r} />
+      <div className="businessSplit">
+        <FatiguePanel r={r} />
+        <ActualPanel logs={logs} />
+      </div>
+      <div className="businessSplit">
+        <Concentration logs={logs} />
+        <NextPlan />
+      </div>
+      <section className="businessMonthly" aria-label="월별 운영 비교">
+        <h2>4월과 5월 운영 비교</h2>
+        <MonthlyNumbers />
+      </section>
+      <div className="businessSplit">
+        <TeamPanel />
+        <RestPanel r={r} />
+      </div>
+      <div className="businessSplit">
+        <Pending />
+        <section className="card panel businessShortcuts">
+          <h2>선박 일정과 작업 조건</h2>
+          <button className="outline" onClick={() => go('port')}>
+            <CloudSun /> 선박·날씨 실험
+          </button>
+          <button className="outline" onClick={() => go('plan')}>
+            <Ship /> 선박 일정 엑셀 등록
+          </button>
+        </section>
       </div>
       <DayPreview />
-      <LabEntrance />
-      <div className="split bottom">
-        <TeamPanel />
-        <Pending />
-      </div>
       <div className="privacy-note">
         <ShieldCheck size={15} /> 피로 응답은 참여자 10명 이상인 집단의 통계만 제공합니다.{' '}
         <button className="link" onClick={() => show({ kind: 'privacy' })}>
@@ -353,7 +389,7 @@ export function Analysis() {
   const slice = logs.filter((x) => !team || person(x.staff).team === team)
   return (
     <>
-      <Head title="피로·휴게 분석" caption="야간 근무를 대표 작업의 예상 강도에 따라 비교합니다.">
+      <Head title="피로·휴게 분석" caption={range(month) + ' · 예상 작업 강도별 집계'}>
         <select aria-label="근무조 필터" value={team} onChange={(e) => setTeam(e.target.value)}>
           <option value="">전체 근무조</option>
           {teams.map((t) => (
@@ -368,46 +404,18 @@ export function Analysis() {
           집계 기준
         </button>
       </Head>
-      <Indicators r={r} />
-      <div className="split">
-        <Compare r={r} />
-        <section className="card panel">
-          <h2>전후 응답 현황</h2>
-          {r.survey ? (
-            <>
-              <p className="muted">전후 응답을 갖춘 근무만 비교합니다.</p>
-              {r.groups.map((g) => (
-                <div key={g.level} className="ratio">
-                  <div className="flex">
-                    <b>{g.level}</b>
-                    {g.survey!.pairs} / {g.size}건
-                  </div>
-                  <div className="track">
-                    <div style={{ width: pct(g.survey!.pairs, g.size) + '%' }} />
-                  </div>
-                  <div className="flex">
-                    <span>미완료 {g.size - g.survey!.pairs}건</span>
-                    <b>{pct(g.survey!.pairs, g.size)}%</b>
-                  </div>
-                </div>
-              ))}
-              <Rule>미완료 {r.size - r.survey.pairs}건은 피로 변화 계산에서 제외합니다.</Rule>
-            </>
-          ) : (
-            <div className="shield">
-              <LockKeyhole />
-              <h3>피로 통계 공개 보류</h3>
-              <p>
-                배정 인원과 통계 참여자 수는 다릅니다.
-                <br />
-                전체 근무조에서만 확인할 수 있습니다.
-              </p>
-              <button className="outline" onClick={() => setTeam('')}>
-                전체 보기
-              </button>
-            </div>
-          )}
-        </section>
+      <div className="businessSplit">
+        <FatiguePanel r={r} />
+        <ActualPanel logs={slice} />
+      </div>
+      {team && (
+        <button className="outline businessResetTeam" onClick={() => setTeam('')}>
+          전체 근무조 피로 통계 보기
+        </button>
+      )}
+      <div className="businessSplit">
+        <Concentration logs={slice} team={team} />
+        <RestPanel r={r} />
       </div>
       <section className="card panel">
         <div className="flex wrap">
@@ -544,6 +552,12 @@ export function Help({ mode }: { mode: 'privacy' | 'info' | 'export' }) {
             <p>
               전체 야간 근무 중 예정된 휴게를 전혀 갖지 못한 경우가 누락입니다. 예정보다 늦게라도 쉰
               경우는 지연으로 따로 셉니다.
+            </p>
+            <h3>월간 표본과 선박 연동 실습</h3>
+            <p>
+              관리자가 선박 연동에서 연습한 교대와 개인 수면 기록은 합산하지 않습니다. 예상 강도는 배정
+              시점의 분류이고 실제 강도는 작업 후 확인한 값입니다. 강도별 누락률만으로 특정 시간대가
+              위험하다고 판단할 수 없습니다.
             </p>
             <h3>업무 부담과 예상 강도</h3>
             <p>
