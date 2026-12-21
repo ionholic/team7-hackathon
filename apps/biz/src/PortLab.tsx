@@ -31,6 +31,7 @@ import {
   initialDispatch,
   plannedLoad,
   plannedWork,
+  reviseDispatch,
   sameConditions,
   simulate,
   standByWeight,
@@ -273,11 +274,22 @@ function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
   const { go } = useBiz()
   const [selected, choose] = useState(coverCrew[0].id)
   return (
-    <section className="card panel dispatchPanel">
+    <section
+      id="dispatch-panel"
+      aria-label="배정과 휴게 지원"
+      tabIndex={-1}
+      className="card panel dispatchPanel"
+    >
       <div className="flex wrap">
         <h2>A조 · 김민수</h2>
-        <span className={'tag ' + (dirty ? 'orange' : 'green')}>
-          {dirty ? '전달 전' : live.seen ? '근로자 확인 완료' : '전달 완료 · 확인 전'}
+        <span className={'tag ' + (dirty || !live.seen ? 'orange' : 'green')}>
+          {dirty
+            ? '전달 전'
+            : live.cover && !live.seen
+              ? '지원 확정 · 재확인 대기'
+              : live.seen
+                ? '근로자 확인 완료'
+                : '전달 완료 · 확인 전'}
         </span>
       </div>
       <small>4월 2일 야간 · 배정 {live.version}차 · 같은 브라우저</small>
@@ -291,7 +303,7 @@ function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
         </button>
       )}
       {dirty && <small>전달하면 근로자 화면의 검수·퇴근 시각이 갱신됩니다.</small>}
-      {live.cover ? (
+      {dirty ? null : live.cover ? (
         <div className="callout">
           <Check size={18} /> {person(live.cover).name} · 02:00–03:00 지원 확정
         </div>
@@ -312,7 +324,6 @@ function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
                 ))}
               </select>
               <button
-                disabled={dirty}
                 className="primary"
                 onClick={() =>
                   send(
@@ -340,27 +351,58 @@ export function PortLab() {
   const [draft, setDraft] = useState<Scenario | null>(null)
   const s = draft ?? live.conditions
   const dirty = !sameConditions(s, live.conditions)
-  const r = simulate(s, live.cover)
+  const cover = dirty ? undefined : live.cover
+  const r = simulate(s, cover)
+  const prior = live.cover
+    ? person(live.cover).name + '의 지원 배정'
+    : live.requested
+      ? '휴게 지원 요청'
+      : ''
+  const status = dirty
+    ? '변경안 미리보기'
+    : cover
+      ? live.seen
+        ? '수신 완료 · 현장 인계 확인 필요'
+        : '지원 확정 · 재확인 대기'
+      : live.requested
+        ? '휴게 지원 요청 도착'
+        : live.seen
+          ? '근로자 확인 완료'
+          : '근로자 확인 대기'
+  function jumpToDispatch() {
+    const panel = document.getElementById('dispatch-panel')
+    panel?.focus({ preventScroll: true })
+    panel?.scrollIntoView({ block: 'center' })
+  }
   function patch(v: Partial<Scenario>) {
     setDraft({ ...s, ...v })
   }
   function share() {
-    send(
-      { ...live, conditions: s, version: live.version + 1, seen: false },
-      '근로자에게 배정을 전달했습니다.',
+    if (
+      prior &&
+      !window.confirm(
+        '새 배정을 전달하면 기존 ' +
+          prior +
+          '이 해제됩니다. 전달할까요? 취소하면 이전 배정이 유지됩니다.',
+      )
     )
+      return
+    send(reviseDispatch(live, s), '근로자에게 배정을 전달했습니다.')
     setDraft(null)
   }
   function clear() {
     setDraft(null)
-    send(initialDispatch(), '입항과 배정을 기본 예시로 되돌렸습니다.')
+    send(initialDispatch(), '강풍·재확인 예시와 1차 배정으로 되돌렸습니다.')
   }
   return (
     <div className="portLab gridFlow">
       <div className="head flex wrap">
         <div>
           <h1>선박·근무 시뮬레이션</h1>
-          <p>4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다.</p>
+          <p>
+            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 강풍·재확인
+            예시로 돌아갑니다.
+          </p>
         </div>
         <div className="row">
           <button className="primary" onClick={() => go('stage')}>
@@ -375,6 +417,32 @@ export function PortLab() {
         </div>
       </div>
       <Presets value={s} onChange={setDraft} />
+      <div className="dispatchSummary">
+        <div role="status">
+          <strong>
+            {live.version}차 배정 · {status}
+          </strong>
+          <span>
+            {dirty
+              ? prior
+                ? '새 배정 전달 시 기존 ' + prior + ' 해제'
+                : '아직 근로자에게 전달되지 않았습니다.'
+              : cover
+                ? person(cover).name + ' · 02:00–03:00 교대 예정'
+                : live.requested
+                  ? '김민수 · 02:00–03:00 지원자를 선택하세요.'
+                  : '김민수 · A조'}
+          </span>
+        </div>
+        {dirty && (
+          <button className="link" onClick={() => setDraft(null)}>
+            변경 취소
+          </button>
+        )}
+        <button className="outline" aria-controls="dispatch-panel" onClick={jumpToDispatch}>
+          {!dirty && live.requested && !cover ? '휴게 요청 확인' : '배정 영역 보기'} ↓
+        </button>
+      </div>
       <div className="dockGrid">
         <div className="gridFlow labMain">
           <section className="panel card timePanel">
@@ -388,7 +456,7 @@ export function PortLab() {
               {[
                 [Hourglass, '실작업', compact(r.active)],
                 [Clock3, '현장 대기', compact(r.waiting)],
-                [Coffee, '실제 휴게', compact(r.rest)],
+                [Coffee, '편성 휴게', compact(r.rest)],
               ].map(([Icon, title, value]) => {
                 const I = Icon as typeof Coffee
                 return (
@@ -404,14 +472,19 @@ export function PortLab() {
             </div>
             <Ribbon r={r} />
             <div className={'callout ' + (!r.rest ? 'attention' : '')} aria-live="polite">
-              {!r.rest
-                ? '교대 공백으로 휴게 1시간이 현장 대기로 바뀝니다. 지원자 한 명을 배정해 보세요.'
-                : r.late
-                  ? '입항 ' + s.slip + '분 지연 → 대기 ' + r.late + '분 추가 → ' + time(r.end) + ' 퇴근'
-                  : live.cover
-                    ? '새벽 2시에 ' +
-                      person(live.cover).name +
-                      ' 검수원이 인수합니다. 1시간 휴게를 확보했습니다.'
+              {cover
+                ? person(cover).name +
+                  ' · 02:00–03:00 교대 예정입니다. 실제 인계와 휴게 시작은 현장에서 확인하세요.'
+                : !r.rest
+                  ? '교대 공백으로 휴게 1시간이 현장 대기로 바뀝니다. 지원자 한 명을 배정해 보세요.'
+                  : r.late
+                    ? '입항 ' +
+                      s.slip +
+                      '분 지연 → 대기 ' +
+                      r.late +
+                      '분 추가 → ' +
+                      time(r.end) +
+                      ' 퇴근'
                     : s.recheck
                       ? '표식 재확인으로 첫 검수 강도가 4점에서 5점으로 높아졌습니다.'
                       : '03시 검수 전 한 시간의 휴게가 잡혀 있습니다.'}

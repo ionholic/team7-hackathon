@@ -1276,3 +1276,30 @@
     display: none;
   }
 }
+
+.dispatchSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 13px 19px;
+  background: #e7f4f3;
+  border: 1px solid #c4e4df;
+  border-radius: 14px;
+  color: #10434b;
+}
+.dispatchSummary [role='status'] {
+  display: flex;
+  flex: 1 1 330px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  word-break: keep-all;
+}
+.dispatchSummary span {
+  font-size: 14px;
+}
+.dispatchPanel:focus {
+  outline: 3px solid #008377;
+  outline-offset: 3px;
+}
