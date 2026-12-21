@@ -3,10 +3,17 @@ import { Download, FileUp, Plus, Trash2 } from 'lucide-react'
 import { dayNum, groupAt, iso, keyOf, type Sailing } from './model.ts'
 import { headings, sample, validate, readSheet } from './import.ts'
 import { useBiz, Dialog, Rule, SheetActions, saveCSV } from './ui.tsx'
+// 모두 가상 자료다. scripts/ship-samples.mjs가 만든다.
+const samples = [
+  ['samples/ship-schedule-template.xlsx', '선박일정_양식_가상.xlsx'],
+  ['samples/ship-schedule-2026-05-demo.xlsx', '5월_선박일정_시연_가상.xlsx'],
+  ['samples/terminal-berth-2026-05.xlsx', '터미널_선석배정_5월_가상.xlsx'],
+]
 export function ImportPanel() {
   const { data, next, day, setDay, save } = useBiz()
   const [rows, setRows] = useState<string[][]>([]),
     [err, setErr] = useState(''),
+    [note, setNote] = useState(''),
     [busy, setBusy] = useState(false)
   const jobs = data.plans[next]
   const seen = new Set(jobs.map(keyOf)),
@@ -43,8 +50,11 @@ export function ImportPanel() {
                 e.target.value = ''
                 setBusy(true)
                 setErr('')
+                setNote('')
                 try {
-                  setRows(await readSheet(file))
+                  const sheet = await readSheet(file)
+                  setRows(sheet.rows)
+                  setNote(sheet.note)
                 } catch (e) {
                   setErr((e as Error).message)
                   setRows([])
@@ -58,6 +68,7 @@ export function ImportPanel() {
             className="outline"
             onClick={() => {
               setErr('')
+              setNote('')
               setRows(sample(next))
             }}
           >
@@ -70,8 +81,19 @@ export function ImportPanel() {
         </div>
         <Rule>
           첫 시트 또는 UTF-8 CSV, 2MB·100건 이내입니다. 선박 코드와 항차로 중복을 확인합니다. 종료가
-          이르면 익일로 계산합니다. 예시 검수 구간은 최대 12시간입니다.
+          이르면 익일로 계산합니다. 예시 검수 구간은 최대 12시간입니다. 터미널 선석배정 파일은 야간조
+          구간만 골라 바꿉니다.
         </Rule>
+        <p className="row wrap samples">
+          <small>가상 엑셀</small>
+          {samples.map(([href, name]) => (
+            <a key={href} className="link" href={href} download={name}>
+              <Download />
+              {name.replace(/\.xlsx$/, '')}
+            </a>
+          ))}
+        </p>
+        {note && <Rule>{note}</Rule>}
         {err && (
           <p role="alert" className="error">
             {err}
