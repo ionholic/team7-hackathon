@@ -228,6 +228,9 @@ export function PortBoard() {
           <small>허치슨포트광양(KIT) · 한국 시각 기준</small>
         </div>
         <div className="row wrap">
+          <button className="outline" onClick={() => go('flow')}>
+            제품부두 가상 근무
+          </button>
           <button className="outline" onClick={() => go('guide')}>
             <BookOpen /> 관리자 매뉴얼
           </button>
