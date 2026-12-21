@@ -60,6 +60,11 @@ export const initialDispatch = (): Dispatch => ({
   seen: false,
   requested: false,
 })
+// 배정 차수가 바뀌면 앞선 수신 및 교대 기록을 이월하지 않는다.
+export function reviseDispatch(live: Dispatch, conditions: Scenario): Dispatch {
+  return { version: live.version + 1, conditions: { ...conditions }, seen: false, requested: false }
+}
+
 export const coverCrew = people.filter(
   (p) =>
     p.team === person(windLog.staff).team &&

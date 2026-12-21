@@ -5,6 +5,7 @@ import {
   buildHistory,
   simulate,
   initialDispatch,
+  reviseDispatch,
   plannedWork,
   cases,
   coverCrew,
@@ -134,4 +135,21 @@ test('기기 50개 · 3,050일 · 수면은 전날 실제 야간 근무와 겹�
     ]).minutes,
     480,
   )
+})
+
+test('새 조건을 전달하면 이전 요청과 지원자, 수신 확인은 이월하지 않는다', () => {
+  for (const cover of [undefined, coverCrew[0].id]) {
+    const previous = {
+      ...initialDispatch(),
+      conditions: cases['휴게 공백'],
+      version: 3,
+      requested: true,
+      seen: true,
+      cover,
+    }
+    const next = reviseDispatch(previous, cases['정상 입항'])
+    assert.deepEqual(next, { version: 4, conditions: cases['정상 입항'], requested: false, seen: false })
+    assert.equal(previous.cover, cover)
+    assert.equal(previous.requested, true)
+  }
 })
