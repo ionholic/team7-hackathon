@@ -633,9 +633,29 @@
   padding: 15px 17px;
   border-radius: 12px;
 }
-.mineSignal p {
+.mineSignal small {
+  display: block;
+  margin-top: 6px;
+}
+.shiftFacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
   font-size: 14px;
-  margin: 6px 0;
+  margin: 0;
+}
+.shiftFacts dt {
+  color: #4c6579;
+}
+.shiftFacts dd {
+  font-weight: 650;
+  margin: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.body label.sleepChoice {
+  display: flex;
+  font-size: 16px;
 }
 .restPlan {
   display: flex;
