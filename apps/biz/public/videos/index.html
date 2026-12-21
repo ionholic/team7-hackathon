@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>쉼표 · 광양항 야간 근무 이야기</title>
+
+    <meta
+      name="description"
+      content="광양항 검수원의 새벽 근무가 어떻게 바뀌는지 쉼표와 쉼표 비즈의 시연 영상 5편으로 살펴보세요."
+    />
+    <meta property="og:title" content="쉼표 · 광양항 야간 근무 이야기" />
+    <meta
+      property="og:description"
+      content="새벽 두 시간을 나누기까지. 검수원과 관리자의 선택을 따라가는 한국어 더빙 영상 5편"
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://ionholic.github.io/team7-hackathon/videos/assets/main.jpg"
+    />
+    <meta property="og:locale" content="ko_KR" />
+    <meta name="theme-color" content="#103345" />
+    <link rel="icon" href="data:," />
+    <style>
+      @font-face {
+        font-family: P;
+        src: url(assets/Pretendard-Regular.woff2);
+      }
+      @font-face {
+        font-family: P;
+        src: url(assets/Pretendard-ExtraBold.woff2);
+        font-weight: 700 900;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #102f40;
+        background: #f0f6f5;
+        font:
+          16px/1.55 P,
+          'Apple SD Gothic Neo',
+          'Malgun Gothic',
+          sans-serif;
+        letter-spacing: -0.025em;
+        word-break: keep-all;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1370px;
+        padding: 0 4vw;
+        margin: auto;
+      }
+      header,
+      footer,
+      .line,
+      button,
+      .files,
+      .title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      header {
+        padding-top: 30px;
+        padding-bottom: 23px;
+      }
+      .logo {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: -1.2px;
+      }
+      .logo small {
+        margin-left: 6px;
+        border-left: 1px solid #c5d8d6;
+        padding-left: 14px;
+        font-size: 14px;
+        letter-spacing: -0.5px;
+        color: #4a6470;
+      }
+      .ident,
+      footer,
+      .mini {
+        font-size: 13px;
+        color: #496773;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 316px;
+        gap: 28px;
+      }
+      article,
+      aside {
+        min-width: 0;
+      }
+      video {
+        display: block;
+        width: 100%;
+        background: #102f40;
+        aspect-ratio: 16/9;
+        border-radius: 15px;
+        box-shadow: 0 10px 28px #18384315;
+        overflow: hidden;
+        object-fit: contain;
+      }
+      article h1 {
+        font-size: clamp(22px, 2.2vw, 31px);
+        line-height: 1.27;
+        margin: 0;
+        letter-spacing: -0.045em;
+      }
+      .title {
+        margin-top: 24px;
+      }
+      .files {
+        gap: 13px;
+        flex-shrink: 0;
+      }
+      a {
+        font-weight: 700;
+        color: #006f63;
+        text-decoration: none;
+        font-size: 13px;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      p {
+        color: #425f6d;
+        font-size: 15px;
+        margin: 10px 0 17px;
+      }
+      aside {
+        background: white;
+        border-radius: 18px;
+        align-self: start;
+        border: 1px solid #deebe9;
+        padding: 18px 14px 14px;
+      }
+      .line {
+        padding: 0 9px 13px;
+      }
+      .line b {
+        font-size: 17px;
+      }
+      .line span {
+        font-size: 13px;
+        color: #536d79;
+      }
+      button {
+        font: inherit;
+        letter-spacing: inherit;
+        border: none;
+        text-align: left;
+        background: transparent;
+        cursor: pointer;
+        color: inherit;
+        border-radius: 11px;
+        transition: background 0.16s;
+      }
+      nav button {
+        width: 100%;
+        padding: 13px;
+        margin-bottom: 4px;
+        display: block;
+      }
+      button:hover {
+        background: #e8f5f1;
+      }
+      nav button small {
+        font-size: 13px;
+        color: #007566;
+        font-weight: 700;
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        align-items: center;
+      }
+      nav button b {
+        display: block;
+        font-size: 16px;
+        margin-top: 4px;
+        line-height: 1.35;
+        letter-spacing: -0.6px;
+      }
+      nav button time {
+        font-size: 12px;
+        font-weight: 400;
+        color: #476776;
+        font-variant-numeric: tabular-nums;
+      }
+      nav button[aria-pressed='true'] {
+        background: #103345;
+        color: white;
+      }
+      button[aria-pressed='true'] small,
+      button[aria-pressed='true'] time {
+        color: #83f1d3;
+      }
+      .hint {
+        font-size: 13px;
+        line-height: 1.65;
+        margin: 10px 8px 5px;
+        padding-top: 14px;
+        border-top: 1px solid #e0ebea;
+        color: #476575;
+      }
+      #chap {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #chap button {
+        padding: 6px 11px;
+        border: 1px solid #cfdfdf;
+        font-size: 14px;
+        gap: 7px;
+        background: white;
+      }
+      #chap button[aria-current='true'],
+      #chap button:hover {
+        color: #00594f;
+        border-color: #61c1b2;
+        background: #d8f6ed;
+      }
+      #chap time {
+        font-size: 12px;
+        color: #007468;
+        font-variant-numeric: tabular-nums;
+      }
+      footer {
+        margin-top: 30px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      summary {
+        cursor: pointer;
+        color: #426577;
+        font-size: 14px;
+      }
+      details {
+        margin-top: 16px;
+      }
+      #text {
+        padding-top: 8px;
+      }
+      #text button {
+        display: flex;
+        gap: 16px;
+        width: 100%;
+        justify-content: start;
+        padding: 8px;
+        font-size: 15px;
+      }
+      #text button b {
+        flex-shrink: 0;
+        font-size: 13px;
+        color: #006b5f;
+      }
+      :focus-visible {
+        outline: 3px solid #13bca3;
+        outline-offset: 2px;
+      }
+      @media (max-width: 1000px) {
+        main {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        nav {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 6px;
+        }
+        nav button {
+          margin: 0;
+          background: #f4f8f8;
+        }
+        nav button:first-child {
+          grid-column: 1/-1;
+        }
+        .hint {
+          margin: 12px 5px 1px;
+        }
+        .title {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        header {
+          padding-top: 18px;
+          padding-bottom: 16px;
+        }
+      }
+      @media (max-width: 550px) {
+        header,
+        main,
+        footer {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+        .ident {
+          font-size: 11px;
+        }
+        .logo {
+          font-size: 21px;
+        }
+        .logo small {
+          display: none;
+        }
+        aside {
+          padding: 14px 10px;
+        }
+        nav button {
+          padding: 11px;
+        }
+        nav button b {
+          font-size: 14px;
+        }
+        nav button small {
+          font-size: 12px;
+        }
+        #chap button {
+          font-size: 13px;
+          padding: 5px 9px;
+        }
+        .title {
+          margin-top: 18px;
+        }
+        p {
+          margin-top: 6px;
+          font-size: 14px;
+        }
+        footer {
+          margin: 20px auto;
+        }
+        .files a {
+          font-size: 12px;
+        }
+        #text button {
+          gap: 8px;
+          font-size: 14px;
+        }
+      }
+
+      #copyLink {
+        font-weight: 700;
+        padding: 7px 11px;
+        border: 1px solid #a9d6cd;
+        background: #e6f6ef;
+        color: #006357;
+        font-size: 13px;
+        text-align: center;
+      }
+      #copyLink:hover {
+        background: #ccefe5;
+      }
+      .files {
+        flex-wrap: wrap;
+      }
+      #fallback {
+        margin-top: 12px;
+      }
+      #fallback input {
+        width: 100%;
+        font: inherit;
+        padding: 7px;
+        border: 1px solid #b2cccb;
+        border-radius: 6px;
+      }
+      @media (max-width: 730px) {
+        .title {
+          display: block;
+        }
+        .files {
+          justify-content: start;
+          margin: 10px 0;
+          gap: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <svg aria-hidden="true" width="28" height="31" viewBox="0 0 40 45">
+          <path
+            fill="#059982"
+            d="M36 18C36 32 26 40 10 43c8-5 11-10 11-14C12 30 4 24 4 15A16 15 0 0 1 36 18Z"
+          />
+          <path d="M2 16c8-8 20 9 35 0" stroke="#113848" stroke-width="4" fill="none" /></svg
+        >쉼표<small>광양항 야간 근무 이야기</small>
+      </div>
+      <div class="ident">7팀　/　가상 근무 사례　·　한국어 더빙</div>
+    </header>
+    <main>
+      <article>
+        <video
+          playsinline
+          controls
+          preload="metadata"
+          id="player"
+          aria-label="쉼표 발표 영상"
+          poster="assets/main.jpg"
+        >
+          이 브라우저에서 영상을 재생할 수 없습니다. MP4 파일을 내려받아 주세요.
+        </video>
+        <noscript
+          ><p>아래 링크에서 영상 파일을 바로 열 수 있습니다.</p>
+          <a href="main.mp4">00　발표용</a> · <a href="worker.mp4">01　검수원</a> ·
+          <a href="manager.mp4">02　관리자</a> · <a href="port.mp4">03　선박과 교대</a> ·
+          <a href="planning.mp4">04　질의응답</a></noscript
+        >
+        <div class="title">
+          <h1 id="subject"></h1>
+          <div class="files">
+            <button type="button" id="copyLink" aria-live="polite">이 영상 링크 복사</button
+            ><a download id="movie" href="main.mp4">MP4 다운로드 ↓</a>
+          </div>
+        </div>
+        <div id="fallback" hidden>
+          <label for="shareUrl">아래 주소를 복사해서 공유하세요.</label><input id="shareUrl" readonly />
+        </div>
+        <p id="desc"></p>
+        <div id="chap" aria-label="장면 바로 재생"></div>
+        <details id="scriptPanel">
+          <summary>대사로 장면 찾기</summary>
+          <div id="text"></div>
+        </details>
+      </article>
+      <aside>
+        <div class="line"><b>영상 선택</b><span>총 5편</span></div>
+        <nav id="menu" aria-label="영상 목록"></nav>
+        <div class="hint">
+          현장 시연을 대체할 때는 발표용 한 편만 재생하세요. 발표 3분 2초에 시작하면 4분 12초에 끝나고,
+          발표 화면으로 돌아갈 시간이 5초 남습니다.
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span>실제 서비스 시연 화면을 활용해 재구성했습니다. 인물과 근무 기록은 가상입니다.</span
+      ><span>Full HD　·　자막 포함　·　음성 합성 ElevenLabs</span>
+    </footer>
+    <script>
+      const data = [
+        {
+          file: 'main',
+          title: '새벽 두 시간을 나누기까지',
+          duration: 70,
+          role: '00　발표용',
+          desc: '김민수 씨에게 몰린 집중 검수 5시간. 새벽 2시간을 손현우 씨가 맡으면 두 사람의 집중 검수는 어떻게 바뀔까요?',
+          chap: [
+            [0, '민수의 고민'],
+            [16.0, '조정 요청'],
+            [32.0, '후보 비교'],
+            [43.0, '승인과 수락'],
+            [58.0, '변경 결과'],
+          ],
+          lines: [
+            [0, '김민수', '새벽 네 시에 또 두 시간… 번호 하나 놓치면 어쩌죠?'],
+            [5, '해설', '광양항 검수원 김민수 씨는 화물 번호를 서류와 맞춰 봅니다.'],
+            [10.5, '해설', '번호 대조 세 시간, 새벽 재확인 두 시간. 모두 다섯 시간입니다.'],
+            [16.0, '해설', '다섯 시간 반 잔 민수 씨가 쉼표에서 ‘많이 피곤해요’를 고릅니다.'],
+            [21.5, '해설', '새벽 네 시에 맡을 일만 나눠 달라고 직접 요청합니다.'],
+            [26.0, '해설', '이름과 위치, 시간과 업무만 보냅니다. 수면과 피로는 빠집니다.'],
+            [32.0, '해설', '관리자 이서윤 씨가 쉼표 비즈에서 두 후보를 찾습니다.'],
+            [37.5, '해설', '두 시간을 더하면 강민지 씨는 세 시간 반, 손현우 씨는 세 시간.'],
+            [43.0, '해설', '서윤 씨가 승인해도, 현우 씨가 수락해야 담당이 바뀝니다.'],
+            [48.5, '손현우', '제 일정 확인했어요. 네 시부터 여섯 시까지 제가 맡을게요.'],
+            [54.0, '해설', '수락하자 새 담당자가 근무표에 뜹니다.'],
+            [58.0, '김민수', '저는 호출이 오면 바로 나가요. 퇴근은 아침 여덟 시 그대로예요.'],
+            [64.0, '해설', '민수 씨도 확인했습니다. 여섯 시간을 세 시간씩 나눴습니다.'],
+          ],
+        },
+        {
+          file: 'worker',
+          title: '내 기록은 어디까지 보일까?',
+          duration: 47.5,
+          role: '01　검수원',
+          desc: '민수 씨가 수면과 피로를 직접 확인한 뒤 근무 조정을 요청합니다. 요청서에 어떤 정보가 담기는지 확인하세요.',
+          chap: [
+            [0, '현장 상황'],
+            [16.0, '자가 점검'],
+            [26.0, '공유 범위'],
+            [37.5, '내 근무표'],
+          ],
+          lines: [
+            [0, '김민수', '새벽 네 시에 또 두 시간… 번호 하나 놓치면 어쩌죠?'],
+            [5, '해설', '광양항 검수원 김민수 씨는 화물 번호를 서류와 맞춰 봅니다.'],
+            [10.5, '해설', '번호 대조 세 시간, 새벽 재확인 두 시간. 모두 다섯 시간입니다.'],
+            [16.0, '해설', '다섯 시간 반 잔 민수 씨가 쉼표에서 ‘많이 피곤해요’를 고릅니다.'],
+            [21.5, '해설', '새벽 네 시에 맡을 일만 나눠 달라고 직접 요청합니다.'],
+            [26.0, '해설', '이름과 위치, 시간과 업무만 보냅니다. 수면과 피로는 빠집니다.'],
+            [32.0, '해설', '관리자가 승인하고, 손현우 씨에게 인수를 요청합니다.'],
+            [37.5, '해설', '수락하자 새 담당자가 근무표에 뜹니다.'],
+            [41.5, '김민수', '저는 호출이 오면 바로 나가요. 퇴근은 아침 여덟 시 그대로예요.'],
+          ],
+        },
+        {
+          file: 'manager',
+          title: '왜 손현우에게 부탁할까?',
+          duration: 54,
+          role: '02　관리자',
+          desc: '이서윤 씨가 두 후보의 자격과 남은 일정을 비교합니다. 동료가 수락하기 전까지는 기존 배정이 유지됩니다.',
+          chap: [
+            [0, '새 요청'],
+            [11.0, '가능한 후보'],
+            [22.0, '선정 근거'],
+            [32.5, '동료 수락'],
+            [48.0, '전후 비교'],
+          ],
+          lines: [
+            [0, '해설', '민수 씨의 새벽 검수, 다른 한 명에게 일이 몰리진 않을까요?'],
+            [5.5, '해설', '관리자 이서윤 씨가 쉼표 비즈에서 두 후보를 찾습니다.'],
+            [11.0, '해설', '둘 다 시간이 맞고, 표식을 확인할 자격도 있습니다.'],
+            [16.5, '해설', '두 시간을 더하면 강민지 씨는 세 시간 반, 손현우 씨는 세 시간.'],
+            [22.0, '해설', '현우 씨가 맡으면 둘 다 세 시간. 후보도 한 명 남습니다.'],
+            [27.0, '해설', '서윤 씨가 승인해도, 현우 씨가 수락해야 담당이 바뀝니다.'],
+            [32.5, '손현우', '제 일정 확인했어요. 네 시부터 여섯 시까지 제가 맡을게요.'],
+            [38.0, '해설', '수락하자 새 담당자가 근무표에 뜹니다.'],
+            [42.0, '김민수', '저는 호출이 오면 바로 나가요. 퇴근은 아침 여덟 시 그대로예요.'],
+            [48.0, '해설', '민수 씨도 확인했습니다. 여섯 시간을 세 시간씩 나눴습니다.'],
+          ],
+        },
+        {
+          file: 'port',
+          title: '한 자리가 비는 이유',
+          duration: 45,
+          role: '03　선박과 교대',
+          desc: '다른 배의 화물을 다시 세느라 새벽 2시 교대에 한 명이 부족합니다. 두 사람이 동의한 새 휴게 계획을 살펴봅니다.',
+          chap: [
+            [0, '교대 공백'],
+            [5.5, '수량 차이'],
+            [16.5, '이동 시간'],
+            [22.0, '당사자 협의'],
+            [33.5, '변경 계획'],
+          ],
+          lines: [
+            [0, '해설', '새벽 두 시, 네 명이 쉴 차례인데 세 명만 교대할 수 있습니다.'],
+            [5.5, '해설', '다른 배의 화물 수량이 장부와 맞지 않습니다.'],
+            [10.5, '해설', '지원 인력 다섯 명 중 두 명이 화물을 다시 세고 장부를 대조합니다.'],
+            [16.5, '해설', '다시 세는 데 이십 분, 이동에 십 분. 두 시 반부터 교대가 됩니다.'],
+            [22.0, '해설', '최준혁 씨와 교대자 박성호 씨에게 두 시 반이 가능한지 묻습니다.'],
+            [28.5, '해설', '어렵다면 추가 지원을 요청할 수 있습니다.'],
+            [33.5, '해설', '두 사람이 동의해, 준혁 씨는 두 시 반부터 한 시간 쉬기로 합니다.'],
+            [39.0, '해설', '세 시엔 여유 인력이 없습니다. 실제 휴게는 따로 확인합니다.'],
+          ],
+        },
+        {
+          file: 'planning',
+          title: '다음 야간도 바꿀 수 있나요?',
+          duration: 30,
+          role: '04　질의응답',
+          desc: '지난 두 달의 근무 기록을 비교한 뒤, 12월 22일 야간조가 맡을 다음 날 새벽 검수 배정을 조정합니다.',
+          chap: [
+            [0, '월별 비교'],
+            [13, '다음 야간'],
+            [18, '인수 제안'],
+            [24, '변경 확인'],
+          ],
+          lines: [
+            [0, '해설', '다음 근무를 짜기 전에, 지난 두 달의 같은 기간을 살펴봅니다.'],
+            [6, '해설', '집중 검수가 구십 분 이상인 근무가 서른두 번에서 쉰다섯 번으로 늘었습니다.'],
+            [13, '해설', '이건 배정을 바꾸기 전 기록입니다. 다음 야간을 볼까요?'],
+            [18, '해설', '다음 날 새벽 재확인은 그 시간에 가능한 허재윤 씨에게 제안합니다.'],
+            [24, '해설', '재윤 씨가 수락하면, 민수 씨도 다음 근무표에서 확인합니다.'],
+          ],
+        },
+      ]
+      const el = (id) => document.getElementById(id),
+        v = el('player')
+      const mm = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
+      let active = 0
+      function jump(start) {
+        v.currentTime = start
+        v.play().catch(() => {})
+        if (v.getBoundingClientRect().top < 0) v.scrollIntoView({ block: 'start' })
+      }
+      function entry(parent, content, fn) {
+        let b = document.createElement('button')
+        b.innerHTML = content
+        b.onclick = fn
+        el(parent).appendChild(b)
+        return b
+      }
+      function current() {
+        const ch = data[active].chap
+        Array.from(el('chap').children).forEach((b, i) =>
+          b.setAttribute(
+            'aria-current',
+            String(v.currentTime >= ch[i][0] && (!ch[i + 1] || v.currentTime < ch[i + 1][0])),
+          ),
+        )
+      }
+      function select(n, clicked) {
+        let f = data[n]
+        active = n
+        let base = f.file,
+          ext = 'assets/' + base
+        v.pause()
+        v.poster = ext + '.jpg'
+        v.src = base + '.mp4'
+        v.setAttribute('aria-label', f.title)
+        v.load()
+        el('movie').href = v.src
+        el('movie').download = '쉼표-' + base + '.mp4'
+        document.title = f.title + ' | 쉼표 시연 영상'
+        el('fallback').hidden = true
+        el('copyLink').textContent = '이 영상 링크 복사'
+        el('subject').textContent = f.title
+        el('desc').textContent = f.desc
+        el('chap').replaceChildren()
+        el('text').replaceChildren()
+        el('scriptPanel').open = false
+        Array.from(el('menu').children).forEach((b, i) =>
+          b.setAttribute('aria-pressed', String(i === n)),
+        )
+        f.chap.forEach(([s, t]) => entry('chap', '<time>' + mm(s) + '</time>' + t, () => jump(s)))
+        f.lines.forEach(([s, speaker, line]) =>
+          entry('text', '<b>' + mm(s) + '　' + speaker + '</b><span>' + line + '</span>', () => jump(s)),
+        )
+        current()
+        if (clicked) {
+          history.replaceState(null, '', shareURL(n))
+          if (v.getBoundingClientRect().top < 0) v.scrollIntoView({ block: 'start' })
+        }
+      }
+      data.forEach((f, i) =>
+        entry(
+          'menu',
+          '<small>' + f.role + '<time>' + f.duration + '초</time></small><b>' + f.title + '</b>',
+          () => select(i, true),
+        ),
+      )
+
+      function shareURL(n) {
+        const url = new URL(location.href)
+        url.search = ''
+        url.hash = n === 0 ? '' : data[n].file
+        return url.href
+      }
+      function byHash() {
+        const id = location.hash.slice(1)
+        const i = data.findIndex((f) => f.file === id)
+        select(i < 0 ? 0 : i, false)
+      }
+      let resetCopy
+      el('copyLink').addEventListener('click', async () => {
+        const url = shareURL(active)
+        clearTimeout(resetCopy)
+        try {
+          await navigator.clipboard.writeText(url)
+          if (url !== shareURL(active)) return
+          el('copyLink').textContent = '링크 복사 완료'
+          resetCopy = setTimeout(() => {
+            el('copyLink').textContent = '이 영상 링크 복사'
+          }, 2200)
+        } catch {
+          el('fallback').hidden = false
+          const field = el('shareUrl')
+          field.value = url
+          field.focus()
+          field.select()
+        }
+      })
+      v.ontimeupdate = current
+      window.addEventListener('hashchange', byHash)
+      byHash()
+    </script>
+  </body>
+</html>
