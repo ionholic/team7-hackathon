@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  aprilAssignment,
+  decide,
+  restartDemo,
+  sendCorrection,
+  trainingLog,
+  trainingPlan,
+  cargo,
+  shipName,
   raw,
   people,
   teams,
@@ -110,4 +118,71 @@ test('가져오기에서 기존·행간 중복, 누락, 시간 오류와 다른 
   assert.match(validate(b, 6, new Set()), /날짜/)
   b[6] = '25:00'
   assert.match(validate(b, 5, new Set()), /시각/)
+})
+
+test('4월 시연 배정과 5월 근무 편성에 같은 화물 명칭을 사용', () => {
+  const job = aprilAssignment()
+  const log = raw[4].find((e) => e.id === trainingLog)
+  assert.equal(job.date, '2026-04-04')
+  assert.equal(job.team, person(log.staff).team)
+  assert(job.crew.includes(log.staff))
+  assert.equal(job.vessel, shipName(log))
+  const normal = raw[4].find((e) => e.level === '보통')
+  const plan = schedule(5).find((s) => s.grade === 3)
+  assert.equal(plan.vessel, shipName(normal))
+  assert.equal(plan.cargo, cargo(normal))
+  assert.equal(plan.cargo, '벌크')
+  assert.equal(plan.vessel, '가상해운02호')
+})
+
+test('동일 요청함에서 정정 검토, 한 번 승인, 180건 유지, 재시작', () => {
+  const base = empty()
+  const issued = { ...base, demo: { job: aprilAssignment() } }
+  const pending = sendCorrection(issued, 300, 5, '표식 재확인')
+  const q = requests(4, pending)[0]
+  assert.equal(requests(4, pending).length, 4)
+  assert.equal(requests(5, pending).length, 3)
+  assert.equal(q.log.id, trainingLog)
+  assert.equal(q.field, '시간·강도')
+  assert.equal(sendCorrection(pending, 240, 3, '중복 요청'), pending)
+  assert.equal(decide(pending, q, '반려', '  '), pending)
+  const rejected = decide(pending, q, '반려', '현장 일지 재확인')
+  assert.deepEqual(rejected.edits, {})
+  assert.deepEqual(restartDemo(rejected), base)
+  const approved = decide(pending, q, '승인', '')
+  assert.equal(decide(approved, q, '반려', '이중 처리'), approved)
+  const list = records(4, approved.edits)
+  const corrected = list.find((e) => e.id === trainingLog)
+  assert.deepEqual([q.log.first, q.log.actual], [270, 4])
+  assert.deepEqual([corrected.first, corrected.actual], [300, 5])
+  assert.equal(list.length, 180)
+  assert.equal(burden(corrected), 34)
+  assert.deepEqual(report(4, list), report(4, raw[4]))
+  assert.deepEqual(restartDemo(approved), base)
+})
+test('연결 시연 초기화는 기존 정정과 휴게 지원 편성을 보존', () => {
+  const base = empty()
+  base.edits[trainingLog] = { first: 225, actual: 4, memo: '시연 전 수정' }
+  const job = base.plans[5].find((s) => keyOf(s) === trainingPlan)
+  const prior = {
+    key: trainingPlan,
+    date: job.date,
+    cover: 'GM008',
+    owner: '야간조 반장',
+    due: job.date,
+    done: true,
+    note: '이전 조치',
+  }
+  base.actions[5] = [prior]
+  const issued = { ...base, demo: { job: aprilAssignment() } }
+  assert.equal(sendCorrection(issued, 225, 4, '동일한 값'), issued)
+  const pending = sendCorrection(issued, 300, 5, '일지')
+  const saved = decide(pending, pending.demo.ticket, '승인', '확인')
+  saved.demo.priorPlan = { job, action: prior }
+  saved.plans = {
+    ...saved.plans,
+    5: saved.plans[5].map((s) => (s === job ? { ...job, confirmed: true, crew: ['GM003'] } : s)),
+  }
+  saved.actions = { ...saved.actions, 5: [{ ...prior, cover: 'GM009', done: false }] }
+  assert.deepEqual(restartDemo(JSON.parse(JSON.stringify(saved))), base)
 })

@@ -241,7 +241,7 @@ function TeamPanel() {
 }
 function Pending() {
   const { data, show, month } = useBiz()
-  const pending = requests(month).filter((q) => !data.decisions[q.requestId])
+  const pending = requests(month, data).filter((q) => !data.decisions[q.requestId])
   return (
     <section className="card panel">
       <div className="flex">

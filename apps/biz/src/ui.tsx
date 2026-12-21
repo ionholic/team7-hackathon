@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronRight, Info, LockKeyhole, X } from 'lucide-react'
 import { type Month, type Store, type Entry, monthDays, pad } from './model.ts'
 import Papa from 'papaparse'
 
-export type Page = 'home' | 'analysis' | 'record' | 'plan' | 'staff' | 'inbox'
+export type Page = 'home' | 'analysis' | 'record' | 'plan' | 'staff' | 'inbox' | 'demo'
 export type Modal =
   | { kind: 'info' | 'privacy' | 'reset' | 'import' | 'export' }
   | { kind: 'log' | 'request' | 'assign' | 'action' | 'worker'; id: string }
