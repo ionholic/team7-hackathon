@@ -1,0 +1,25 @@
+# Personal Claude Code configuration and workspace files
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+.claude/commands.local/
+.claude/.credentials.json
+
+# Local environment and private material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+private/
+
+# Local tools and generated files
+.DS_Store
+Thumbs.db
+.idea/
+*.log
+node_modules/
+.venv/
+__pycache__/
