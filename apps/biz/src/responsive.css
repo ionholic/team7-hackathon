@@ -1,0 +1,624 @@
+/* Breakpoints and printing */
+.axis {
+  display: block;
+  position: relative;
+  margin: 6px 0 0;
+  margin-inline: var(--label) var(--end);
+}
+.axis span {
+  position: absolute;
+  width: max-content;
+  white-space: nowrap;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.chart {
+  grid-template-rows: 1fr 1fr 24px;
+}
+.bottom .panel {
+  padding-bottom: 18px;
+}
+@media (min-width: 1600px) {
+  .insight {
+    padding-bottom: 135px;
+  }
+  .port {
+    max-height: 147px;
+  }
+  .pair {
+    min-height: 110px;
+  }
+}
+@media (max-width: 1250px) {
+  :root {
+    --side: 194px;
+    --gap: 16px;
+    --pad: 20px;
+  }
+  .content {
+    padding: 24px;
+  }
+  .top {
+    padding: 0 24px;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1.68fr) minmax(310px, 1fr);
+  }
+  .metrics {
+    gap: 12px;
+  }
+  .metric {
+    padding: 16px;
+  }
+  .metric .tile {
+    width: 30px;
+    height: 30px;
+  }
+  .metric .tile svg {
+    width: 17px;
+  }
+  .metric strong {
+    font-size: 30px;
+  }
+  .metric .flex > b {
+    font-size: 14px;
+  }
+  nav button,
+  .sideFooter button {
+    padding-inline: 12px;
+  }
+  .legend {
+    gap: 9px;
+  }
+  .calendar button {
+    padding: 8px;
+  }
+  .planGrid {
+    grid-template-columns: 1.52fr 1fr;
+  }
+  .chart {
+    --label: 54px;
+    --end: 129px;
+  }
+  .rail {
+    grid-template-columns: 1fr 51px 78px;
+  }
+}
+@media (max-width: 1100px) {
+  :root {
+    --side: 0px;
+    --pad: 19px;
+  }
+  .mobile {
+    display: inline-flex;
+  }
+  .brand {
+    justify-content: space-between;
+  }
+  aside {
+    display: none;
+    width: 224px;
+  }
+  aside.open {
+    display: flex;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+  }
+  .content {
+    padding: 24px 20px;
+  }
+  .top {
+    height: 59px;
+    padding: 0 20px 0 11px;
+  }
+  .insight {
+    padding-bottom: 95px;
+  }
+}
+@media (max-width: 900px) {
+  :root {
+    --pad: 17px;
+    --gap: 14px;
+  }
+  .metric .tile {
+    width: 27px;
+    height: 27px;
+  }
+  .metric .flex {
+    gap: 3px;
+  }
+  .metric {
+    padding: 14px;
+  }
+  .metric small {
+    font-size: 12px;
+  }
+  .metric .flex > b {
+    font-size: 13.5px;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1.5fr) minmax(275px, 1fr);
+  }
+  .compare > .flex {
+    align-items: start;
+    flex-direction: column;
+  }
+  .chart {
+    margin: 12px 0;
+  }
+  .insight {
+    padding-bottom: 82px;
+  }
+  .insight p {
+    font-size: 13px;
+  }
+  .planGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calendar button {
+    min-height: 55px;
+    gap: 2px;
+  }
+  .teamBar {
+    gap: 6px;
+    grid-template-columns: 30px 1fr 104px 17px;
+  }
+  .teamBar > span {
+    gap: 6px;
+  }
+  .pending {
+    gap: 8px;
+  }
+  .privacy-note {
+    font-size: 12px;
+  }
+  .heroLine h3 {
+    font-size: 15px;
+  }
+}
+@media (max-width: 740px) {
+  :root {
+    --pad: 17px;
+    --gap: 14px;
+    --card: 14px;
+  }
+  .content {
+    padding: 18px 15px 28px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .head p {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 17.5px;
+  }
+  .metric .flex > b {
+    font-size: 14px;
+  }
+  .metric strong {
+    font-size: 28px;
+    margin: 4px 0 0;
+  }
+  .metric strong span {
+    font-size: 19px;
+  }
+  .metric {
+    padding: 13px 15px;
+  }
+  .metric small {
+    font-size: 12.5px;
+  }
+  .rail b {
+    font-size: 14px;
+  }
+  .rail small {
+    font-size: 12px;
+  }
+  .chart {
+    --label: 51px;
+    --end: 119px;
+  }
+  .rail {
+    grid-template-columns: 1fr 47px 72px;
+    line-height: 1.35;
+  }
+  .rails {
+    gap: 3px;
+  }
+  .rail .track {
+    height: 12px;
+  }
+  .pair {
+    min-height: 72px;
+  }
+  .axis {
+    font-size: 11px;
+  }
+  .insight {
+    padding-bottom: 24px;
+    min-height: 204px;
+  }
+  .insight h2 {
+    margin: 10px 0 6px;
+  }
+  .insight .port {
+    width: 52%;
+    max-height: 95px;
+  }
+  .insight .cta {
+    margin-top: 13px;
+  }
+  .compare > .flex {
+    flex-direction: row;
+    align-items: center;
+  }
+  .top > div:first-child > svg {
+    display: none;
+  }
+  .top,
+  .head > .row {
+    font-size: 13px;
+  }
+  .head > .row {
+    gap: 8px;
+  }
+  .top .row {
+    gap: 6px;
+  }
+  .bell {
+    margin: 0;
+  }
+  .top {
+    padding: 0 12px 0 5px;
+    height: 54px;
+  }
+  .sample {
+    font-size: 11.5px;
+    padding: 4px 8px;
+  }
+  .primary,
+  .outline,
+  .file,
+  .cta,
+  input:not([type='checkbox']),
+  select {
+    font-size: 13.5px;
+    min-height: 40px;
+    padding-block: 8px;
+  }
+  .primary,
+  .outline {
+    padding-inline: 12px;
+  }
+  .calendar {
+    gap: 4px;
+    margin-block: 15px;
+  }
+  .calendar button {
+    font-size: 13px;
+    padding: 6px;
+    min-height: 56px;
+    gap: 6px;
+  }
+  .calendar button > i {
+    right: 5px;
+    top: 6px;
+    width: 5px;
+    height: 5px;
+  }
+  .calendar button > span + span {
+    font-size: 11.5px;
+  }
+  .calendar button > svg.lucide {
+    width: 11px;
+    right: 2px;
+    bottom: 4px;
+  }
+  .teamBar {
+    min-height: 41px;
+  }
+  .daykey {
+    font-size: 12px;
+  }
+  .privacy-note {
+    flex-wrap: wrap;
+  }
+  .body {
+    gap: 13px;
+  }
+  .body p {
+    font-size: 14px;
+  }
+  .picker label {
+    grid-template-columns: 21px 1fr auto auto;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .picker label small {
+    font-size: 12px;
+  }
+  .coverGrid button {
+    gap: 5px;
+    padding: 11px;
+  }
+  .coverGrid button small {
+    font-size: 12px;
+  }
+  .importRow > div + div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workerDay {
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .workerDay > svg {
+    display: none;
+  }
+  .workerDay small {
+    font-size: 12px;
+  }
+  .formGrid {
+    gap: 8px;
+  }
+  .formGrid select,
+  .formGrid input[type='date'] {
+    padding-left: 8px;
+    font-size: 13px;
+  }
+  .toast {
+    font-size: 14px;
+  }
+  .scroll {
+    margin-inline: calc(-1 * var(--pad));
+    padding-inline: var(--pad);
+  }
+}
+@media (max-width: 480px) {
+  .head {
+    gap: 14px;
+    margin: 0;
+  }
+  .head > .row {
+    width: 100%;
+  }
+  .head > .row > * {
+    flex: 1;
+  }
+  .metric small {
+    font-size: 12px;
+  }
+  .metric {
+    padding: 12px;
+  }
+  .metric .flex > b {
+    font-size: 13px;
+  }
+  .top .divider {
+    margin: 0 2px;
+  }
+  .top b {
+    font-size: 13.5px;
+  }
+  .chart {
+    --label: 45px;
+    --end: 111px;
+  }
+  .rail {
+    grid-template-columns: 1fr 43px 68px;
+  }
+  .compare .rule,
+  .rule {
+    font-size: 12.5px;
+  }
+  .category b {
+    font-size: 14px;
+  }
+  .legend span {
+    font-size: 12px;
+  }
+  .insight {
+    padding-bottom: 76px;
+  }
+  .insight .port {
+    width: 100%;
+    max-height: 90px;
+  }
+  .compare > .flex {
+    gap: 6px;
+  }
+  .coverGrid {
+    grid-template-columns: 1fr;
+  }
+  .coverGrid button {
+    display: flex;
+    justify-content: start;
+    gap: 8px;
+  }
+  .coverGrid button > small {
+    max-width: 85px;
+  }
+  .body .workerDay {
+    grid-template-columns: 1fr auto;
+  }
+  .workerDay > span:first-child {
+    grid-row: span 2;
+  }
+  .workerDay .tag {
+    justify-self: end;
+  }
+  .twins {
+    gap: 8px;
+  }
+  .twins > div {
+    padding: 10px;
+  }
+  .person {
+    gap: 8px;
+  }
+  .job dl {
+    font-size: 13.5px;
+  }
+  .picker label {
+    gap: 5px;
+  }
+  .picker label span {
+    font-size: 12px;
+  }
+  .planDay h2 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 370px) {
+  .top .divider,
+  .top .divider + .row {
+    display: none;
+  }
+  .top .sample,
+  .top b {
+    white-space: nowrap;
+  }
+  :root {
+    --pad: 13px;
+  }
+  .content {
+    padding: 15px 10px;
+  }
+  .metric .tile {
+    display: none;
+  }
+  .metric small,
+  .rail small {
+    font-size: 11.5px;
+  }
+  .metric {
+    padding: 10px;
+  }
+  .category span {
+    font-size: 12px;
+  }
+  .axis {
+    font-size: 10px;
+  }
+  .chart {
+    --label: 40px;
+    --end: 104px;
+  }
+  .rail {
+    grid-template-columns: 1fr 40px 64px;
+  }
+  .calendar button {
+    padding: 5px 3px;
+  }
+  .calendar button > i {
+    right: 3px;
+  }
+  .primary,
+  .outline,
+  .file,
+  select,
+  .cta {
+    font-size: 13px;
+  }
+  .brand button:first-child {
+    font-size: 21px;
+  }
+  .head select {
+    padding-left: 9px;
+  }
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+  .top .row {
+    gap: 4px;
+  }
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  :root {
+    --side: 0;
+    --pad: 14px;
+    --gap: 10px;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  aside,
+  .scrim,
+  .mobile,
+  .bell,
+  .head > .row,
+  .bottom .panel + .panel,
+  .cta,
+  .link,
+  .toast,
+  .insight,
+  .mini,
+  dialog {
+    display: none !important;
+  }
+  .top,
+  .content {
+    padding: 0;
+  }
+  .top {
+    height: 36px;
+  }
+  .metrics {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .metric {
+    padding: 8px 14px;
+  }
+  .metric strong {
+    font-size: 24px;
+    margin: 0;
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .panel,
+  .compare {
+    break-inside: avoid;
+  }
+  .teamBar {
+    min-height: 22px;
+  }
+  .privacy-note {
+    font-size: 11px;
+  }
+  .pair {
+    min-height: 65px;
+  }
+  .chart {
+    margin: 5px 0;
+  }
+  .desc {
+    margin: 3px 0;
+  }
+  .bottom .panel {
+    padding: 10px;
+  }
+  .compare > .flex {
+    flex-direction: row;
+  }
+  body {
+    background: white;
+  }
+}

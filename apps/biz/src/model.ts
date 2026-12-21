@@ -1,0 +1,340 @@
+// 운영 이력과 공개 가능한 집계만 합성한다. 개인별 피로 응답은 만들지 않는다.
+export type Month = 4 | 5
+export type Level = '높음' | '보통'
+export const teams = ['A', 'B', 'C', 'D', 'E']
+export const levels: Level[] = ['높음', '보통']
+export const pad = (n: number) => String(n).padStart(2, '0')
+export const iso = (m: number, d: number) => `2026-${pad(m)}-${pad(d)}`
+export const monthDays = (m: number) => new Date(2026, m, 0).getDate()
+export const num = (n: number) => Number(n.toFixed(1)).toLocaleString('ko-KR')
+export const pct = (n: number, base: number) => (base ? Math.round((n / base) * 1000) / 10 : 0)
+export const duration = (v: number) =>
+  Math.floor(v / 60) + '시간' + (v % 60 ? ' ' + (v % 60) + '분' : '')
+export const time = (v: number) => pad(Math.floor((v % 1440) / 60)) + ':' + pad(v % 60)
+export const people = (
+  '김민수 이도현 박서윤 한태경 장윤호 유은수 서민재 김하늘 윤서진 최준혁 ' +
+  '문건우 오지호 손현우 강민지 허재윤 박성호 차수빈 황예린 정다온 노준영 ' +
+  '이시우 송도연 김지혁 전우진 이예은 조한결 신태호 유승현 한서준 고지우 ' +
+  '김소연 강도윤 장혜진 양윤재 홍성진 윤시온 배주원 문정우 김예진 권지호 ' +
+  '이현수 민채원 심은우 조유진 정시원 김세훈 송민준 최은재 이수현 박진우'
+)
+  .split(' ')
+  .map((name, i) => ({
+    name,
+    id: 'GM' + String(i + 1).padStart(3, '0'),
+    team: teams[Math.floor(i / 10)],
+  }))
+export type Person = (typeof people)[number]
+export const person = (id: string) => people.find((p) => p.id === id)!
+export type Entry = {
+  id: string
+  month: Month
+  day: number
+  staff: string
+  level: Level
+  expected: number
+  actual: number
+  first: number
+  last: number
+  rest: '정상' | '지연' | '누락'
+  delay: number
+  memo: string
+}
+export type Edit = Pick<Entry, 'actual' | 'first' | 'memo'>
+export const burden = (e: Entry, planned = false) =>
+  ((planned ? 300 : e.first) * (planned ? e.expected : e.actual) + 3 * e.last) / 60
+export const shipName = (e: Entry) => (e.level === '높음' ? '가상해운01호' : '한빛03호')
+export const cargo = (e: Entry) => (e.level === '높음' ? '컨테이너' : '철재')
+export const groupAt = (day: number) => teams[(day + 3) % 5]
+export const isLate = (e: Entry) => e.rest === '지연'
+export const missed = (e: Entry) => e.rest === '누락'
+
+function seed(month: Month) {
+  const rows: Entry[] = []
+  // 매일 6명씩 순환한다. 한 사람이 두 선박을 검수해도 근무는 한 건이다.
+  for (let d = 1; d <= monthDays(month); d++) {
+    const team = people.filter((p) => p.team === groupAt(d))
+    const start = Math.floor((d - 1) / 5) * 3
+    for (let k = 0; k < 6; k++) {
+      const staff = team[(start + k) % 10].id
+      const high = k < (d > 30 ? 0 : d % 3 ? 3 : 2),
+        expected = high ? 4 : 3
+      const anchor = d === 2 && k === 0
+      // 조별 여건이 다른 가상 사례. A조는 재확인, D조는 물량 감소가 더 잦다.
+      const variance = (d * 7 + k * 3 + month) % 10
+      const crewIndex = teams.indexOf(groupAt(d))
+      const delta =
+        variance < [8, 4, 6, 1, 3][crewIndex] ? 1 : variance >= 10 - [0, 2, 1, 5, 1][crewIndex] ? -1 : 0
+      const actual = d === 4 && k === 1 ? 4 : anchor ? 5 : expected + delta
+      const first = anchor || crewIndex === 0 ? 300 : 300 - ((d + k * 3) % 4) * 15
+      const memo =
+        actual === 5
+          ? '강풍으로 화물 표식 재확인'
+          : actual > expected
+            ? '추가 대조 작업'
+            : actual < expected
+              ? '물량 감소'
+              : '일지 확인'
+      rows.push({
+        id: iso(month, d) + '_' + staff,
+        month,
+        day: d,
+        staff,
+        level: high ? '높음' : '보통',
+        expected,
+        actual,
+        first,
+        last: 180,
+        rest: '정상',
+        delay: 0,
+        memo,
+      })
+    }
+  }
+  for (const level of levels) {
+    const selection = rows.filter((e) => e.level === level)
+    const count = month === 4 ? (level === '높음' ? 16 : 10) : level === '높음' ? 8 : 9
+    const late = level === '높음' ? (month === 4 ? 12 : 9) : 8
+    selection.forEach((e, i) => {
+      const order = (i * 37 + 13) % selection.length
+      if (order < count) e.rest = '누락'
+      else if (order < count + late) {
+        e.rest = '지연'
+        e.delay = 15 * ((order % 3) + 1)
+      }
+    })
+  }
+  return rows
+}
+export const raw: Record<Month, Entry[]> = { 4: seed(4), 5: seed(5) }
+export const records = (month: Month, edits: Record<string, Edit>) =>
+  raw[month].map((e) => ({ ...e, ...edits[e.id] }))
+
+// 전후 응답이 모두 있는 근무 건수와 그중 2점 이상 상승한 건수.
+// 공개 인원은 중복 제거된 월별 참여자 수다. 인원과 응답 건수를 구별한다.
+export type Totals = { unique: number; pairs: number; up: number }
+const aggregates: Record<Month, Totals[]> = {
+  4: [
+    { unique: 38, pairs: 60, up: 24 },
+    { unique: 42, pairs: 80, up: 16 },
+  ],
+  5: [
+    { unique: 40, pairs: 66, up: 20 },
+    { unique: 43, pairs: 86, up: 17 },
+  ],
+}
+export function release(groups: Totals[], workCounts: number[], min = 10) {
+  // 한 쪽이 작으면 합계나 다른 쪽 수치로 역산하지 못하도록 묶어서 보류한다.
+  if (
+    groups.length !== workCounts.length ||
+    groups.some(
+      ({ unique, pairs, up }, i) =>
+        ![unique, pairs, up].every(Number.isInteger) ||
+        unique < min ||
+        unique > pairs ||
+        pairs > workCounts[i] ||
+        up < 0 ||
+        up > pairs,
+    )
+  )
+    return null
+  return groups.map(({ pairs, up }) => ({ pairs, up, rate: pct(up, pairs) }))
+}
+export function report(month: Month, logs: Entry[], team = '') {
+  const sample = team ? logs.filter((e) => person(e.staff).team === team) : logs
+  const sections = levels.map((level) => sample.filter((e) => e.level === level))
+  // 조 단위의 동의 인원과 비공개 보완 집계는 이 시연본에 제공되지 않는다.
+  const safe = team
+    ? null
+    : release(
+        aggregates[month],
+        sections.map((s) => s.length),
+      )
+  const groups = sections.map((list, i) => ({
+    level: levels[i],
+    size: list.length,
+    lost: list.filter(missed).length,
+    late: list.filter(isLate).length,
+    rate: pct(list.filter(missed).length, list.length),
+    survey: safe?.[i] ?? null,
+  }))
+  const pairs = safe?.reduce((n, g) => n + g.pairs, 0) ?? 0
+  const up = safe?.reduce((n, g) => n + g.up, 0) ?? 0
+  return {
+    groups,
+    size: sample.length,
+    workers: new Set(sample.map((e) => e.staff)).size,
+    lost: sample.filter(missed).length,
+    late: sample.filter(isLate).length,
+    survey: safe ? { pairs, up, rate: pct(up, pairs) } : null,
+  }
+}
+export type Report = ReturnType<typeof report>
+export function staffSummary(logs: Entry[], staff: string) {
+  const rows = logs.filter((e) => e.staff === staff)
+  const actual = rows.reduce((n, e) => n + burden(e), 0)
+  const expected = rows.reduce((n, e) => n + burden(e, true), 0)
+  return {
+    rows,
+    actual,
+    expected,
+    high: rows.filter((r) => r.actual >= 4).length,
+    minutes: rows.reduce((n, e) => n + e.first + e.last, 0),
+    lost: rows.filter(missed).length,
+    late: rows.filter(isLate).length,
+  }
+}
+
+export type Sailing = {
+  code: string
+  voyage: string
+  vessel: string
+  cargo: string
+  berth: string
+  date: string
+  start: string
+  end: string
+  grade: number
+  team: string
+  need: number
+  crew: string[]
+  confirmed: boolean
+}
+export const keyOf = (s: Sailing) => s.code.toUpperCase() + '-' + s.voyage.toUpperCase()
+export const minute = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
+export const dayNum = (s: string) => Number(s.slice(-2))
+export const overlap = (a: Sailing, b: Sailing) => {
+  const interval = (s: Sailing) => {
+    const start = Date.parse(s.date) / 60000 + minute(s.start)
+    const duration = (minute(s.end) - minute(s.start) + 1440) % 1440
+    return [start, start + duration]
+  }
+  const [x, y] = interval(a),
+    [u, v] = interval(b)
+  return x < v && u < y
+}
+export const suggested = (cargo: string) =>
+  (({ 컨테이너: 6, 벌크: 4, 철재: 5 }) as Record<string, number>)[cargo] ?? 0
+export function schedule(month: number): Sailing[] {
+  const list: Sailing[] = []
+  for (let d = 1; d <= monthDays(month); d++) {
+    const team = groupAt(d),
+      first = d % 3 !== 0
+    const type = first ? '컨테이너' : '철재'
+    const confirmed = d <= 5
+    const need = suggested(type)
+    const crew = people
+      .filter((p) => p.team === team)
+      .slice(0, need)
+      .map((p) => p.id)
+    list.push({
+      code: first ? 'AR01' : 'HB03',
+      voyage: pad(month) + pad(d),
+      vessel: first ? '가상해운01호' : '한빛03호',
+      date: iso(month, d),
+      cargo: type,
+      berth: first ? '1선석' : '3선석',
+      start: '19:00',
+      end: '06:00',
+      team,
+      grade: first ? 4 : 3,
+      crew: confirmed ? crew : [],
+      confirmed,
+      need,
+    })
+  }
+  return list
+}
+export type Action = {
+  key: string
+  cover: string
+  date: string
+  owner: string
+  due: string
+  note: string
+  done: boolean
+}
+export type Decision = { status: '승인' | '반려'; reason: string }
+export type Store = {
+  edits: Record<string, Edit>
+  decisions: Record<string, Decision>
+  plans: Record<number, Sailing[]>
+  actions: Record<number, Action[]>
+}
+export const empty = (): Store => ({
+  edits: {},
+  decisions: {},
+  plans: { 5: schedule(5), 6: schedule(6) },
+  actions: { 5: [], 6: [] },
+})
+export function candidates(sailing: Sailing, logs: Entry[], plans: Sailing[], actions: Action[]) {
+  return people
+    .filter((p) => p.team === sailing.team)
+    .map((p) => {
+      const busy = plans.some(
+        (s) => keyOf(sailing) !== keyOf(s) && s.crew.includes(p.id) && overlap(s, sailing),
+      )
+      const cover = actions.some((a) => a.cover === p.id && overlap(sailing, relief(a.date)))
+      const assigned = plans.filter(
+        (s) => keyOf(sailing) !== keyOf(s) && s.confirmed && s.crew.includes(p.id),
+      )
+      const shifts = assigned.length + actions.filter((a) => a.cover === p.id).length
+      const heavy = assigned.filter((s) => s.grade >= 4).length
+      return {
+        ...p,
+        ...staffSummary(logs, p.id),
+        shifts,
+        heavy,
+        blocked: busy ? '다른 선박 배정' : cover ? '휴게 지원 배정' : '',
+      }
+    })
+    .sort(
+      (a, b) =>
+        a.shifts - b.shifts || a.heavy - b.heavy || a.actual - b.actual || a.id.localeCompare(b.id),
+    )
+}
+export function relief(date: string): Sailing {
+  const tomorrow = new Date(date + 'T00:00:00Z')
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  return {
+    date: tomorrow.toISOString().slice(0, 10),
+    start: '02:00',
+    end: '03:00',
+    crew: [],
+    code: '지원',
+    voyage: date,
+    vessel: '휴게 지원',
+    cargo: '',
+    berth: '',
+    grade: 0,
+    team: '',
+    need: 1,
+    confirmed: true,
+  }
+}
+export function coverOptions(s: Sailing, logs: Entry[], plans: Sailing[], actions: Action[]) {
+  const support = { ...relief(s.date), team: s.team }
+  return candidates(
+    support,
+    logs,
+    plans,
+    actions.filter((a) => a.key !== keyOf(s)),
+  ).filter((x) => !x.blocked && !s.crew.includes(x.id))
+}
+export function requests(month: Month) {
+  const [a, b, c] = [raw[month][7], raw[month][19], raw[month][43]]
+  return [a, b, c].map((e, i) => ({
+    log: e,
+    requestId: 'Q' + e.id,
+    field: i === 1 ? '실제 강도' : '실작업 시간',
+    memo: [
+      '서류 인계 전 검수 종료 시각을 현장 일지와 대조해 주세요.',
+      '강풍으로 표식 확인을 반복한 기록이 누락됐습니다.',
+      '실제 검수가 끝난 시점부터 대기로 분리해 주세요.',
+    ][i],
+    proposal:
+      i === 1
+        ? { actual: Math.min(5, e.actual + 1), first: e.first }
+        : { actual: e.actual, first: e.first - 30 },
+  }))
+}

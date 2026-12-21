@@ -1,0 +1,113 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  raw,
+  people,
+  teams,
+  person,
+  report,
+  burden,
+  release,
+  records,
+  requests,
+  candidates,
+  coverOptions,
+  overlap,
+  keyOf,
+  schedule,
+  staffSummary,
+  relief,
+  empty,
+} from '../src/model.ts'
+import { sample, validate } from '../src/import.ts'
+test('월별 근무 1건당 고유 식별자 하나, 총 50명', () => {
+  assert.equal(people.length, 50)
+  assert.equal(new Set(people.map((p) => p.name)).size, 50)
+  for (const month of [4, 5]) {
+    const list = raw[month]
+    assert.equal(new Set(list.map((e) => e.staff)).size, 50)
+    assert.equal(new Set(list.map((e) => e.id)).size, list.length)
+    assert.equal(list.length, month === 4 ? 180 : 186)
+    for (const row of list) {
+      assert(person(row.staff))
+      assert.equal(row.rest === '지연', row.delay > 0)
+      assert(row.first + row.last <= 660 && row.actual >= 1 && row.actual <= 5)
+    }
+  }
+})
+test('4월 전후 응답 140건, 전체 휴게 180건 및 5월 고강도 누락률', () => {
+  const r = report(4, raw[4])
+  assert.deepEqual(r.survey, { pairs: 140, up: 40, rate: 28.6 })
+  assert.deepEqual(
+    r.groups.map((g) => [g.size, g.survey.pairs, g.survey.up, g.survey.rate, g.lost, g.rate]),
+    [
+      [80, 60, 24, 40, 16, 20],
+      [100, 80, 16, 20, 10, 10],
+    ],
+  )
+  assert.equal(r.lost, 26)
+  assert.equal(r.late, 20)
+  assert.equal(report(5, raw[5]).groups[0].rate, 10)
+})
+test('집단 보호는 응답 건수와 참여 인원을 분리하고 보완 집계도 차단', () => {
+  const t = { unique: 10, pairs: 32, up: 18 }
+  assert.ok(release([t, t], [45, 45]))
+  assert.equal(release([t, { ...t, unique: 9 }], [45, 45]), null)
+  for (const team of teams) {
+    const g = report(4, raw[4], team)
+    assert.equal(g.survey, null)
+    assert(g.groups.every((l) => l.survey === null))
+  }
+  assert.equal(release([{ ...t, up: 33 }], [45]), null)
+  assert.equal(release([t], [14]), null)
+})
+test('김민수 4월 2일 야간 8시간 예상 29, 실제 34. 시간 정정은 한 번만 반영', () => {
+  const row = raw[4][6]
+  assert.equal(person(row.staff).name, '김민수')
+  assert.equal(row.first + row.last, 480)
+  assert.equal(burden(row, true), 29)
+  assert.equal(burden(row), 34)
+  const q = requests(4)[0]
+  const v = { [q.log.id]: { ...q.proposal, memo: '검수 종료' } }
+  const list = records(4, v)
+  assert.equal(list.length, 180)
+  assert.equal(list.filter((x) => x.id === q.log.id).length, 1)
+  assert.equal(staffSummary(raw[4], q.log.staff).minutes - staffSummary(list, q.log.staff).minutes, 30)
+  assert.deepEqual(report(4, list), report(4, raw[4]))
+})
+test('자정과 월말을 걸친 시간 충돌 및 대체자 중복을 제외', () => {
+  const jobs = schedule(5),
+    s = jobs[6],
+    id = keyOf(s)
+  assert(overlap(s, relief(s.date)))
+  assert(overlap(jobs.at(-1), relief(jobs.at(-1).date)))
+  assert(!overlap({ ...s, end: '02:00' }, relief(s.date)))
+  const assigned = { ...s, confirmed: true, crew: ['GM001', 'GM004', 'GM005'] }
+  const plans = [...jobs.filter((x) => keyOf(x) !== id), assigned]
+  const options = coverOptions(assigned, raw[4], plans, [])
+  assert(options.every((x) => !assigned.crew.includes(x.id)))
+  const other = { ...s, code: 'NEW', confirmed: true, crew: [options[0].id] }
+  assert(!coverOptions(assigned, raw[4], [...plans, other], []).some((v) => v.id === options[0].id))
+  const actions = [{ key: id, date: s.date, cover: options[1].id }]
+  assert(candidates(s, raw[4], plans, actions).find((p) => p.id === options[1].id).blocked)
+  assert.equal(empty().plans[5].filter((x) => x.confirmed).length, 5)
+})
+test('같은 달에 이미 많이 배정된 근무자의 추천 순위를 조정', () => {
+  const jobs = schedule(5),
+    s = jobs[6]
+  const before = candidates(s, raw[4], jobs, [])
+  jobs[11].crew = [before[0].id]
+  jobs[11].confirmed = true
+  assert.notEqual(candidates(s, raw[4], jobs, [])[0].id, before[0].id)
+})
+test('가져오기에서 기존·행간 중복, 누락, 시간 오류와 다른 달을 차단', () => {
+  const keys = new Set(schedule(5).map(keyOf)),
+    [a, b, c] = sample(5)
+  assert.equal(validate(a, 5, keys), '중복 항차')
+  assert.equal(validate(b, 5, keys).team, 'B')
+  assert.equal(validate(b, 5, keys), '중복 항차')
+  assert.equal(validate(c, 5, keys), '필수 항목 누락')
+  assert.match(validate(b, 6, new Set()), /날짜/)
+  b[6] = '25:00'
+  assert.match(validate(b, 5, new Set()), /시각/)
+})
