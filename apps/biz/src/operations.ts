@@ -60,6 +60,8 @@ export type Dispatch = {
   seen: boolean
   requested: boolean
   cover?: string
+  replies?: Partial<Record<string, import('./relay.ts').Reply>>
+  field?: import('./relay.ts').FieldRecord
 }
 export const initialDispatch = (): Dispatch => ({
   version: 1,
