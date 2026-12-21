@@ -43,12 +43,25 @@ export type Entry = {
 export type Edit = Pick<Entry, 'actual' | 'first' | 'memo'>
 export const burden = (e: Entry, planned = false) =>
   ((planned ? 300 : e.first) * (planned ? e.expected : e.actual) + 3 * e.last) / 60
-export const shipName = (e: Entry) => (e.level === '높음' ? '가상해운01호' : '가상해운02호')
+// 하루 세 항차. 첫 작업 두 척은 선석이 다르며 두 번째 작업은 같은 배에서 만난다.
+export function vesselNumber(e: Entry, second = false) {
+  const n = (e.day + e.month) % 4
+  if (e.day === 2 || e.day === 4) return second ? 2 : e.level === '높음' ? 1 : 3
+  if (second) return e.day % 2 ? 9 : 10
+  if (e.level === '높음') return [1, 4, 5, 6][n]
+  return e.day === 1 ? 2 : [2, 3, 7, 8][n]
+}
+export const shipName = (e: Entry) => '가상해운' + pad(vesselNumber(e)) + '호'
 export const cargo = (e: Entry) => (e.level === '높음' ? '컨테이너' : '벌크')
 export const groupAt = (day: number) => teams[(day + 3) % 5]
 export const isLate = (e: Entry) => e.rest === '지연'
 export const missed = (e: Entry) => e.rest === '누락'
 
+// 실제 강도를 바꿔도 관측 날씨가 달라지지 않도록 날짜에서 먼저 정한다.
+export function siteWeather(month: Month, day: number) {
+  if (day === 2 || day === 4 || (day * 7 + month) % 9 === 0) return 'wind'
+  return (day + month) % 3 === 0 ? 'rain' : 'clear'
+}
 function seed(month: Month) {
   const rows: Entry[] = []
   // 매일 6명씩 순환한다. 한 사람이 두 선박을 검수해도 근무는 한 건이다.
@@ -69,7 +82,11 @@ function seed(month: Month) {
       const first = anchor || crewIndex === 0 ? 300 : 300 - ((d + k * 3) % 4) * 15
       const memo =
         actual === 5
-          ? '강풍으로 화물 표식 재확인'
+          ? {
+              wind: '강풍으로 화물 표식 재확인',
+              rain: '비에 젖은 표식 재확인',
+              clear: '화물 번호 추가 대조',
+            }[siteWeather(month, d)]
           : actual > expected
             ? '추가 대조 작업'
             : actual < expected

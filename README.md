@@ -1,15 +1,20 @@
-# 7팀 해커톤 · 쉼표 비즈
+# 7팀 해커톤 · 쉼표 × 쉼표 비즈
+
+[**발표 화면 바로 열기**](https://ionholic.github.io/team7-hackathon/#stage) · [관리자 시뮬레이션](https://ionholic.github.io/team7-hackathon/#port) · [근로자 쉼표](https://ionholic.github.io/team7-hackathon/#me) · [가상 데이터](https://ionholic.github.io/team7-hackathon/#data)
 
 [**월간 대시보드**](https://ionholic.github.io/team7-hackathon/) · [**역할 전환 시연**](https://ionholic.github.io/team7-hackathon/#demo) · [시연 자료](docs/demo.md) · [자료 바로 편집](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) · [전체 파일 편집기](https://github.dev/ionholic/team7-hackathon)
 
 광양항 야간 검수 현장 관리자가 월간 피로와 휴게 누락을 비교해 다음 근무를 편성합니다. 5개 조 50명은 모두 가상 인물입니다. 시연에서 변경한 내용은 사용한 브라우저에만 저장됩니다.
 
-**발표 리허설**은 [연결 시연](https://ionholic.github.io/team7-hackathon/#demo)을 엽니다. 일정 등록 → 내 배정 확인과 정정 요청 → 관리자 승인 → 5월 휴게 배정을 한 탭에서 이어 가세요. 오른쪽 위 **처음부터**로 반복할 수 있습니다.
+**입항 지연 시연**은 [발표 화면](https://ionholic.github.io/team7-hackathon/#stage)에서 처음부터 → 강풍·재확인 → 입항 90분 지연 → 휴게 공백 → 휴게 지원 요청 → 지원자 배정 순으로 진행합니다.
 
-[![광양항 제품부두 4월 대시보드 예시](apps/biz/public/preview.png)](https://ionholic.github.io/team7-hackathon/)
+**기록 정정 리허설**은 [연결 시연](https://ionholic.github.io/team7-hackathon/#demo)을 엽니다. 일정 등록 → 내 배정 확인과 정정 요청 → 관리자 승인 → 5월 휴게 배정을 한 탭에서 이어 가세요. 오른쪽 위 **처음부터**로 반복할 수 있습니다.
+
+[![입항 지연에 따른 근무·수면 계획 예시](apps/biz/public/preview.png)](https://ionholic.github.io/team7-hackathon/#stage)
 
 | 함께 작업할 자료 | 열람 | 편집 |
 | --- | --- | --- |
+| 가상 데이터와 계산 근거 | [설계와 시연 방법](docs/data.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/docs/data.md) |
 | 시연 순서와 발표 문구 | [시연 자료](docs/demo.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) |
 | 기능 설명과 데이터 기준 | [앱 안내](apps/biz/README.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/apps/biz/README.md) |
 | 앱 소스와 테스트 | [소스](apps/biz) | [브라우저에서 열기](https://github.dev/ionholic/team7-hackathon) |

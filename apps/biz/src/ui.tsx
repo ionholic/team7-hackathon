@@ -3,8 +3,20 @@ import { ArrowLeft, ChevronRight, Info, LockKeyhole, X } from 'lucide-react'
 import { type Month, type Store, type Entry, monthDays, pad } from './model.ts'
 import Papa from 'papaparse'
 
-export type Page = 'home' | 'analysis' | 'record' | 'plan' | 'staff' | 'inbox' | 'demo'
+export type Page =
+  | 'stage'
+  | 'home'
+  | 'analysis'
+  | 'record'
+  | 'plan'
+  | 'staff'
+  | 'inbox'
+  | 'demo'
+  | 'port'
+  | 'me'
+  | 'data'
 export type Modal =
+  | { kind: 'formula'; r: import('./operations.ts').Simulation }
   | { kind: 'info' | 'privacy' | 'reset' | 'import' | 'export' }
   | { kind: 'log' | 'request' | 'assign' | 'action' | 'worker'; id: string }
 export type Scope = {
@@ -29,15 +41,18 @@ export function Dialog({
   title,
   children,
   wide = false,
+  onDismiss,
   back,
 }: {
   title: string
   children: ReactNode
   wide?: boolean
+  onDismiss?: () => void
   back?: () => void
 }) {
   const d = useRef<HTMLDialogElement>(null)
-  const { close } = useBiz()
+  const biz = useBiz()
+  const close = onDismiss ?? biz.close
   useEffect(() => {
     const el = d.current!
     el.showModal()
