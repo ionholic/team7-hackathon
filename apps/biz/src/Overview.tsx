@@ -1,3 +1,4 @@
+import { FlowEntry } from './flow/Flow.tsx'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -318,9 +319,10 @@ export function Dashboard() {
           월간 보고서
         </button>
       </Head>
+      <FlowEntry note="검수 사이 213분 중 28분만 비는 이유 보기" />
       <div className="monthlyNav flex wrap">
         <MonthlyTabs />
-        <small>가상 운영 자료 · {r.size}건의 야간 근무 · 선박 연동 실습 제외</small>
+        <small>편성 연습용 고정 표본 · 야간 {r.size}건 · 휴게 이행은 가상 입력값</small>
       </div>
       <div className="businessSplit">
         <FatiguePanel r={r} />

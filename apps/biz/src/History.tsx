@@ -1,3 +1,4 @@
+import { FlowEntry } from './flow/Flow.tsx'
 import { useState } from 'react'
 import { Download, ChevronLeft, ChevronRight, Ship, Search } from 'lucide-react'
 import { Head, Rule, saveCSV, useBiz } from './ui.tsx'
@@ -30,7 +31,7 @@ export function HistoryPage() {
   }
   return (
     <>
-      <Head title="가상 데이터" caption="2026년 4–5월 · 근무 시작일 기준 · 한국시간">
+      <Head title="가상 데이터" caption="월간 편성 연습용 고정 표본 · 2026년 4–5월 · 한국시간">
         <select
           aria-label="표본 기간"
           value={month}
@@ -56,6 +57,7 @@ export function HistoryPage() {
           <Download /> 조회 결과 CSV
         </button>
       </Head>
+      <FlowEntry note="선박·배정·개인 시간표 내려받기" />
       <div className="dataKpi">
         {[
           ['검수원', new Set(rows.map((e) => e.staff)).size, '명'],
@@ -157,7 +159,9 @@ export function HistoryPage() {
                       </td>
                       <td>
                         {sky.name}
-                        <small>{sky.temp}°C · 시정 {sky.visibility} km</small>
+                        <small>
+                          {sky.temp}°C · 시정 {sky.visibility} km
+                        </small>
                       </td>
                       <td className={finish > 1800 ? 'warn' : ''}>익일 {time(finish)}</td>
                       <td>{compact(e.first + e.last)}</td>

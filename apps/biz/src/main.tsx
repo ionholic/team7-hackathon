@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Bell,
+  Waves,
   GitCompareArrows,
   Ship,
   Database,
@@ -22,6 +23,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
+import { Flow } from './flow/Flow.tsx'
 import { ScheduleBoard, Intensity } from './Monthly.tsx'
 import { ReviewExchange, pendingTotal } from './Exchange.tsx'
 import { empty, records, type Month, type Store } from './model.ts'
@@ -57,6 +59,7 @@ const links = [
   { key: 'analysis', name: '작업 강도와 피로', icon: ChartColumnIncreasing },
   { key: 'compare', name: '편성안 비교', icon: GitCompareArrows },
   { key: 'record', name: '개선 기록', icon: ClipboardCheck },
+  { key: 'flow', name: '입항 변동과 근무', icon: Waves },
   { key: 'port', name: '선박과 날씨', icon: Ship },
   { key: 'roster', name: '교대 근무표', icon: CalendarRange },
   { key: 'plan', name: '근무 편성', icon: CalendarDays },
@@ -79,6 +82,8 @@ function Content({ page }: { page: Page }) {
       return <Compare />
     case 'roster':
       return <RosterView />
+    case 'flow':
+      return <Flow />
     case 'port':
       return <PortBoard />
     case 'guide':
@@ -162,7 +167,7 @@ const fromURL = (): Page =>
                 ? 'me'
                 : location.hash === '#demo'
                   ? 'demo'
-                  : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
+                  : links.find((l) => l.key === location.hash.slice(1).split('?')[0])?.key || 'home'
 function App() {
   const [month, change] = useState<Month>(() => {
       try {

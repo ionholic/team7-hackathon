@@ -1,0 +1,59 @@
+button.flowEntry {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 15px 19px;
+  background: #e0f3ef;
+  border: 1px solid #afdcd1;
+  border-radius: 14px;
+  color: #084e49;
+  margin-bottom: 15px;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: keep-all;
+  height: auto;
+  flex-wrap: wrap;
+}
+button.flowEntry:hover {
+  background: #d3eee9;
+}
+.flowEntry b {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.flowEntry small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #326160;
+}
+.flowEntry strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+.wxStage .flowEntry {
+  background: #164453;
+  border-color: #327378;
+  color: #ebfffa;
+}
+.wxStage .flowEntry:hover {
+  background: #175662;
+}
+.wxStage .flowEntry small {
+  color: #b1e5df;
+}
+@media (max-width: 600px) {
+  button.flowEntry {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+  .flowEntry small {
+    font-size: 13px;
+  }
+}
