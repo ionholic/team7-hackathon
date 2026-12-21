@@ -7,6 +7,8 @@ import {
   type Decision,
   type Ticket,
   decide,
+  differsFromLog,
+  demoEvidence,
   type Entry,
   burden,
   cargo,
@@ -411,11 +413,22 @@ export function Correction({ id }: { id: string }) {
             처리 사유
             <input
               value={reason}
-              placeholder="비워 두면 요청 내용을 기록합니다"
+              placeholder={
+                differsFromLog(q)
+                  ? '승인 또는 반려 근거를 입력하세요'
+                  : '비워 두면 요청 내용을 기록합니다'
+              }
               maxLength={90}
               onChange={(e) => setReason(e.target.value)}
             />
-            <small>반려할 때는 사유가 필요합니다.</small>
+            {differsFromLog(q) ? (
+              <small role="alert">
+                현장 일지의 {duration(demoEvidence.first)}·{demoEvidence.actual}점과 다릅니다. 승인 또는
+                반려 근거가 필요합니다.
+              </small>
+            ) : (
+              <small>반려할 때는 사유가 필요합니다.</small>
+            )}
           </label>
         )}
         <Rule>승인 시 기존 근무를 한 번만 수정합니다. 개인 앱의 요청과 회신은 시연용입니다.</Rule>
@@ -431,7 +444,11 @@ export function Correction({ id }: { id: string }) {
           <button className="outline warn" disabled={!reason.trim()} onClick={() => process('반려')}>
             반려
           </button>
-          <button className="primary" onClick={() => process('승인')}>
+          <button
+            className="primary"
+            disabled={differsFromLog(q) && !reason.trim()}
+            onClick={() => process('승인')}
+          >
             <Check />
             승인 후 반영
           </button>

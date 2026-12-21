@@ -186,3 +186,12 @@ test('연결 시연 초기화는 기존 정정과 휴게 지원 편성을 보존
   saved.actions = { ...saved.actions, 5: [{ ...prior, cover: 'GM009', done: false }] }
   assert.deepEqual(restartDemo(JSON.parse(JSON.stringify(saved))), base)
 })
+
+test('4월 4일 시연에서 일지와 다른 요청은 별도 확인 사유가 있어야 승인', () => {
+  const pending = sendCorrection({ ...empty(), demo: { job: aprilAssignment() } }, 285, 4, '23:45 종료')
+  const q = pending.demo.ticket
+  assert.equal(decide(pending, q, '승인', ' '), pending)
+  const approved = decide(pending, q, '승인', '교대 인수 기록 재확인')
+  assert.equal(approved.edits[q.log.id].first, 285)
+  assert.equal(approved.decisions[q.requestId].reason, '교대 인수 기록 재확인')
+})

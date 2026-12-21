@@ -15,6 +15,8 @@ import {
   aprilAssignment,
   burden,
   decide,
+  differsFromLog,
+  demoEvidence,
   duration,
   keyOf,
   num,
@@ -40,8 +42,8 @@ function stopLabel(minutes: number) {
 
 function RequestForm({ log, sent }: { log: Entry; sent: () => void }) {
   const { data, save } = useBiz()
-  const [first, setFirst] = useState(300)
-  const [actual, setActual] = useState(5)
+  const [first, setFirst] = useState(demoEvidence.first)
+  const [actual, setActual] = useState(demoEvidence.actual)
   const [memo, setMemo] = useState(staffNote)
   const same = first === log.first && actual === log.actual
   return (
@@ -342,7 +344,9 @@ export function Demo() {
                 <h2>현장 일지 대조</h2>
                 <div className="demoFocus">
                   <small>야간 작업 일지 · 1선석</small>
-                  <strong>19:00 – 00:00 · 강도 5점</strong>
+                  <strong>
+                    19:00 – {stopLabel(demoEvidence.first)} · 강도 {demoEvidence.actual}점
+                  </strong>
                   <p>강풍으로 컨테이너 표식 재확인</p>
                 </div>
                 {decision ? (
@@ -360,12 +364,22 @@ export function Demo() {
                       처리 사유
                       <input
                         maxLength={90}
-                        placeholder="승인 시 기본값은 ‘현장 일지와 대조 완료’"
+                        placeholder={
+                          differsFromLog(ticket)
+                            ? '일지와 다른 이유를 적어 주세요'
+                            : '승인 시 요청 내용을 기록합니다'
+                        }
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                       />
                     </label>
-                    <small>반려할 때는 사유를 입력하세요.</small>
+                    {differsFromLog(ticket) ? (
+                      <p className="warn" role="alert">
+                        요청과 현장 일지가 다릅니다. 확인한 근거를 적어야 승인할 수 있습니다.
+                      </p>
+                    ) : (
+                      <small>반려할 때는 사유를 입력하세요.</small>
+                    )}
                     <div className="row">
                       <button
                         className="outline warn"
@@ -379,6 +393,7 @@ export function Demo() {
                       </button>
                       <button
                         className="primary"
+                        disabled={differsFromLog(ticket) && !reason.trim()}
                         onClick={() => {
                           save(decide(data, ticket, '승인', reason), '기존 근무 한 건에 반영했습니다.')
                           jump(1)
