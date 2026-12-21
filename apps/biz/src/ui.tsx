@@ -4,6 +4,8 @@ import { type Month, type Store, type Entry, monthDays, pad } from './model.ts'
 import Papa from 'papaparse'
 
 export type Page =
+  | 'watch'
+  | 'rest'
   | 'roster'
   | 'my-roster'
   | 'stage'

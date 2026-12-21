@@ -5,6 +5,7 @@ import {
   Ship,
   Database,
   CirclePlay,
+  Clock3,
   Building2,
   CalendarDays,
   CalendarRange,
@@ -43,14 +44,18 @@ import './portLab.css'
 import './monthly.css'
 import { RosterView, resetRosterFocus } from './RosterView.tsx'
 import './roster.css'
+import { Watch } from './Watch.tsx'
+import { Rest } from './Rest.tsx'
+import './watch.css'
 
 const storage = 'swimpyo.biz.demo.v1'
 const links = [
+  { key: 'watch', name: '야간 휴게 관제', icon: Clock3 },
+  { key: 'roster', name: '교대 근무표', icon: CalendarRange },
   { key: 'home', name: '월간 대시보드', icon: LayoutDashboard },
   { key: 'analysis', name: '피로·휴게 분석', icon: ChartColumnIncreasing },
   { key: 'record', name: '개선 기록', icon: ClipboardCheck },
   { key: 'port', name: '선박·근무 연동', icon: Ship },
-  { key: 'roster', name: '교대 근무표', icon: CalendarRange },
   { key: 'plan', name: '근무 편성', icon: CalendarDays },
   { key: 'staff', name: '근무 기록', icon: UsersRound },
   { key: 'inbox', name: '근무 조정·정정', icon: FilePenLine },
@@ -67,6 +72,8 @@ function initial() {
 }
 function Content({ page }: { page: Page }) {
   switch (page) {
+    case 'watch':
+      return <Watch />
     case 'roster':
       return <RosterView />
     case 'port':
@@ -132,19 +139,21 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   }
 }
 const fromURL = (): Page =>
-  location.hash === '#my-roster'
-    ? 'my-roster'
-    : location.hash === '#intensity'
-      ? 'intensity'
-      : location.hash === '#schedule'
-        ? 'schedule'
-        : location.hash === '#stage'
-          ? 'stage'
-          : location.hash === '#me'
-            ? 'me'
-            : location.hash === '#demo'
-              ? 'demo'
-              : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
+  location.hash === '#rest'
+    ? 'rest'
+    : location.hash === '#my-roster'
+      ? 'my-roster'
+      : location.hash === '#intensity'
+        ? 'intensity'
+        : location.hash === '#schedule'
+          ? 'schedule'
+          : location.hash === '#stage'
+            ? 'stage'
+            : location.hash === '#me'
+              ? 'me'
+              : location.hash === '#demo'
+                ? 'demo'
+                : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
 function App() {
   const [month, change] = useState<Month>(() => {
       try {
@@ -249,7 +258,9 @@ function App() {
           notify,
         }}
       >
-        {page === 'my-roster' ? (
+        {page === 'rest' ? (
+          <Rest />
+        ) : page === 'my-roster' ? (
           <RosterView personal />
         ) : page === 'stage' ? (
           <Stage />
@@ -279,8 +290,9 @@ function App() {
               <nav aria-label="관리 메뉴">
                 {links.map(({ key, name, icon: Icon }, i) => (
                   <div key={key}>
-                    {i === 0 && <small>운영 분석</small>}
-                    {i === 3 && <small>근무 관리</small>}
+                    {i === 0 && <small>12월 야간 시연</small>}
+                    {i === 2 && <small>이전 월간 분석</small>}
+                    {i === 5 && <small>4–6월 근무 관리</small>}
                     <button
                       aria-current={
                         key === page || (key === 'home' && (page === 'intensity' || page === 'schedule'))
@@ -291,7 +303,9 @@ function App() {
                     >
                       <Icon />
                       {name}
-                      {key === 'inbox' && pending > 0 && <span>{pending}</span>}
+                      {key === 'inbox' && page !== 'watch' && page !== 'roster' && pending > 0 && (
+                        <span>{pending}</span>
+                      )}
                       {key === 'roster' &&
                         Object.values(data.roster ?? {}).some((c) => c.request?.state === '검토 중') && (
                           <span>휴게 요청</span>
@@ -337,7 +351,9 @@ function App() {
                     <Menu />
                   </button>
                   <Building2 size={17} />
-                  <b>광양항 제품부두</b>
+                  <b>
+                    {page === 'watch' || page === 'roster' ? '광양항 · 검수 운영' : '광양항 제품부두'}
+                  </b>
                   <span className="divider" />
                   <span className="row">
                     <Moon size={15} />
@@ -345,8 +361,8 @@ function App() {
                   </span>
                 </div>
                 <div className="row">
-                  <button className="startDemo" onClick={() => go('demo')}>
-                    <CirclePlay /> 연결 시연
+                  <button className="startDemo" onClick={() => go(page === 'watch' ? 'rest' : 'demo')}>
+                    <CirclePlay /> {page === 'watch' ? '근로자 시연' : '연결 시연'}
                   </button>
                   <span className="sample">
                     <i />
@@ -356,11 +372,15 @@ function App() {
                   </span>
                   <button
                     className="icon bell"
-                    aria-label={'근무 조정·정정 요청 ' + pending + '건'}
-                    onClick={() => go('inbox')}
+                    aria-label={
+                      page === 'watch' ? '교대 근무표 열기' : '근무 조정·정정 요청 ' + pending + '건'
+                    }
+                    onClick={() => go(page === 'watch' ? 'roster' : 'inbox')}
                   >
                     <Bell size={20} />
-                    {pending > 0 && <i />}
+                    {(page === 'watch'
+                      ? Object.values(data.roster ?? {}).some((c) => c.request?.state === '검토 중')
+                      : pending > 0) && <i />}
                   </button>
                 </div>
               </header>

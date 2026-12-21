@@ -52,6 +52,8 @@ export type Change = {
   slot: number
   revision: number
   seen?: boolean
+  actual?: { start: number; end?: number }
+  distributed?: boolean
   request?: { to: number; state: '검토 중' | '승인' | '반려' | '철회' }
 }
 export type Roster = Record<string, Change>
@@ -84,12 +86,15 @@ export const dutyClock = (type: Duty) =>
     : clocks[type].start + ' – ' + (type === 'N' ? '익일 ' : '') + clocks[type].end
 export function role(p: Worker) {
   return p.position < 6
-    ? '개별 번호·봉인 대조 · 예상 4점'
+    ? '개별 번호·봉인 대조 · 예상 4단계'
     : p.position < 12
-      ? '수량·외관 대조 · 예상 3점'
+      ? '수량·외관 대조 · 예상 3단계'
       : '인계와 휴게 교대 지원'
 }
 export const slots = (p: Worker) => (p.position < 12 ? [5, 6, 7, 8] : [3, 4])
+// 12월 22일 A조는 동의한 조기 휴게 시범안으로 자정도 선택 가능하다.
+export const optionsFor = (date: string, p: Worker) =>
+  date === '2026-12-22' && p.group === 'A' && p.position < 12 ? [4, ...slots(p)] : slots(p)
 export function capacity(roster: Roster, date: string, p: Worker, slot: number) {
   const group = members(p.group)
   const workersOnBreak = group.filter(
@@ -101,7 +106,7 @@ export function capacity(roster: Roster, date: string, p: Worker, slot: number) 
   return support - workersOnBreak
 }
 export function available(roster: Roster, date: string, p: Worker, slot: number) {
-  if (duty(date, p.group) === 'OFF' || !slots(p).includes(slot)) return false
+  if (duty(date, p.group) === 'OFF' || !optionsFor(date, p).includes(slot)) return false
   return p.position < 12 ? capacity(roster, date, p, slot) > 0 : capacity(roster, date, p, slot) >= 0
 }
 
@@ -122,13 +127,14 @@ export function change(roster: Roster, date: string, id: string, action: Action)
     if (old.seen) return roster
     value = { ...old, seen: true }
   } else if (action.kind === '요청' || action.kind === '변경') {
-    if (pending || action.to === old.slot || !available(roster, date, p, action.to)) return roster
+    if (old.actual || pending || action.to === old.slot || !available(roster, date, p, action.to))
+      return roster
     value =
       action.kind === '요청'
         ? { ...old, request: { to: action.to, state: '검토 중' } }
         : { slot: action.to, revision: old.revision + 1 }
   } else {
-    if (!old.request || !pending) return roster
+    if (old.actual || !old.request || !pending) return roster
     const to = old.request.to
     if (action.kind === '승인' && !available(roster, date, p, to)) return roster
     value = {

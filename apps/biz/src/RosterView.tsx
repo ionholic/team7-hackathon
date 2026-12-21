@@ -40,7 +40,7 @@ import {
   station,
   role,
   available,
-  slots,
+  optionsFor,
   capacity,
   pauseLabel,
   nextWork,
@@ -58,6 +58,9 @@ const focusKey = 'swimpyo.roster.focus'
 let memoryFocus: { date: string; id: string } | undefined
 export function resetRosterFocus() {
   remember(referenceDay, myId)
+}
+export function focusRoster(date: string, id: string) {
+  remember(date, id)
 }
 function remember(date: string, id: string) {
   memoryFocus = { date, id }
@@ -316,9 +319,11 @@ function TeamBoard({ p, date, roster, choose }: Props) {
             </span>
           </div>
           <div className="rStaffing">
-            {[5, 6, 7, 8].map((h) => {
+            {optionsFor(date, group[0]).map((h) => {
               const n = group.filter((w) => w.position < 12 && record(roster, date, w).slot === h).length
-              const available = group.length - headcount
+              const available = group.filter(
+                (w) => w.position >= 12 && record(roster, date, w).slot !== h,
+              ).length
               return (
                 <div
                   key={h}
@@ -356,9 +361,16 @@ function Controls({ p, date, personal, roster, apply }: Props & { apply: (action
   const [checking, check] = useState(false)
   const c = record(roster, date, p)
   const request = c.request
-  const options = slots(p).filter((s) => s !== c.slot)
+  const { data: store, go } = useBiz()
+  const tracked = p.id === myId && date === referenceDay
+  const options = optionsFor(date, p).filter(
+    (s) => s !== c.slot && (!tracked || s * 60 >= (store.watch?.minute ?? 340)),
+  )
   const [target, setTarget] = useState(
-    () => options.find((s) => available(roster, date, p, s)) ?? options[0],
+    () =>
+      (tracked && options.includes(8) && available(roster, date, p, 8) ? 8 : undefined) ??
+      options.find((s) => available(roster, date, p, s)) ??
+      options[0],
   )
   if (type === 'OFF') return null
   const waiting = request?.state === '검토 중'
@@ -380,7 +392,9 @@ function Controls({ p, date, personal, roster, apply }: Props & { apply: (action
           {waiting && <small>승인 전까지 기존 휴게 시간이 유지됩니다.</small>}
         </div>
       )}
-      {waiting ? (
+      {c.actual ? (
+        <small>휴게 {c.actual.end ? '이행 확인' : '진행 중'} · 변경 불가</small>
+      ) : waiting ? (
         personal ? (
           <button className="outline" onClick={() => apply({ kind: '철회' })}>
             요청 철회
@@ -421,7 +435,12 @@ function Controls({ p, date, personal, roster, apply }: Props & { apply: (action
       {waiting && !available(roster, date, p, request.to) && (
         <small role="alert">지원 인원이 부족해 승인할 수 없습니다.</small>
       )}
-      {!personal && p.position < 12 && (
+      {tracked && (
+        <button className="link" onClick={() => go(personal ? 'rest' : 'watch')}>
+          {personal ? '수면 기록 · 휴게 이행' : '야간 휴게 현황 보기'} <ArrowRight />
+        </button>
+      )}
+      {!c.actual && !personal && p.position < 12 && (
         <small>
           선택 시간대에 교대 가능한 인원 {capacity(roster, date, p, waiting ? request.to : target)}명
         </small>
@@ -508,6 +527,11 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
               </button>
             )}
           </div>
+          {p.id === myId && (
+            <button className="outline" onClick={() => go('rest')}>
+              12월 21일 · 수면과 야간 휴게 확인 <ArrowRight />
+            </button>
+          )}
           <RosterCalendar {...props} />
           <section id="roster-detail" className="card rMineAction">
             <h2>
@@ -558,6 +582,9 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
         title="교대 근무표"
         caption="3조 2교대 · 주주야야휴휴　/　기존 4·5월 야간 통계와 분리한 편성 예시"
       >
+        <button className="outline" onClick={() => go('watch')}>
+          야간 휴게 현황
+        </button>
         <button
           className="outline"
           onClick={() => saveCSV('교대근무표_' + month, rosterSheet(roster, month))}
