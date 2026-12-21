@@ -1,0 +1,106 @@
+.shipSamples {
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  background: #eef8f6;
+  border: 1px solid #cde7e2;
+  border-radius: 14px;
+}
+.shipExampleTitle,
+.shipSampleActions,
+.shipSampleActions a,
+.shipTotal {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.shipExampleTitle {
+  color: #006259;
+  font-weight: 750;
+}
+.shipSampleActions select {
+  background: white;
+  min-width: 0;
+  flex: 1 1 205px;
+}
+.shipSampleActions a {
+  text-decoration: none;
+  gap: 5px;
+  font-weight: 650;
+  color: #006962;
+  min-height: 36px;
+}
+.shipSampleActions .outline {
+  min-height: 40px;
+}
+.shipSamples small,
+.shipSheet small {
+  color: #4c6579;
+  line-height: 1.5;
+}
+.shipSheet {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shipSheet label {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.shipTotal {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #102f44;
+  color: white;
+  font-size: 14px;
+}
+.shipTotal span {
+  font-size: 13px;
+  color: #cbe3ed;
+}
+.shipTotal button {
+  margin-left: auto;
+  color: #ffcf98;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px;
+  font-weight: 650;
+}
+.importRow[data-excluded] {
+  background: #fff6ec;
+}
+.importRow[data-excluded]:focus {
+  outline: 2px solid #c26927;
+}
+.shipShortage {
+  padding: 12px 15px;
+  background: #fff4e5;
+  color: #8d410b;
+  border-radius: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.shipShortage b {
+  display: block;
+}
+@media (max-width: 560px) {
+  .shipSamples {
+    padding: 12px;
+  }
+  .shipSampleActions select {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .shipTotal {
+    gap: 5px 10px;
+  }
+  .shipTotal span {
+    order: 3;
+    flex-basis: 100%;
+  }
+}

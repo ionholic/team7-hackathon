@@ -17,7 +17,7 @@ import {
 import { daySleep, mergedSleep } from '../src/sleep.ts'
 import assert from 'node:assert/strict'
 const root = fileURLToPath(new URL('../../../', import.meta.url))
-const out = resolve(process.argv[2] || join(root, '..', 'outputs', 'Swimpyo_Biz', '가상데이터'))
+const out = resolve(process.argv[2] || join(root, '..', 'outputs', '쉼표_통합시연_v10', '가상데이터'))
 if (!relative(root, out).startsWith('../'))
   throw Error('결과 폴더는 Git 저장소 밖의 새 폴더를 지정하세요.')
 const ops = join(out, '01_관리자_업무'),
@@ -51,6 +51,10 @@ csv(ops, '04_집단_통계', [
 csv(ops, '05_조건_비교', [
   [
     '시나리오',
+    '기상',
+    '기온(°C)',
+    '시정(km)',
+    '강수(mm/h)',
     '풍속(m/s)',
     '표식 재확인',
     '입항 지연(분)',
@@ -66,6 +70,10 @@ csv(ops, '05_조건_비교', [
     const r = simulate(s)
     return [
       name,
+      r.sky.name,
+      r.sky.temp,
+      r.sky.visibility,
+      r.sky.rain,
       r.sky.speed,
       s.recheck ? '예' : '아니요',
       s.slip,
@@ -124,11 +132,10 @@ writeFileSync(
 기기별 수면 ${nights}일 / ${blocks}구간입니다. 자정 경과는 날짜를 포함해 비교하세요.
 
 관리자 시연에는 01 폴더만 씁니다. 02 폴더는 각 근로자의 별도 기기를 흉내 낸 생성 예시로, 관리자용 자료와 함께 배포하지 마세요.
-수면은 근무일 19시 직전 24시간의 겹치지 않는 구간을 합산합니다. GM001의 4월 2일은 08–11시와 14–16시입니다.
+수면은 근무일 19시 직전 24시간의 겹치지 않는 구간을 합산합니다. GM001의 4월 2일은 07:45–10:45와 14:10–16:10입니다.
 피로 집계는 발표용으로 구성한 별도 집단 표본입니다. 수면에서 피로 통계를 추정하지 않습니다.
 선박과 기상은 실시간 정보가 아닙니다. 계산 결과는 교육용으로만 사용합니다.
-시연 https://ionholic.github.io/team7-hackathon/#port
-설계 https://github.com/ionholic/team7-hackathon/blob/main/docs/data.md
+시연은 쉼표비즈.html의 기상·근무 시연에서 시작합니다. 6개 기상 사례와 별도 휴게 공백 예시 1개를 실었습니다.
 `,
 )
 console.log(info)

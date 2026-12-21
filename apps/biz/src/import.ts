@@ -1,6 +1,18 @@
-import { unzipSync, strFromU8 } from 'fflate'
+import { dayCell, timeCell, workbookTabs } from './workbook.ts'
+import { fromTerminal, terminalColumns } from './terminal.ts'
 import Papa from 'papaparse'
-import { groupAt, iso, keyOf, minute, monthDays, pad, suggested, teams, type Sailing } from './model.ts'
+import {
+  groupAt,
+  iso,
+  keyOf,
+  minute,
+  monthDays,
+  overlap,
+  pad,
+  suggested,
+  teams,
+  type Sailing,
+} from './model.ts'
 export const headings = [
   '선박 코드',
   '항차',
@@ -56,56 +68,84 @@ export function validate(r: string[], m: number, existing: Set<string>) {
   existing.add(keyOf(result))
   return result
 }
-function xml(file: Uint8Array) {
-  const doc = new DOMParser().parseFromString(strFromU8(file), 'application/xml')
-  if (doc.querySelector('parsererror')) throw Error('엑셀 시트를 읽을 수 없습니다.')
-  return doc
+
+export type Sheet = { rows: string[][]; note: string }
+type NamedSheet = Sheet & { name: string }
+const headerAt = (table: string[][]) =>
+  table.slice(0, 10).findIndex((row) => headings.every((h, i) => h === row[i]?.trim()))
+const supported = (rows: string[][]) =>
+  headerAt(rows) >= 0 || rows.slice(0, 10).some((r) => terminalColumns(r))
+
+export function toSchedule(table: string[][], excel = false): Sheet {
+  const filled = table.filter((row) => row.some((x) => x?.trim()))
+  const at = headerAt(filled)
+  if (at >= 0) {
+    const rows = filled.slice(at + 1).map((row) =>
+      headings.map((_, i) => {
+        const value = row[i]?.trim() ?? ''
+        if (!excel) return value
+        if (i === 5) return dayCell(value)
+        if (i === 6 || i === 7) return timeCell(value)
+        return value
+      }),
+    )
+    if (!rows.length) throw Error('열 제목과 한 행 이상의 선박 일정을 넣으세요.')
+    if (rows.length > 100) throw Error('100건 이하로 나누어 주세요.')
+    return { rows, note: '' }
+  }
+  const converted = fromTerminal(filled)
+  if (!converted) throw Error('선박 일정 또는 터미널 선석배정의 열 제목을 확인하세요.')
+  const { rows, nights, estimated, skipped } = converted
+  if (!rows.length) throw Error('야간조(19:00–06:00) 시간에 해당하는 작업이 없습니다.')
+  if (rows.length > 100) throw Error('야간 검수 구간이 100건을 넘습니다. 파일을 나누어 주세요.')
+  return {
+    rows,
+    note:
+      `터미널 선석배정에서 야간 검수 ${nights}건을 만들었습니다. ` +
+      (skipped.length
+        ? `제외한 ${skipped.length}건은 ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? ' 외' : ''}입니다. `
+        : '') +
+      '컨테이너 작업으로 가정했습니다. 날짜별 야간조와 시간당 물량으로 추정한 강도를 확인하세요. ' +
+      (estimated ? `물량이 비어 있는 ${estimated}척은 강도 3으로 두었습니다.` : ''),
+  }
 }
-function xlsx(bytes: Uint8Array) {
-  let total = 0
-  const files = unzipSync(bytes, {
-    filter: (file) => {
-      if (!/^xl\/(worksheets\/sheet1|sharedStrings)\.xml$/.test(file.name)) return false
-      total += file.originalSize
-      if (total > 4_000_000) throw Error('시트가 너무 큽니다.')
-      return true
-    },
-  })
-  const shared = files['xl/sharedStrings.xml']
-  const strings = shared ? [...xml(shared).querySelectorAll('si')].map((n) => n.textContent || '') : []
-  const sheet = files['xl/worksheets/sheet1.xml']
-  if (!sheet) throw Error('첫 번째 시트를 확인하세요.')
-  return [...xml(sheet).querySelectorAll('row')].map((row) => {
-    const fields = headings.map(() => '')
-    for (const c of row.querySelectorAll('c')) {
-      const col = c.getAttribute('r')?.match(/^[A-Z]+/)?.[0] || ''
-      if (col.length !== 1 || col > 'J') continue
-      const i = col.charCodeAt(0) - 65
-      const type = c.getAttribute('t')
-      let v = c.querySelector('v')?.textContent || ''
-      if (type === 's') v = strings[+v] || ''
-      else if (type === 'inlineStr') v = c.querySelector('is')?.textContent || ''
-      else if (i === 5 && /^\d{5}$/.test(v))
-        v = new Date((+v - 25569) * 86400000).toISOString().slice(0, 10)
-      else if ((i === 6 || i === 7) && v !== '' && +v >= 0 && +v < 1) {
-        const mins = Math.round(+v * 1440) % 1440
-        v = pad(Math.floor(mins / 60)) + ':' + pad(mins % 60)
-      }
-      fields[i] = v
-    }
-    return fields
-  })
-}
-export async function readSheet(file: File) {
+
+export async function readSchedules(file: File): Promise<NamedSheet[]> {
   if (file.size > 2_000_000) throw Error('2MB 이하 파일을 사용하세요.')
-  if (!/\.(csv|xlsx)$/i.test(file.name)) throw Error('CSV 또는 XLSX만 읽을 수 있습니다.')
-  const rows = (
-    /\.xlsx$/i.test(file.name)
-      ? xlsx(new Uint8Array(await file.arrayBuffer()))
-      : Papa.parse<string[]>(await file.text(), { skipEmptyLines: true }).data
-  ).filter((r) => r.some((v) => v.trim()))
-  if (rows.length < 2 || headings.some((h, i) => h !== rows[0][i]?.trim()))
-    throw Error('예시와 같은 순서의 열 제목과 한 행 이상의 일정을 넣으세요.')
-  if (rows.length > 101) throw Error('100건 이하로 나누어 주세요.')
-  return rows.slice(1).map((row) => headings.map((_, i) => row[i] || ''))
+  if (/\.csv$/i.test(file.name)) {
+    const parsed = Papa.parse<string[]>(await file.text(), { skipEmptyLines: true })
+    return [{ name: file.name, ...toSchedule(parsed.data) }]
+  }
+  if (!/\.xlsx$/i.test(file.name)) throw Error('CSV 또는 XLSX만 읽을 수 있습니다.')
+  const tabs = workbookTabs(new Uint8Array(await file.arrayBuffer())).filter((t) => supported(t.rows))
+  if (!tabs.length)
+    throw Error('첫 10행에서 선박 일정 또는 터미널 선석배정의 열 제목을 찾지 못했습니다.')
+  return tabs.map((t) => ({ name: t.name, ...toSchedule(t.rows, true) }))
+}
+
+export async function readSheet(file: File) {
+  return (await readSchedules(file))[0].rows
+}
+
+// 같은 시각의 선박과 선석을 돌려 쓰지 않는다. 제외된 행은 다음 행의 항차를 선점하지 않는다.
+export function reviewRows(rows: string[][], month: number, plans: Sailing[]) {
+  const taken = [...plans]
+  const seen = new Set(taken.map(keyOf))
+  const norm = (name: string) => name.replace(/\s/g, '').toUpperCase()
+  const berth = (name: string) => norm(name).replace(/^0*(\d+)(?:번)?(?:선석)?$/, '$1선석')
+  return rows.map((row) => {
+    const item = validate(row, month, seen)
+    if (typeof item === 'string') return item
+    const clash = taken.find(
+      (job) =>
+        (norm(job.code) === norm(item.code) || berth(job.berth) === berth(item.berth)) &&
+        overlap(item, job),
+    )
+    if (clash) {
+      seen.delete(keyOf(item))
+      return norm(clash.code) === norm(item.code) ? '선박 시간 중복' : '선석 시간 중복'
+    }
+    taken.push(item)
+    return item
+  })
 }

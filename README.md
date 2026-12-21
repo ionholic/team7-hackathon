@@ -1,62 +1,43 @@
 # 7팀 해커톤 · 쉼표 × 쉼표 비즈
 
-[월별 비교와 근무 조정 점검표](docs/monthly.md) · [입항·근무 시간표](https://ionholic.github.io/team7-hackathon/#schedule) · [작업 강도 근거](https://ionholic.github.io/team7-hackathon/#intensity) · [교체 요청 검토](https://ionholic.github.io/team7-hackathon/#inbox)
+같은 야간조라도 재확인 작업이 늘거나 배가 늦으면 검수 강도와 퇴근 시각이 달라집니다. **쉼표**에서 검수원은 실제 작업과 본인이 기록한 수면·피로를 함께 돌아보고 다음 잠을 계획합니다. **쉼표 비즈**에서 관리자는 동의 집단의 피로 변화와 개인별 업무 배정을 비교해 다음 근무를 조정합니다.
 
-[**발표 화면 바로 열기**](https://ionholic.github.io/team7-hackathon/#stage) · [관리자 시뮬레이션](https://ionholic.github.io/team7-hackathon/#port) · [근로자 쉼표](https://ionholic.github.io/team7-hackathon/#me) · [가상 데이터](https://ionholic.github.io/team7-hackathon/#data)
+광양항 제품부두를 배경으로 만든 2026년 가상 사례입니다. 선박, 검수원 50명, 현장 기록, 설문 수치는 시연용입니다.
 
-[**월간 대시보드**](https://ionholic.github.io/team7-hackathon/) · [**역할 전환 시연**](https://ionholic.github.io/team7-hackathon/#demo) · [시연 자료](docs/demo.md) · [자료 바로 편집](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) · [전체 파일 편집기](https://github.dev/ionholic/team7-hackathon)
+## 공개 시연
 
-광양항 야간 검수 현장 관리자가 월간 피로와 휴게 누락을 비교해 다음 근무를 편성합니다. 5개 조 50명은 모두 가상 인물입니다. 시연에서 변경한 내용은 사용한 브라우저에만 저장됩니다.
+[쉼표 · 내 근무](https://swimpyo-team7-mvp.vercel.app/#worker) · [주간 비교](https://swimpyo-team7-mvp.vercel.app/#worker/weekly) · [쉼표 비즈 · 대시보드](https://ionholic.github.io/team7-hackathon/) · [날씨와 작업](https://ionholic.github.io/team7-hackathon/#stage) · [5월 편성안 비교](https://ionholic.github.io/team7-hackathon/#compare)
 
-**입항 지연 시연**은 [발표 화면](https://ionholic.github.io/team7-hackathon/#stage)에서 처음부터 → 강풍·재확인 → 입항 90분 지연 → 휴게 공백 → 휴게 지원 요청 → 지원자 배정 순으로 진행합니다.
+처음에는 맑음으로 열립니다. 다른 사례를 이미 시연했다면 **맑음으로**를 누르세요. **쉼표에서 이 조건 보기**와 **확정 일정으로 쉼표 열기**는 개인 앱을 새 탭에서 엽니다. 링크는 사례와 본인에게 배정된 날짜·시각·강도만 전달합니다.
 
-**기록 정정 리허설**은 [연결 시연](https://ionholic.github.io/team7-hackathon/#demo)을 엽니다. 일정 등록 → 내 배정 확인과 정정 요청 → 관리자 승인 → 5월 휴게 배정을 한 탭에서 이어 가세요. 오른쪽 위 **처음부터**로 반복할 수 있습니다.
+## 오프라인 통합 시연
 
-[![입항 지연에 따른 근무·수면 계획 예시](apps/biz/public/preview.png)](https://ionholic.github.io/team7-hackathon/#stage)
+1. 아래 절차로 빌드한 뒤 `apps/biz/dist`에서 `index.html`을 `쉼표비즈.html`로 복사하고 `쉼표비즈.html`과 `쉼표.html`을 같은 위치에 둡니다. 파일 이름을 유지합니다.
+2. 브라우저에서 `쉼표비즈.html`을 열고 **기상·근무 시연**을 누릅니다. 또는 열린 주소 끝에 `#stage`를 붙입니다. 맑음, 강풍, 비, 안개, 고온, 강풍과 지연이 겹친 날을 비교합니다.
+3. **월간 분석**에서 4월의 작업 부담과 전후 피로를 확인합니다. **5월 편성안 비교**를 열어 원안과 개선안을 검토하고 확정합니다.
+4. 확정한 뒤 **근로자 배정 보기**에서 본인 배정을 확인합니다. **확정 일정으로 쉼표 열기**를 누르면 옆에 둔 `쉼표.html`이 열립니다. 기상 대표 조건은 **쉼표에서 이 조건 보기**로 이어 볼 수 있습니다.
 
-| 함께 작업할 자료 | 열람 | 편집 |
-| --- | --- | --- |
-| 가상 데이터와 계산 근거 | [설계와 시연 방법](docs/data.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/docs/data.md) |
-| 시연 순서와 발표 문구 | [시연 자료](docs/demo.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) |
-| 기능 설명과 데이터 기준 | [앱 안내](apps/biz/README.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/apps/biz/README.md) |
-| 앱 소스와 테스트 | [소스](apps/biz) | [브라우저에서 열기](https://github.dev/ionholic/team7-hackathon) |
-| 의견과 오류 신고 | [목록](https://github.com/ionholic/team7-hackathon/issues) | [새 의견](https://github.com/ionholic/team7-hackathon/issues/new) |
+기존 [관리자 시뮬레이션](https://ionholic.github.io/team7-hackathon/#port), [근로자 배정 확인](https://ionholic.github.io/team7-hackathon/#me), [기록 정정과 휴게 실습](https://ionholic.github.io/team7-hackathon/#demo), [가상 데이터](https://ionholic.github.io/team7-hackathon/#data)도 열 수 있습니다. 개인 앱의 소스는 `apps/biz/public/쉼표.html`입니다. GitHub Pages와 개인 앱용 Vercel 사이트는 별도로 배포합니다.
 
-## 브라우저에서 함께 편집하기
+## 작업 자료
 
-시연과 열람은 로그인 없이 가능합니다. 편집은 본인의 GitHub 계정을 사용합니다.
+- [시연 순서와 발표 문구](docs/demo.md)
+- [기상·작업 조건, 시간 산식과 데이터 범위](docs/data.md)
+- [월간 비교, 근무 편성 및 운영 화면 점검표](docs/monthly.md)
+- [앱 기능과 개발자 안내](apps/biz/README.md)
+- [팀 협업 지침](CLAUDE.md)
 
-1. 위 표에서 **수정하기**를 엽니다. **Fork this repository**가 보이면 내 계정에 작업용 복사본을 만듭니다.
-2. 내용을 편집하고 **Preview**에서 확인합니다. **Commit changes** 또는 **Propose changes**에서 변경 이유를 적습니다.
-3. **Create pull request**로 원본의 `main`에 반영을 요청합니다. 팀에서 검토하고 병합하면 자료가 갱신됩니다. 앱 코드가 바뀌면 [테스트와 Pages 배포](https://github.com/ionholic/team7-hackathon/actions/workflows/pages.yml)가 자동으로 실행됩니다.
+## 로컬 개발
 
-이 저장소의 파일과 변경 이력, 이슈는 공개됩니다. 실제 근무표, 개인별 수면·검사·피로 자료, API 키를 올리지 마세요.
-
-## Claude Code와 로컬 개발
-
-[Git](https://git-scm.com/downloads), [GitHub CLI](https://cli.github.com/), Node.js 22.13 이상을 준비합니다. [Claude Code](https://code.claude.com/docs/en/quickstart)는 각자 계정으로 실행합니다. [공통 작업 지침](CLAUDE.md)을 확인하세요.
-
-처음 작업할 때 쓰기 권한이 없는 팀원은 아래 명령으로 자신의 포크를 복제합니다. 이미 권한이 있는 팀원은 두 번째 줄을 `gh repo clone ionholic/team7-hackathon`으로 바꿉니다.
-
-```sh
-gh auth login
-gh repo fork ionholic/team7-hackathon --clone
-cd team7-hackathon
-git switch -c my-name/demo
-claude
-```
-
-저장소 루트에서 앱을 실행합니다.
+Node.js 22.13 이상에서 저장소 루트 기준으로 실행합니다.
 
 ```sh
 cd apps/biz
 npm ci
-npm run dev
+npm test
+npm run build
 ```
 
-수정 후 `npm test`와 `npm run build`를 실행합니다. 변경한 파일을 확인하고 필요한 파일만 커밋합니다. 포크에서 처음 올릴 때는 `origin`이 본인 계정인지 `git remote -v`로 확인합니다.
+개발 서버는 같은 위치에서 `npm run dev`로 엽니다. 관리자 산출물은 `apps/biz/dist/index.html`입니다. 오프라인 통합 시연에서는 이를 `쉼표비즈.html`로 이름을 맞추고 별도 개인용 산출물 `쉼표.html`과 같은 폴더에 둡니다.
 
-```sh
-git push -u origin HEAD
-gh pr create --repo ionholic/team7-hackathon --base main --web
-```
+가상 시연에는 실시간 항만 조회나 다른 기기로의 전송이 없습니다. 실제 근무표, 개인 수면·피로 원자료, 인증 정보는 저장소와 시연 화면에 올리지 않습니다.

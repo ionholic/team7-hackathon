@@ -48,8 +48,14 @@ test('61개 야간조 날짜, 366개 근무와 182개 항차의 양방향 연결
     }
   }
 })
-test('김민수 4월 2일 실제 사례와 시작 조건 일치, 대기만 별도로 가중', () => {
+test('쉼표와 비즈가 같은 맑음 조건으로 출발하고 이전 배정을 이월하지 않는다', () => {
   const base = initialDispatch()
+  assert.deepEqual(base, { version: 1, conditions: cases['정상 입항'], seen: false, requested: false })
+  const r = simulate(base.conditions)
+  assert.deepEqual([r.work, r.end, r.rest, r.active, r.waiting], [29, 1800, 60, 480, 120])
+})
+test('김민수 4월 2일 월간 사례와 강풍 재확인 조건 일치, 대기만 별도로 가중', () => {
+  const base = reviseDispatch(initialDispatch(), cases['강풍·재확인'])
   const r = simulate(base.conditions)
   assert.equal(r.work, burden(windLog))
   assert.equal(plannedWork, burden(windLog, true))

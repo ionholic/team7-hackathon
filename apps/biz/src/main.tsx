@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Bell,
+  GitCompareArrows,
   Ship,
   Database,
   CirclePlay,
   Building2,
   CalendarDays,
+  CalendarRange,
   ChartColumnIncreasing,
   CheckCircle2,
   ClipboardCheck,
@@ -30,6 +32,7 @@ import { ImportPanel } from './ImportPanel.tsx'
 import './style.css'
 import './details.css'
 import './responsive.css'
+import { Compare } from './Compare.tsx'
 import { Stage } from './Stage.tsx'
 import { Demo } from './Demo.tsx'
 import './demo.css'
@@ -40,13 +43,19 @@ import { LinkState, useDispatchState } from './link.tsx'
 import { initialDispatch } from './operations.ts'
 import './portLab.css'
 import './monthly.css'
+import { RosterView } from './RosterView.tsx'
+import './roster.css'
+import './weatherLab.css'
+import { personalUrl } from './appLinks.ts'
 
 const storage = 'swimpyo.biz.demo.v1'
 const links = [
   { key: 'home', name: '월간 대시보드', icon: LayoutDashboard },
-  { key: 'analysis', name: '피로·휴게 분석', icon: ChartColumnIncreasing },
+  { key: 'analysis', name: '작업 강도와 피로', icon: ChartColumnIncreasing },
+  { key: 'compare', name: '편성안 비교', icon: GitCompareArrows },
   { key: 'record', name: '개선 기록', icon: ClipboardCheck },
-  { key: 'port', name: '선박·근무 연동', icon: Ship },
+  { key: 'port', name: '선박과 날씨', icon: Ship },
+  { key: 'roster', name: '교대 근무표', icon: CalendarRange },
   { key: 'plan', name: '근무 편성', icon: CalendarDays },
   { key: 'staff', name: '근무 기록', icon: UsersRound },
   { key: 'inbox', name: '근무 조정·정정', icon: FilePenLine },
@@ -63,6 +72,10 @@ function initial() {
 }
 function Content({ page }: { page: Page }) {
   switch (page) {
+    case 'compare':
+      return <Compare />
+    case 'roster':
+      return <RosterView />
     case 'port':
       return <PortLab />
     case 'data':
@@ -126,17 +139,19 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   }
 }
 const fromURL = (): Page =>
-  location.hash === '#intensity'
-    ? 'intensity'
-    : location.hash === '#schedule'
-      ? 'schedule'
-      : location.hash === '#stage'
-        ? 'stage'
-        : location.hash === '#me'
-          ? 'me'
-          : location.hash === '#demo'
-            ? 'demo'
-            : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
+  location.hash === '#my-roster'
+    ? 'my-roster'
+    : location.hash === '#intensity'
+      ? 'intensity'
+      : location.hash === '#schedule'
+        ? 'schedule'
+        : location.hash === '#stage'
+          ? 'stage'
+          : location.hash === '#me'
+            ? 'me'
+            : location.hash === '#demo'
+              ? 'demo'
+              : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
 function App() {
   const [month, change] = useState<Month>(() => {
       try {
@@ -241,7 +256,9 @@ function App() {
           notify,
         }}
       >
-        {page === 'stage' ? (
+        {page === 'my-roster' ? (
+          <RosterView personal />
+        ) : page === 'stage' ? (
           <Stage />
         ) : page === 'me' ? (
           <MyShift />
@@ -270,7 +287,7 @@ function App() {
                 {links.map(({ key, name, icon: Icon }, i) => (
                   <div key={key}>
                     {i === 0 && <small>운영 분석</small>}
-                    {i === 3 && <small>근무 관리</small>}
+                    {i === 4 && <small>근무 관리</small>}
                     <button
                       aria-current={
                         key === page || (key === 'home' && (page === 'intensity' || page === 'schedule'))
@@ -282,11 +299,18 @@ function App() {
                       <Icon />
                       {name}
                       {key === 'inbox' && pending > 0 && <span>{pending}</span>}
+                      {key === 'roster' &&
+                        Object.values(data.roster ?? {}).some((c) => c.request?.state === '검토 중') && (
+                          <span>휴게 요청</span>
+                        )}
                     </button>
                   </div>
                 ))}
               </nav>
               <div className="sideFooter">
+                <a href={personalUrl(location.origin)} target="_blank" rel="noreferrer">
+                  개인용 쉼표 열기 ↗
+                </a>
                 <a href="https://github.com/ionholic/team7-hackathon" target="_blank" rel="noreferrer">
                   팀 자료 열람·편집 ↗
                 </a>
@@ -327,12 +351,12 @@ function App() {
                   <span className="divider" />
                   <span className="row">
                     <Moon size={15} />
-                    야간조
+                    {page === 'roster' ? '3조 2교대' : '야간조'}
                   </span>
                 </div>
                 <div className="row">
-                  <button className="startDemo" onClick={() => go('demo')}>
-                    <CirclePlay /> 연결 시연
+                  <button className="startDemo" onClick={() => go('stage')}>
+                    <CirclePlay /> 기상·근무 시연
                   </button>
                   <span className="sample">
                     <i />
