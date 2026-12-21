@@ -1,12 +1,41 @@
-# 7팀 해커톤
+# 7팀 해커톤 · 쉼표 비즈
 
-항만 검수 교대근무 프로젝트의 비공개 협업 저장소입니다. 팀원이 각자 컴퓨터에서 Claude Code로 작업합니다.
+[**웹 앱 시연하기**](https://ionholic.github.io/team7-hackathon/) · [시연 자료](docs/demo.md) · [자료 바로 편집](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) · [전체 파일 편집기](https://github.dev/ionholic/team7-hackathon)
 
-## 쉼표 비즈 현장 관리자 웹 앱
+광양항 야간 검수 현장 관리자가 월간 피로와 휴게 누락을 비교해 다음 근무를 편성합니다. 5개 조 50명은 모두 가상 인물입니다. 시연에서 변경한 내용은 사용한 브라우저에만 저장됩니다.
 
-[시연 방법과 데이터 기준](./apps/biz/README.md)을 확인하세요. 가상 검수원 50명의 사례로 월간 통계와 다음 근무 편성을 연결합니다.
+| 함께 작업할 자료 | 열람 | 편집 |
+| --- | --- | --- |
+| 시연 순서와 발표 문구 | [시연 자료](docs/demo.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) |
+| 기능 설명과 데이터 기준 | [앱 안내](apps/biz/README.md) | [수정하기](https://github.com/ionholic/team7-hackathon/edit/main/apps/biz/README.md) |
+| 앱 소스와 테스트 | [소스](apps/biz) | [브라우저에서 열기](https://github.dev/ionholic/team7-hackathon) |
+| 의견과 오류 신고 | [목록](https://github.com/ionholic/team7-hackathon/issues) | [새 의견](https://github.com/ionholic/team7-hackathon/issues/new) |
 
-Node.js 22.13 이상에서 아래 명령을 사용합니다.
+## 브라우저에서 함께 편집하기
+
+시연과 열람은 로그인 없이 가능합니다. 편집은 본인의 GitHub 계정을 사용합니다.
+
+1. 위 표에서 **수정하기**를 엽니다. **Fork this repository**가 보이면 내 계정에 작업용 복사본을 만듭니다.
+2. 내용을 편집하고 **Preview**에서 확인합니다. **Commit changes** 또는 **Propose changes**에서 변경 이유를 적습니다.
+3. **Create pull request**로 원본의 `main`에 반영을 요청합니다. 팀에서 검토하고 병합하면 자료가 갱신됩니다. 앱 코드가 바뀌면 [테스트와 Pages 배포](https://github.com/ionholic/team7-hackathon/actions/workflows/pages.yml)가 자동으로 실행됩니다.
+
+이 저장소의 파일과 변경 이력, 이슈는 공개됩니다. 실제 근무표, 개인별 수면·검사·피로 자료, API 키를 올리지 마세요.
+
+## Claude Code와 로컬 개발
+
+[Git](https://git-scm.com/downloads), [GitHub CLI](https://cli.github.com/), Node.js 22.13 이상을 준비합니다. [Claude Code](https://code.claude.com/docs/en/quickstart)는 각자 계정으로 실행합니다. [공통 작업 지침](CLAUDE.md)을 확인하세요.
+
+처음 작업할 때 쓰기 권한이 없는 팀원은 아래 명령으로 자신의 포크를 복제합니다. 이미 권한이 있는 팀원은 두 번째 줄을 `gh repo clone ionholic/team7-hackathon`으로 바꿉니다.
+
+```sh
+gh auth login
+gh repo fork ionholic/team7-hackathon --clone
+cd team7-hackathon
+git switch -c my-name/demo
+claude
+```
+
+저장소 루트에서 앱을 실행합니다.
 
 ```sh
 cd apps/biz
@@ -14,37 +43,9 @@ npm ci
 npm run dev
 ```
 
-## 처음 참여할 때
-
-1. 본인 GitHub 계정으로 저장소 초대를 수락한 뒤 [저장소](https://github.com/ionholic/team7-hackathon)가 열리는지 확인합니다.
-2. [Git](https://git-scm.com/downloads), [GitHub CLI](https://cli.github.com/), [Claude Code](https://code.claude.com/docs/en/quickstart)를 준비합니다.
-3. 터미널에서 아래 명령을 실행합니다. 이미 GitHub에 로그인했다면 첫 줄은 생략합니다. HTTPS를 선택한 경우 Git 인증 질문에도 동의합니다.
-
-```sh
-gh auth login
-gh repo clone ionholic/team7-hackathon
-cd team7-hackathon
-claude
-```
-
-Claude Code는 각자의 계정으로 로그인합니다. 프로젝트 공통 지침은 [CLAUDE.md](./CLAUDE.md)에 있습니다. Claude Code에서 `/memory`로 불러온 지침을 확인할 수 있습니다.
-
-## 함께 작업할 때
-
-작업마다 최신 `main`에서 새 브랜치를 만듭니다. 아래의 `mina/research`는 자신의 GitHub 아이디와 작업 주제로 바꿉니다.
-
-```sh
-git switch main
-git pull --ff-only
-git switch -c mina/research
-claude
-```
-
-변경한 파일을 확인하고 필요한 파일만 커밋합니다. 이후 터미널에서 아래 명령으로 작업 브랜치를 올리고 검토를 요청합니다.
+수정 후 `npm test`와 `npm run build`를 실행합니다. 변경한 파일을 확인하고 필요한 파일만 커밋합니다. 포크에서 처음 올릴 때는 `origin`이 본인 계정인지 `git remote -v`로 확인합니다.
 
 ```sh
 git push -u origin HEAD
-gh pr create --base main --web
+gh pr create --repo ionholic/team7-hackathon --base main --web
 ```
-
-저장소를 찾을 수 없다고 나오면 `gh auth status`로 로그인한 계정이 초대를 수락한 계정과 같은지 확인합니다. 다른 사람의 토큰이나 API 키를 공유할 필요가 없습니다.
