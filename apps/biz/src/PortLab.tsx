@@ -1,5 +1,7 @@
 import { CallDuty, RelayPanel } from './Relay.tsx'
-import { cause, fromSky, recovery, trials } from './weatherLab.ts'
+import { trials } from './weatherLab.ts'
+import { FactorControls, LoadBreakdown, NightBoard } from './PortBoard.tsx'
+import type { Forecast } from './liveWeather.ts'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -9,7 +11,6 @@ import {
   Coffee,
   FileSpreadsheet,
   Presentation,
-  HelpCircle,
   HardHat,
   Radio,
   RotateCcw,
@@ -18,8 +19,6 @@ import {
   Sun,
   Wind,
   Clock3,
-  CloudSun,
-  Hourglass,
   ChevronRight,
 } from 'lucide-react'
 import { num, person, time } from './model.ts'
@@ -29,17 +28,14 @@ import {
   cases,
   clock,
   compact,
-  deltaText,
   initialDispatch,
   plannedLoad,
-  plannedWork,
   reviseDispatch,
   sameConditions,
   simulate,
   standByWeight,
   type Scenario,
   type Simulation,
-  type Weather,
 } from './operations.ts'
 
 export function LabEntrance() {
@@ -201,93 +197,6 @@ export function Formula({ r }: { r: Simulation }) {
     </Dialog>
   )
 }
-function Controls({ s, patch }: { s: Scenario; patch: (v: Partial<Scenario>) => void }) {
-  const r = simulate(s)
-  return (
-    <section className="panel card controlPanel">
-      <div className="flex">
-        <h2>현장 조건</h2>
-        <span className="tag blue">연습용 사본</span>
-      </div>
-      <label className="delayRange">
-        벌크선 입항 지연 <strong>{s.slip}분</strong>
-        <input
-          type="range"
-          min="0"
-          max="180"
-          step="15"
-          value={s.slip}
-          onChange={(e) => patch({ slip: +e.target.value })}
-        />
-      </label>
-      <div className="flex">
-        <small>정시</small>
-        <small>+90분</small>
-        <small>+180분</small>
-      </div>
-      <div className="formGrid">
-        <label>
-          기상 사례
-          <select value={s.sky} onChange={(e) => patch(fromSky(e.target.value as Weather))}>
-            <option value="clear">맑음</option>
-            <option value="wind">강풍</option>
-            <option value="rain">비</option>
-            <option value="fog">안개</option>
-            <option value="heat">고온</option>
-          </select>
-        </label>
-        <label>
-          첫 검수 시간
-          <select value={s.first} onChange={(e) => patch({ first: +e.target.value })}>
-            {Array.from({ length: 9 }, (_, i) => 240 + i * 15).map((m) => (
-              <option key={m} value={m}>
-                {compact(m)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="meteo row">
-        <CloudSun size={18} />
-        <span>
-          기온 {r.sky.temp}°C · 시정 {r.sky.visibility} km
-          <br />
-          풍속 {r.sky.speed} m/s · 강수 {r.sky.rain} mm/h
-        </span>
-      </div>
-      <label className="checkLine">
-        <input
-          type="checkbox"
-          checked={s.recheck}
-          onChange={(e) => patch({ recheck: e.target.checked })}
-        />
-        <span>
-          화물 표식 재확인 <b>강도 {r.grade}점</b>
-        </span>
-      </label>
-      <label className="checkLine">
-        <input
-          type="checkbox"
-          checked={!!s.split}
-          onChange={(e) => patch({ split: e.target.checked })}
-        />
-        <span>검수 중 30분 추가 휴식</span>
-      </label>
-      <label className="checkLine">
-        <input
-          type="checkbox"
-          checked={s.shortage}
-          onChange={(e) => patch({ shortage: e.target.checked })}
-        />
-        <span>새벽 2시 교대 인원 부족</span>
-      </label>
-      <small>
-        기상 사례를 바꾸면 예시 작업 조건을 함께 불러옵니다. 시간과 재확인, 휴식은 각각 조절할 수
-        있습니다. 날씨 자체에는 점수를 매기지 않습니다.
-      </small>
-    </section>
-  )
-}
 function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
   const { live } = useLink()
   const { go } = useBiz()
@@ -333,6 +242,7 @@ export function PortLab() {
   const { go, show } = useBiz()
   const { live, send } = useLink()
   const [draft, setDraft] = useState<Scenario | null>(null)
+  const [forecast, setForecast] = useState<Forecast | null>(null)
   const s = draft ?? live.conditions
   const dirty = !sameConditions(s, live.conditions)
   const cover = dirty ? undefined : live.cover
@@ -376,9 +286,13 @@ export function PortLab() {
     send(reviseDispatch(live, s), '근로자에게 배정을 전달했습니다.')
     setDraft(null)
   }
+  function choose(v: Scenario | null) {
+    setForecast(null)
+    setDraft(v)
+  }
   function clear() {
     if (live.field && !window.confirm('지원 배정과 이 연습의 현장 기록을 초기화할까요?')) return
-    setDraft(null)
+    choose(null)
     send(initialDispatch(), '맑은 날의 정상 입항과 1차 배정으로 되돌렸습니다.')
   }
   return (
@@ -387,6 +301,8 @@ export function PortLab() {
         <div>
           <h1>선박·근무 시뮬레이션</h1>
           <p>
+            배가 늦거나 날씨가 나빠지면 오늘 밤 근무가 어떻게 바뀌는지 한 시간축에서 봅니다.
+            <br />
             4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 맑은 날의 정상
             입항으로 돌아갑니다.
           </p>
@@ -403,7 +319,7 @@ export function PortLab() {
           </button>
         </div>
       </div>
-      <Presets value={s} onChange={setDraft} />
+      <Presets value={s} onChange={choose} />
       <CallDuty r={r} dirty={dirty} />
       <div className="dispatchSummary">
         <div role="status">
@@ -423,7 +339,7 @@ export function PortLab() {
           </span>
         </div>
         {dirty && (
-          <button className="link" onClick={() => setDraft(null)}>
+          <button className="link" onClick={() => choose(null)}>
             변경 취소
           </button>
         )}
@@ -436,78 +352,22 @@ export function PortLab() {
           ↓
         </button>
       </div>
+      <FactorControls
+        s={s}
+        r={r}
+        patch={patch}
+        forecast={forecast}
+        setForecast={setForecast}
+        cover={cover && person(cover).name}
+        toDispatch={jumpToDispatch}
+      />
+      <NightBoard s={s} r={r} forecast={forecast} cover={cover && person(cover).name} />
       <div className="dockGrid">
         <div className="gridFlow labMain">
-          <section className="panel card timePanel">
-            <div className="flex wrap">
-              <h2>야간 근무 흐름</h2>
-              <small>
-                근무 {compact(r.duty)} · 익일 {time(r.end)} 퇴근
-              </small>
-            </div>
-            <div className="dockMetrics">
-              {[
-                [Hourglass, '실작업', compact(r.active)],
-                [Clock3, '현장 대기', compact(r.waiting)],
-                [Coffee, '편성 휴게', compact(r.rest)],
-              ].map(([Icon, title, value]) => {
-                const I = Icon as typeof Coffee
-                return (
-                  <div key={String(title)}>
-                    <small>
-                      <I size={15} />
-                      {String(title)}
-                    </small>
-                    <strong>{String(value)}</strong>
-                  </div>
-                )
-              })}
-            </div>
-            <Ribbon r={r} />
-            <div className={'callout ' + (!r.scheduledRest ? 'attention' : '')} aria-live="polite">
-              {cover
-                ? live.field
-                  ? '편성표에는 한 시간이 유지됩니다. 현장 기록은 위의 호출 담당 영역에서 확인하세요.'
-                  : person(cover).name +
-                    ' · 02:00–03:00 호출 교대 예정입니다. 인계 후 현장 기록을 남겨 주세요.'
-                : !r.scheduledRest
-                  ? '교대 공백으로 휴게 1시간이 현장 대기로 바뀝니다. 투입 가능 여부를 확인한 뒤 지원자를 배정하세요.'
-                  : cause(s)}
-            </div>
-          </section>
+          <LoadBreakdown s={s} r={r} cover={cover} explain={() => show({ kind: 'formula', r })} />
           <PortCalls r={r} />
-          <section className="panel card loadsPanel">
-            <div className="flex wrap">
-              <h2>업무 부담과 퇴근 후 여유</h2>
-              <button className="link" onClick={() => show({ kind: 'formula', r })}>
-                <HelpCircle /> 계산 기준
-              </button>
-            </div>
-            <div className="calcGrid">
-              <div>
-                <small>검수 시간 × 작업 강도</small>
-                <strong>
-                  {num(r.work)}
-                  <em> 점·시간</em>
-                </strong>
-                <small>
-                  예상 {plannedWork} 대비 {deltaText(r.work - plannedWork)}
-                </small>
-              </div>
-              <div>
-                <small>준비 전 수면 가능 구간</small>
-                <strong>{recovery(s).usable}</strong>
-                <small>{recovery(s).label}</small>
-              </div>
-            </div>
-            <Rule>
-              다음 출근은 19시, 귀가와 출근 준비에 각각 90분을 가정했습니다. 가능한 시간과 실제 수면
-              기록은 구분합니다.
-            </Rule>
-          </section>
         </div>
         <div className="gridFlow labTools">
-          <Controls s={s} patch={patch} />
           <Contact dirty={dirty} share={share} />
           <button className="link" onClick={() => go('home')}>
             월간 업무 강도와 피로 <ChevronRight />

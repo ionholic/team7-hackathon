@@ -17,36 +17,15 @@ import {
 } from 'lucide-react'
 import { useBiz, saveCSV } from './ui.tsx'
 import { useLink } from './link.tsx'
-import { cases, compact, reviseDispatch, simulate, type Simulation } from './operations.ts'
-import { num, report, raw, time } from './model.ts'
+import { cases, compact, reviseDispatch, simulate } from './operations.ts'
+import { num, person, report, raw, time } from './model.ts'
 import { Port } from './Port.tsx'
 import { cause, findTrial, recovery, trials, trialTable } from './weatherLab.ts'
 import { PersonalLink } from './Handoff.tsx'
+import { NightBoard } from './PortBoard.tsx'
 
 const icons = [Sun, Wind, CloudRain, CloudFog, ThermometerSun, Clock3]
-const normal = simulate(cases['정상 입항'])
 const april = report(4, raw[4])
-const names = { work: '첫 검수', wait: '대기', bulk: '벌크', pause: '휴게' }
-function Strip({ r, span, label }: { r: Simulation; span: number; label: string }) {
-  return (
-    <div className="wxStrip">
-      <b>{label}</b>
-      <div className="wxTrack">
-        {r.parts.map((p) => (
-          <span
-            key={p.start}
-            className={p.type}
-            style={{ width: ((p.end - p.start) * 100) / span + '%' }}
-            title={p.title + ' ' + time(p.start) + '–' + time(p.end)}
-          >
-            {p.end - p.start >= 90 ? names[p.type] : ''}
-          </span>
-        ))}
-      </div>
-      <strong>{time(r.end)}</strong>
-    </div>
-  )
-}
 export function Stage() {
   const { live, send } = useLink()
   const { go, show, changeMonth } = useBiz()
@@ -54,7 +33,6 @@ export function Stage() {
     r = simulate(s, live.cover),
     trial = findTrial(s)
   const info = recovery(s, live.cover)
-  const span = Math.max(720, r.duty)
   function setCase(key: string) {
     if (
       (live.cover || live.requested) &&
@@ -124,6 +102,7 @@ export function Stage() {
             </span>
           </div>
         </div>
+        <NightBoard s={s} r={r} forecast={null} cover={live.cover && person(live.cover).name} bare />
         <div className="wxPair">
           <section className="wxWork">
             <div className="wxSec">
@@ -160,21 +139,6 @@ export function Stage() {
                 <strong>{compact(r.waiting)}</strong>
                 <b>휴게 {compact(r.rest)}</b>
               </div>
-            </div>
-            <div className="wxScale">
-              <span>19시 출근</span>
-              <span>실검수 {compact(r.active)}</span>
-              <span>익일 퇴근</span>
-            </div>
-            <Strip r={normal} label="기준" span={span} />
-            <Strip r={r} label="선택" span={span} />
-            <div className="wxLegend">
-              {Object.entries(names).map(([k, v]) => (
-                <span key={k}>
-                  <i className={k} />
-                  {v}
-                </span>
-              ))}
             </div>
           </section>
           <section className="wxSleep">
