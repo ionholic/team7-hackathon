@@ -1,4 +1,6 @@
-import { handover, shipLabel } from './operations.ts'
+import { WorkEvidence } from './Monthly.tsx'
+import { ChangeList } from './Exchange.tsx'
+import { handover, shipLabel, shiftEnd } from './operations.ts'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, History, Search } from 'lucide-react'
 import {
@@ -73,6 +75,12 @@ export function Workers() {
             </select>
           </div>
         </div>
+        <div className="crewLegend">
+          <span>날짜순 첫 검수 강도</span>
+          <b>1–3점</b>
+          <b>4–5점</b>
+          <span>· 개인 피로 응답 비공개</span>
+        </div>
         <div className="scroll">
           <table className="personTable">
             <thead>
@@ -81,7 +89,7 @@ export function Workers() {
                   '검수원',
                   '야간 근무',
                   '실작업',
-                  '고강도 작업',
+                  '실제 강도 · 고강도 횟수',
                   '예상 → 실제 부담',
                   '휴게 지연',
                   '휴게 누락',
@@ -101,7 +109,20 @@ export function Workers() {
                   </td>
                   <td>{p.rows.length}회</td>
                   <td>{duration(p.minutes)}</td>
-                  <td>{p.high}회</td>
+                  <td>
+                    <div className="jobTicks" aria-label={'실제 고강도 ' + p.high + '회'}>
+                      {p.rows.map((e) => (
+                        <span
+                          key={e.id}
+                          className={e.actual >= 4 ? 'high' : ''}
+                          title={month + '월 ' + e.day + '일 · 실제 ' + e.actual + '점 · 휴게 ' + e.rest}
+                        >
+                          {e.actual}
+                        </span>
+                      ))}
+                    </div>
+                    {p.high} / {p.rows.length}회
+                  </td>
                   <td>
                     {num(p.expected)} → <b>{num(p.actual)}</b>
                   </td>
@@ -143,9 +164,16 @@ export function Worker({ id }: { id: string }) {
               <b>
                 {month}월 {e.day}일 · {e.level === '높음' ? '컨테이너 / 벌크' : '벌크 2회'}
               </b>
-              <small>19:00 – 익일 06:00 · 실작업 {duration(e.first + e.last)}</small>
+              <small>
+                19:00 – 익일 {time(shiftEnd(e))} · 실작업 {duration(e.first + e.last)}
+              </small>
             </span>
-            <strong>{num(burden(e))}점·시간</strong>
+            <strong>
+              {num(burden(e))}점·시간
+              <small>
+                강도 {e.expected} → {e.actual}점
+              </small>
+            </strong>
             <Status kind={e.rest} />
             <ChevronRight size={16} />
           </button>
@@ -163,22 +191,27 @@ function TimeTrack({ e }: { e: Entry }) {
     { title: e.level === '높음' ? cargo(e) : '벌크 1차', m: e.first },
     { title: '대기', m: 480 - e.first - rest },
     { title: '휴게', m: rest },
+    ...(shiftEnd(e) > 1800 ? [{ title: '지연 대기', m: shiftEnd(e) - 1800 }] : []),
     { title: e.level === '높음' ? '벌크' : '벌크 2차', m: e.last },
   ]
   return (
     <div className="timeChart">
       <div className="flex">
         <small>19:00 출근</small>
-        <small>익일 06:00 퇴근</small>
+        <small>익일 {time(shiftEnd(e))} 퇴근</small>
       </div>
       <div>
         {parts.map(({ title, m }) => (
-          <span key={title} style={{ width: (m / 660) * 100 + '%' }} />
+          <span
+            key={title}
+            className={title === '지연 대기' ? 'extraWait' : ''}
+            style={{ width: (m / (shiftEnd(e) - 1140)) * 100 + '%' }}
+          />
         ))}
       </div>
       <div>
         {parts.map(({ title, m }) => (
-          <span key={title}>
+          <span key={title} className={title === '지연 대기' ? 'extraWait' : ''}>
             {title} {m ? duration(m).replace('0시간 ', '') : '없음'}
           </span>
         ))}
@@ -207,6 +240,7 @@ export function Log({ id }: { id: string }) {
           <Status kind={isLate(e) ? '휴게 ' + e.delay + '분 지연' : '휴게 ' + e.rest} />
         </div>
         <TimeTrack e={draft} />
+        <WorkEvidence e={{ ...draft, memo }} />
         <div className="notice">
           <b>
             {shipName(e)} · {cargo(e)} 검수
@@ -215,7 +249,9 @@ export function Log({ id }: { id: string }) {
             19:00 – {time(1140 + first)} · 예상 5시간 × {e.expected}점
           </p>
           <b>{shipLabel(handover(e))} · 벌크 검수</b>
-          <p>03:00 – 06:00 · 예상과 실제 모두 3시간 × 3점</p>
+          <p>
+            {time(shiftEnd(e) - e.last)} – {time(shiftEnd(e))} · 예상과 실제 모두 3시간 × 3점
+          </p>
         </div>
         <div className="formGrid">
           <label>
@@ -300,11 +336,17 @@ export function Inbox() {
   const list = requests(month, data)
   return (
     <>
-      <Head title="정정 요청" caption="현장 기록과 대조해 실작업 시간 또는 강도를 바로잡습니다.">
+      <Head
+        title="근무 조정·정정"
+        caption="교체와 휴게 요청은 전체 일정, 근태 정정은 선택한 월 기준입니다."
+      >
         <MonthSelect />
       </Head>
+      <ChangeList />
       <section className="card panel">
-        <h2>검토 대기 {list.filter((q) => !data.decisions[q.requestId]).length}건</h2>
+        <h2>
+          {month}월 근태 정정 · 검토 대기 {list.filter((q) => !data.decisions[q.requestId]).length}건
+        </h2>
         {list.map((q) => {
           const d = data.decisions[q.requestId]
           return (
@@ -369,7 +411,7 @@ export function Correction({ id }: { id: string }) {
             처리 사유
             <input
               value={reason}
-              placeholder="승인 시 기본값은 ‘현장 일지와 대조 완료’"
+              placeholder="비워 두면 요청 내용을 기록합니다"
               maxLength={90}
               onChange={(e) => setReason(e.target.value)}
             />

@@ -28,6 +28,7 @@ import {
 } from './sleep.ts'
 import { time, minute, person, num } from './model.ts'
 import { Ribbon } from './PortLab.tsx'
+import { MyChanges } from './Exchange.tsx'
 import { Port } from './Port.tsx'
 
 function getDiary(): Personal {
@@ -226,6 +227,12 @@ export function MyShift() {
           <div>
             <h1>민수 님의 야간 근무</h1>
             <p>4월 2일 (목) · 광양항 A조 · GM001</p>
+            <button
+              className="link exchangeJump"
+              onClick={() => document.querySelector('.nextChange')?.scrollIntoView({ block: 'center' })}
+            >
+              다음 근무 조정 <ArrowRight size={14} />
+            </button>
           </div>
           <button
             className="link"
@@ -300,13 +307,14 @@ export function MyShift() {
                   >
                     <Coffee /> 02시 휴게 지원 요청
                   </button>
-                  <small>배정 정보와 요청 시각만 관리자에게 보냅니다.</small>
+                  <small>배정 정보와 휴게 지원 요청만 관리자에게 보냅니다.</small>
                 </>
               )}
               <button className="link" onClick={() => go('port')}>
                 관리자에게 보이는 내용 확인 <ArrowRight />
               </button>
             </section>
+            <MyChanges />
             <section className="panel card gridFlow">
               <h2>근무 뒤 수면 계획</h2>
               <div className="restPlan">

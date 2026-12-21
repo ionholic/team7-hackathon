@@ -25,6 +25,10 @@ import {
   type Level,
 } from './model.ts'
 import { Dialog, Head, Jump, MonthSelect, Persona, range, Rule, saveCSV, useBiz } from './ui.tsx'
+import { MonthlyTabs, MonthlyNumbers, DayPreview } from './Monthly.tsx'
+import { comparisonCSV } from './monthly.ts'
+import { ChangeList, pendingTotal } from './Exchange.tsx'
+import { useLink } from './link.tsx'
 import { LabEntrance } from './PortLab.tsx'
 import { Port } from './Port.tsx'
 
@@ -34,7 +38,7 @@ function Indicators({ r }: { r: Report }) {
       label: '야간 근무',
       value: r.size,
       unit: '건',
-      note: `검수원 ${r.workers}명 · 고강도 ${r.groups[0].size}건`,
+      note: `검수원 ${r.workers}명 · 예상 고강도 ${r.groups[0].size}건`,
       icon: UsersRound,
       tone: 'teal',
     },
@@ -175,7 +179,7 @@ function Insight({ r }: { r: Report }) {
         {next}월 근무 편성 제안
       </div>
       <h2>
-        고강도 근무의 휴게 누락률이
+        예상 고강도군의 휴게 누락률이
         <br />
         보통 강도의 <strong>{ratioText(times)}배</strong>입니다
       </h2>
@@ -242,16 +246,19 @@ function TeamPanel() {
 }
 function Pending() {
   const { data, show, month } = useBiz()
+  const { live } = useLink()
+  const total = pendingTotal(month, data, live.requested && !live.cover)
   const pending = requests(month, data).filter((q) => !data.decisions[q.requestId])
   return (
     <section className="card panel">
       <div className="flex">
         <div className="row">
-          <h2>근태 정정 요청</h2>
-          <span className="bubble">{pending.length}</span>
+          <h2>조정·정정 요청</h2>
+          <span className="bubble">{total}</span>
         </div>
         <Jump page="inbox">전체 보기</Jump>
       </div>
+      <ChangeList compact />
       {pending.length ? (
         pending.map((q) => (
           <button
@@ -269,30 +276,41 @@ function Pending() {
             <ChevronRight size={17} />
           </button>
         ))
-      ) : (
-        <p className="empty">검토 대기 중인 정정 요청이 없습니다.</p>
-      )}
+      ) : !total ? (
+        <p className="empty">검토 대기 중인 요청이 없습니다.</p>
+      ) : null}
     </section>
   )
 }
 export function Dashboard() {
-  const { month, logs, show } = useBiz()
+  const { month, logs, show, go } = useBiz()
   const r = report(month, logs)
   return (
     <>
-      <Head title="월간 대시보드" caption={range(month) + '　·　야간조 전체'}>
+      <Head
+        title="월간 대시보드"
+        caption={range(month) + '　·　야간조 전체　·　검수원 ' + r.workers + '명'}
+      >
         <MonthSelect />
+        <button className="outline directStage" onClick={() => go('stage')}>
+          발표 시작 <ArrowRight size={16} />
+        </button>
         <button className="primary" onClick={() => show({ kind: 'export' })}>
           <Download />
           월간 보고서
         </button>
       </Head>
-      <Indicators r={r} />
-      <LabEntrance />
+      <div className="monthlyNav flex wrap">
+        <MonthlyTabs />
+        <small>4월 → 5월 증감은 반올림 전 기준 · 고강도는 실제 4~5점</small>
+      </div>
+      <MonthlyNumbers />
       <div className="split">
         <Compare r={r} />
         <Insight r={r} />
       </div>
+      <DayPreview />
+      <LabEntrance />
       <div className="split bottom">
         <TeamPanel />
         <Pending />
@@ -431,7 +449,7 @@ export function Analysis() {
   )
 }
 export function Help({ mode }: { mode: 'privacy' | 'info' | 'export' }) {
-  const { month, logs, close, notify } = useBiz()
+  const { month, logs, data, close, notify } = useBiz()
   const r = report(month, logs)
   function exportData() {
     saveCSV(`쉼표비즈_2026-${month}_야간조_집계`, [
@@ -460,6 +478,9 @@ export function Help({ mode }: { mode: 'privacy' | 'info' | 'export' }) {
       historyLabels,
       ...r.groups.map((g) => detailed(logs, g.level)),
       [],
+      ['4월과 5월 운영 비교 · 근무 시작일 기준 · 실제 강도 4~5점'],
+      ...comparisonCSV(data.edits),
+      [],
       ['업무 부담 단위는 점·시간입니다. 피로 변화는 전후 응답, 휴게 누락은 전체 근무 기준입니다.'],
     ])
     close()
@@ -473,7 +494,7 @@ export function Help({ mode }: { mode: 'privacy' | 'info' | 'export' }) {
             <h3>2026년 {month}월 · 야간조 전체</h3>
             <p>
               검수원 {r.workers}명의 근무 {r.size}건을 예상 강도별로 요약합니다. 피로 변화와 휴게 누락,
-              예상·실제 업무 부담이 포함됩니다.
+              예상·실제 업무 부담과 4·5월 항차 및 근무 비교가 포함됩니다.
             </p>
             <Rule lock>이름, 개인별 근태, 응답자 명단과 건강 기록은 내보내지 않습니다.</Rule>
             <button className="primary" onClick={exportData}>

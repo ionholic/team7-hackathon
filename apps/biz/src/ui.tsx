@@ -6,6 +6,8 @@ import Papa from 'papaparse'
 export type Page =
   | 'stage'
   | 'home'
+  | 'intensity'
+  | 'schedule'
   | 'analysis'
   | 'record'
   | 'plan'
@@ -16,6 +18,7 @@ export type Page =
   | 'me'
   | 'data'
 export type Modal =
+  | { kind: 'exchange'; id: string }
   | { kind: 'formula'; r: import('./operations.ts').Simulation }
   | { kind: 'info' | 'privacy' | 'reset' | 'import' | 'export' }
   | { kind: 'log' | 'request' | 'assign' | 'action' | 'worker'; id: string }
@@ -31,6 +34,8 @@ export type Scope = {
   show: (m: Modal) => void
   close: () => void
   save: (data: Store, msg: string) => void
+  night: number
+  setNight: (n: number) => void
   day: number
   setDay: (day: number) => void
   notify: (t: string) => void

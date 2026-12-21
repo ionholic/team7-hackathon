@@ -1,5 +1,7 @@
 # 쉼표 비즈
 
+[월별 비교와 근무 조정 점검표](../../docs/monthly.md) · [입항·근무 시간표](https://ionholic.github.io/team7-hackathon/#schedule) · [작업 강도 근거](https://ionholic.github.io/team7-hackathon/#intensity) · [교체 요청 검토](https://ionholic.github.io/team7-hackathon/#inbox)
+
 광양항 제품부두 야간 검수를 맡은 현장 관리자가 월간 피로 변화와 휴게 누락을 비교해 다음 달 근무를 조정하는 시연용 웹 앱입니다. 가상 기업과 가상 검수원 50명으로 구성했습니다.
 
 [월간 대시보드](https://ionholic.github.io/team7-hackathon/) · [역할 전환 시연](https://ionholic.github.io/team7-hackathon/#demo) · [6분 발표 진행안](../../docs/demo.md) · [이 문서 편집](https://github.com/ionholic/team7-hackathon/edit/main/apps/biz/README.md)
