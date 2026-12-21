@@ -1,0 +1,538 @@
+import { useState } from 'react'
+import {
+  ArrowRight,
+  CalendarCheck2,
+  Check,
+  ChevronRight,
+  Coffee,
+  FileUp,
+  Plus,
+  Ship,
+  UserRoundCheck,
+} from 'lucide-react'
+import {
+  candidates,
+  coverOptions,
+  dayNum,
+  groupAt,
+  iso,
+  keyOf,
+  monthDays,
+  num,
+  person,
+  suggested,
+  type Sailing,
+} from './model.ts'
+import { Dialog, Head, MonthSelect, Persona, Rule, SheetActions, Status, useBiz } from './ui.tsx'
+
+const weekdays = '일월화수목금토'.split('')
+const span = (s: Sailing) => s.start + ' – ' + (s.end < s.start ? '익일 ' : '') + s.end
+export function Planner() {
+  const { month, next, day, setDay, data, show, go } = useBiz()
+  const jobs = data.plans[next],
+    actions = data.actions[next]
+  const shift = jobs.filter((s) => dayNum(s.date) === day)
+  const first = new Date(2026, next - 1, 1).getDay()
+  const confirmed = jobs.filter((s) => s.confirmed).length
+  return (
+    <>
+      <Head
+        title={next + '월 근무 편성'}
+        caption={month + '월 업무 기록을 참고해 야간 검수 인원과 휴게 지원을 배정합니다.'}
+      >
+        <MonthSelectPlan />
+        <button className="primary" onClick={() => show({ kind: 'import' })}>
+          <FileUp />
+          선박 일정 등록
+        </button>
+      </Head>
+      <div className="planGrid">
+        <section className="card panel">
+          <div className="flex wrap">
+            <h2>2026년 {next}월</h2>
+            <small>
+              선박 {jobs.length}건 · 배정 확정 {confirmed}건
+            </small>
+          </div>
+          <div className="calendar">
+            {weekdays.map((n) => (
+              <small key={n}>{n}</small>
+            ))}
+            {Array.from({ length: first }, (_, i) => (
+              <div key={'pad' + i} />
+            ))}
+            {Array.from({ length: monthDays(next) }, (_, i) => {
+              const date = iso(next, i + 1),
+                list = jobs.filter((j) => j.date === date)
+              return (
+                <button
+                  key={i}
+                  aria-pressed={i + 1 === day}
+                  aria-label={next + '월 ' + (i + 1) + '일'}
+                  onClick={() => setDay(i + 1)}
+                >
+                  <span>{i + 1}</span>
+                  <span>{[...new Set(list.map((x) => x.team))].join('·')}조</span>
+                  <i className={list.every((x) => x.confirmed) ? 'fixed' : ''} />
+                  {actions.some((a) => a.date === date) && <Coffee size={13} />}
+                </button>
+              )
+            })}
+          </div>
+          <div className="row daykey">
+            <i />
+            미확정
+            <i className="fixed" />
+            확정
+            <Coffee />
+            휴게 지원 배정
+          </div>
+        </section>
+        <section className="card panel planDay">
+          <div className="flex">
+            <h2>
+              {next}월 {day}일 ({weekdays[new Date(2026, next - 1, day).getDay()]})
+            </h2>
+            <span className="tag blue">선박 {shift.length}건</span>
+          </div>
+          {shift.map((s) => {
+            const a = actions.find((a) => a.key === keyOf(s))
+            return (
+              <article className="job" key={keyOf(s)}>
+                <div className="flex">
+                  <h3>
+                    <Ship />
+                    {s.vessel}
+                  </h3>
+                  <Status kind={s.confirmed ? '확정' : '미확정'} />
+                </div>
+                <small>
+                  {s.code} · {s.voyage}항차 · {s.berth}
+                </small>
+                <dl>
+                  <dt>검수 시간</dt>
+                  <dd>{span(s)}</dd>
+                  <dt>화물</dt>
+                  <dd>
+                    {s.cargo} · {s.team}조
+                  </dd>
+                  <dt>예상 강도</dt>
+                  <dd>{s.grade} / 5</dd>
+                  <dt>배정 / 필요</dt>
+                  <dd>
+                    {s.crew.length} / {s.need}명
+                  </dd>
+                </dl>
+                {s.confirmed && (
+                  <p className="names">{s.crew.map((id) => person(id).name).join(' · ')}</p>
+                )}
+                {a && (
+                  <div className="cover">
+                    <Coffee />
+                    {person(a.cover).name} · 익일 02:00 – 03:00 지원
+                  </div>
+                )}
+                <button className="outline" onClick={() => show({ kind: 'assign', id: keyOf(s) })}>
+                  <UserRoundCheck />
+                  {s.confirmed ? '배정 수정' : '검수 인원 편성'}
+                </button>
+                {s.start >= '18:00' && s.end < s.start && s.end >= '03:00' && (
+                  <button className="primary" onClick={() => show({ kind: 'action', id: keyOf(s) })}>
+                    <Coffee />
+                    {a ? '휴게 지원 수정' : '휴게 지원 편성'}
+                  </button>
+                )}
+              </article>
+            )
+          })}
+        </section>
+      </div>
+      <section className="card panel">
+        <div className="flex wrap">
+          <h2>이달의 고강도 야간 배정</h2>
+          <button className="link" onClick={() => go('record')}>
+            개선 기록 {actions.length}건<ChevronRight />
+          </button>
+        </div>
+        <div className="scroll listScroll">
+          <table>
+            <thead>
+              <tr>
+                {['근무일', '선박 / 화물', '근무조', '편성', '휴게 지원', ''].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {jobs
+                .filter((s) => s.grade >= 4)
+                .map((s) => {
+                  const support = actions.find((a) => a.key === keyOf(s))
+                  return (
+                    <tr key={keyOf(s)}>
+                      <td>
+                        {next}월 {dayNum(s.date)}일
+                      </td>
+                      <td>
+                        {s.vessel} · {s.cargo}
+                      </td>
+                      <td>{s.team}조</td>
+                      <td>
+                        <Status kind={s.confirmed ? '확정' : '미확정'} />
+                      </td>
+                      <td>{support ? person(support.cover).name : '미배정'}</td>
+                      <td>
+                        <button
+                          className="link"
+                          onClick={() => {
+                            setDay(dayNum(s.date))
+                            window.scrollTo(0, 0)
+                          }}
+                        >
+                          해당일 보기
+                          <ChevronRight />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <Rule>
+        별도 편성 시나리오입니다. 확정된 월간 비교 표본은 다시 쓰지 않습니다. 배정과 인수는 실제 현장에
+        전송되지 않습니다.
+      </Rule>
+    </>
+  )
+}
+function MonthSelectPlan() {
+  const { month, changeMonth } = useBiz()
+  return (
+    <select
+      aria-label="편성 월"
+      value={month}
+      onChange={(e) => changeMonth(e.target.value === '4' ? 4 : 5)}
+    >
+      <option value={4}>2026년 5월</option>
+      <option value={5}>2026년 6월</option>
+    </select>
+  )
+}
+export function Assign({ id, support }: { id: string; support: boolean }) {
+  const { logs, next, data, month, save, go } = useBiz()
+  const list = data.plans[next],
+    actions = data.actions[next],
+    job = list.find((s) => keyOf(s) === id)!
+  const prior = actions.find((a) => a.key === id)
+  const options = candidates(job, logs, list, actions)
+  const [grade, setGrade] = useState(job.grade)
+  const [crew, setCrew] = useState(
+    job.confirmed
+      ? job.crew
+      : options
+          .filter((p) => !p.blocked)
+          .slice(0, job.need)
+          .map((p) => p.id),
+  )
+  const [need, setNeed] = useState(job.need)
+  const eligible = coverOptions({ ...job, crew }, logs, list, actions)
+  const [selected, setSelected] = useState(prior?.cover || eligible[0]?.id || '')
+  const [due, setDue] = useState(prior?.due || job.date)
+  const [owner, setOwner] = useState(prior?.owner || '야간조 반장')
+  const [note, setNote] = useState(prior?.note || '새벽 2시 인수 시각과 실제 휴게 시작을 확인합니다.')
+  const recommended = suggested(job.cargo)
+  const valid = crew.length === need && crew.every((x) => options.some((p) => p.id === x && !p.blocked))
+  function submit() {
+    const changes = support
+      ? [
+          ...actions.filter((a) => a.key !== id),
+          { key: id, date: job.date, cover: selected, note: note.trim(), owner, due, done: false },
+        ]
+      : actions
+    const plans = list.map((j) => (j === job ? { ...job, grade, crew, need, confirmed: true } : j))
+    save(
+      {
+        ...data,
+        plans: { ...data.plans, [next]: plans },
+        actions: { ...data.actions, [next]: changes },
+      },
+      support ? '배정과 개선 기록을 함께 저장했습니다.' : '검수 인원 배정을 확정했습니다.',
+    )
+    if (support) go('record')
+  }
+  return (
+    <Dialog title={support ? '휴게 지원 편성' : '검수 인원 편성'} wide>
+      <div className="body">
+        <div className="heroLine">
+          <Ship />
+          <div>
+            <h3>
+              {next}월 {dayNum(job.date)}일 · {job.vessel} · {job.team}조
+            </h3>
+            <p>
+              {span(job)} · {job.berth} · {job.cargo}
+            </p>
+          </div>
+        </div>
+        {support ? (
+          <>
+            <h3>새벽 2시 교대 인원</h3>
+            <p className="muted">
+              익일 02:00 – 03:00 · 검수 배정자와 동시간대 다른 배정은 제외했습니다.
+            </p>
+            <div className="coverGrid">
+              {eligible.map((p) => (
+                <button key={p.id} aria-pressed={p.id === selected} onClick={() => setSelected(p.id)}>
+                  <Persona {...p} />
+                  <small>
+                    편성 {p.shifts}회 · {month}월 {num(p.actual)}점·시간
+                  </small>
+                  {selected === p.id && <Check size={17} />}
+                </button>
+              ))}
+            </div>
+            {!eligible.length && (
+              <p className="error">
+                현재 조에 배정 가능한 인원이 없습니다. 검수 인원을 먼저 조정하세요.
+              </p>
+            )}
+            <div className="notice">
+              <b>
+                {job.confirmed ? '확정 인원' : '함께 확정할 인원'} {crew.length}명
+              </b>
+              <p>{crew.map((i) => person(i).name).join(' · ')}</p>
+              {!job.confirmed && (
+                <small>
+                  이미 편성한 횟수와 고강도 건수, {month}월 누적 부담이 적은 순서입니다. 인원 변경은 검수
+                  인원 편성에서 가능합니다.
+                </small>
+              )}
+            </div>
+            <div className="formGrid">
+              <label>
+                조치 담당
+                <select value={owner} onChange={(e) => setOwner(e.target.value)}>
+                  {['야간조 반장', '배치 담당자', '검수 책임자'].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                확인 예정일
+                <input
+                  type="date"
+                  min={iso(next, 1)}
+                  max={iso(next, monthDays(next))}
+                  value={due}
+                  onChange={(e) => setDue(e.target.value)}
+                />
+              </label>
+            </div>
+            <label>
+              개선 조치
+              <input value={note} maxLength={96} onChange={(e) => setNote(e.target.value)} />
+            </label>
+          </>
+        ) : (
+          <>
+            <div className="formGrid">
+              <label>
+                필요 인원
+                <select value={need} onChange={(e) => setNeed(+e.target.value)}>
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <option value={i + 1} key={i}>
+                      {i + 1}명
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                예상 강도
+                <select value={grade} onChange={(e) => setGrade(+e.target.value)}>
+                  {[1, 2, 3, 4, 5].map((x) => (
+                    <option key={x} value={x}>
+                      {x} / 5
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="flex wrap">
+              <h3>
+                선택 {crew.length} / {need}명
+              </h3>
+              <button
+                className="link"
+                onClick={() =>
+                  setCrew(
+                    options
+                      .filter((p) => !p.blocked)
+                      .slice(0, need)
+                      .map((p) => p.id),
+                  )
+                }
+              >
+                편성 이력으로 채우기
+              </button>
+            </div>
+            <p className="muted">
+              {recommended ? `유사 작업 예시 기준 ${recommended}명 제안 · ` : '유사 이력 없음 · '}
+              {next}월 편성 횟수, 고강도 횟수, {month}월 누적 부담 순
+            </p>
+            {options.some((p) => crew.includes(p.id) && p.heavy >= 2 && grade >= 4) && (
+              <p className="warn">고강도 배정이 3회 이상인 검수원이 있습니다. 대체 후보를 검토하세요.</p>
+            )}
+            <div className="picker">
+              {options.map((p) => (
+                <label key={p.id} className={p.blocked ? 'disabled' : ''}>
+                  <input
+                    type="checkbox"
+                    checked={crew.includes(p.id)}
+                    disabled={!!p.blocked}
+                    onChange={(e) =>
+                      setCrew(e.target.checked ? [...crew, p.id] : crew.filter((x) => x !== p.id))
+                    }
+                  />
+                  <b>{p.name}</b>
+                  <small>{p.blocked || `편성 ${p.shifts}회 · 고강도 ${p.heavy}회`}</small>
+                  <span>{num(p.actual)}점·시간</span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+        {!valid && (
+          <p role="alert" className="error">
+            필요 인원과 배정 인원을 맞춰 주세요.
+          </p>
+        )}
+        <Rule>근무 기록 기반의 배정 초안입니다. 자격과 현장 요건은 관리자가 확인합니다.</Rule>
+      </div>
+      <SheetActions>
+        <button
+          className="primary"
+          disabled={
+            !valid ||
+            (support &&
+              (!selected || !note.trim() || due < iso(next, 1) || due > iso(next, monthDays(next))))
+          }
+          onClick={submit}
+        >
+          {support ? '배정 및 조치 저장' : '배정 확정'}
+        </button>
+      </SheetActions>
+    </Dialog>
+  )
+}
+export function Actions() {
+  const { month, next, data, go, show, save, setDay } = useBiz()
+  const actions = data.actions[next]
+  const plan = () => {
+    setDay(7)
+    go('plan')
+  }
+  return (
+    <>
+      <Head
+        title="개선 기록"
+        caption={`${month}월 통계에서 결정한 ${next}월 휴게 지원과 후속 점검입니다.`}
+      >
+        <MonthSelect />
+        <button className="primary" onClick={plan}>
+          <Plus />
+          지원 배정
+        </button>
+      </Head>
+      <section className="card panel">
+        <div className="flex">
+          <h2>{next}월 조치 목록</h2>
+          <small>
+            완료 {actions.filter((a) => a.done).length} / {actions.length}건
+          </small>
+        </div>
+        {!actions.length ? (
+          <div className="shield">
+            <CalendarCheck2 />
+            <h3>아직 등록된 조치가 없습니다</h3>
+            <p>선박별로 교대 인원을 배정하고 확인할 일과 담당자를 남겨 보세요.</p>
+            <button className="outline" onClick={plan}>
+              {next}월 편성 검토
+              <ArrowRight />
+            </button>
+          </div>
+        ) : (
+          actions.map((a) => {
+            const job = data.plans[next].find((s) => keyOf(s) === a.key)!
+            return (
+              <article key={a.key} className="todo">
+                <div className="flex wrap">
+                  <h3>
+                    {a.date.slice(5).replace('-', '/')} 야간 · {job.vessel} · {job.team}조
+                  </h3>
+                  <Status kind={a.done ? '확인 완료' : '검토 중'} />
+                </div>
+                <p>{a.note}</p>
+                <small>
+                  익일 02:00 – 03:00 지원 {person(a.cover).name}　·　{a.owner}　·　확인 예정 {a.due}
+                </small>
+                <div className="row">
+                  <button
+                    className="outline"
+                    onClick={() => {
+                      setDay(dayNum(a.date))
+                      show({ kind: 'action', id: a.key })
+                    }}
+                  >
+                    수정
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      save(
+                        {
+                          ...data,
+                          actions: {
+                            ...data.actions,
+                            [next]: actions.map((x) => (x === a ? { ...x, done: !a.done } : x)),
+                          },
+                        },
+                        a.done ? '조치를 다시 열었습니다.' : '확인 완료로 표시했습니다.',
+                      )
+                    }
+                  >
+                    {a.done ? '다시 열기' : '확인 완료'}
+                  </button>
+                </div>
+              </article>
+            )
+          })
+        )}
+      </section>
+      <section className="card panel">
+        <h2>고강도 근무의 휴게 누락률</h2>
+        <p className="muted">별도 가상 표본 · 확정 기록 비교</p>
+        <div className="twins">
+          {[
+            [4, 16],
+            [5, 8],
+          ].map(([m, n]) => (
+            <div key={m}>
+              <b>{m}월</b>
+              <strong>{(n / 80) * 100}%</strong>
+              <small>80건 중 {n}건</small>
+              <div className="track">
+                <div style={{ width: (n / 80) * 100 + '%' }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <Rule>
+          5월 표본의 누락률은 4월보다 10%p 낮습니다. 방금 저장한 편성의 효과로 해석할 수 없습니다. 투입
+          인원과 물량, 휴게 지연을 함께 확인하세요.
+        </Rule>
+      </section>
+    </>
+  )
+}

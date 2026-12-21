@@ -1,0 +1,390 @@
+import { useState } from 'react'
+import { ArrowRight, Check, ChevronRight, History, Search } from 'lucide-react'
+import {
+  type Decision,
+  type Entry,
+  burden,
+  cargo,
+  duration,
+  isLate,
+  num,
+  people,
+  person,
+  requests,
+  shipName,
+  staffSummary,
+  teams,
+  time,
+} from './model.ts'
+import { Dialog, Head, MonthSelect, Persona, Rule, SheetActions, Status, useBiz } from './ui.tsx'
+
+export function Workers() {
+  const { selectedTeam, logs, show, month } = useBiz()
+  const [filter, setFilter] = useState(selectedTeam),
+    [q, setQ] = useState(''),
+    [sort, setSort] = useState('id')
+  const rows = people
+    .filter((p) => (!filter || filter === p.team) && (p.name + p.id).includes(q.trim().toUpperCase()))
+    .map((p) => ({ ...p, ...staffSummary(logs, p.id) }))
+  rows.sort((a, b) =>
+    sort === 'actual'
+      ? b.actual - a.actual
+      : sort === 'lost'
+        ? b.lost - a.lost
+        : a.id.localeCompare(b.id),
+  )
+  return (
+    <>
+      <Head
+        title="근무 기록"
+        caption="야간 근태와 작업 강도를 확인합니다. 이름을 선택하면 실작업 기록을 볼 수 있습니다."
+      >
+        <MonthSelect />
+      </Head>
+      <section className="card panel">
+        <div className="flex wrap">
+          <h2>검수원 {rows.length}명</h2>
+          <div className="row wrap">
+            <label className="search">
+              <Search size={16} />
+              <input
+                type="search"
+                aria-label="검수원 검색"
+                placeholder="이름, 사번 검색"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </label>
+            <select aria-label="근무조" value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="">전체 근무조</option>
+              {teams.map((t) => (
+                <option key={t} value={t}>
+                  {t}조
+                </option>
+              ))}
+            </select>
+            <select aria-label="정렬" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="id">사번순</option>
+              <option value="actual">누적 업무 부담순</option>
+              <option value="lost">휴게 누락순</option>
+            </select>
+          </div>
+        </div>
+        <div className="scroll">
+          <table className="personTable">
+            <thead>
+              <tr>
+                {[
+                  '검수원',
+                  '야간 근무',
+                  '실작업',
+                  '고강도 작업',
+                  '예상 → 실제 부담',
+                  '휴게 지연',
+                  '휴게 누락',
+                  '',
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.id} onClick={() => show({ kind: 'worker', id: p.id })}>
+                  <td>
+                    <button>
+                      <Persona {...p} />
+                    </button>
+                  </td>
+                  <td>{p.rows.length}회</td>
+                  <td>{duration(p.minutes)}</td>
+                  <td>{p.high}회</td>
+                  <td>
+                    {num(p.expected)} → <b>{num(p.actual)}</b>
+                  </td>
+                  <td>{p.late}건</td>
+                  <td className={p.lost ? 'warn' : ''}>{p.lost}건</td>
+                  <td>
+                    <ChevronRight size={16} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!rows.length && <div className="empty">일치하는 검수원이 없습니다.</div>}
+        <Rule>
+          {month}월 누적 업무 부담은 작업시간과 강도의 곱을 합친 점·시간입니다. 고강도는 실제 강도
+          4~5점인 작업입니다.
+        </Rule>
+      </section>
+    </>
+  )
+}
+export function Worker({ id }: { id: string }) {
+  const { logs, show, month } = useBiz()
+  const p = staffSummary(logs, id)
+  return (
+    <Dialog title={month + '월 근무 내역'} wide>
+      <div className="body">
+        <div className="flex">
+          <Persona {...person(id)} />
+          <b>실작업 {duration(p.minutes)}</b>
+        </div>
+        <div className="notice">
+          야간 {p.rows.length}회　·　업무 부담 {num(p.actual)}점·시간　·　휴게 누락 {p.lost}건
+        </div>
+        {p.rows.map((e) => (
+          <button key={e.id} className="workerDay" onClick={() => show({ kind: 'log', id: e.id })}>
+            <span>
+              <b>
+                {month}월 {e.day}일 · {cargo(e)} / 벌크
+              </b>
+              <small>19:00 – 익일 06:00 · 실작업 {duration(e.first + e.last)}</small>
+            </span>
+            <strong>{num(burden(e))}점·시간</strong>
+            <Status kind={e.rest} />
+            <ChevronRight size={16} />
+          </button>
+        ))}
+        <Rule lock>
+          실작업 이력과 휴게만 확인합니다. 개인 피로 응답, 검사와 수면 기록은 제공되지 않습니다.
+        </Rule>
+      </div>
+    </Dialog>
+  )
+}
+function TimeTrack({ e }: { e: Entry }) {
+  const rest = e.rest === '누락' ? 0 : 60 - e.delay
+  const parts = [
+    { title: cargo(e), m: e.first },
+    { title: '대기', m: 480 - e.first - rest },
+    { title: '휴게', m: rest },
+    { title: '벌크', m: e.last },
+  ]
+  return (
+    <div className="timeChart">
+      <div className="flex">
+        <small>19:00 출근</small>
+        <small>익일 06:00 퇴근</small>
+      </div>
+      <div>
+        {parts.map(({ title, m }) => (
+          <span key={title} style={{ width: (m / 660) * 100 + '%' }} />
+        ))}
+      </div>
+      <div>
+        {parts.map(({ title, m }) => (
+          <span key={title}>
+            {title} {m ? duration(m).replace('0시간 ', '') : '없음'}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+export function Log({ id }: { id: string }) {
+  const { logs, month, data, show, save } = useBiz()
+  const e = logs.find((v) => v.id === id)!
+  const [first, setFirst] = useState(e.first),
+    [actual, setGrade] = useState(e.actual),
+    [memo, setMemo] = useState(e.memo)
+  const draft = { ...e, first, actual },
+    diff = burden(draft) - burden(e, true)
+  const pending = requests(month).find((q) => q.log.id === id && !data.decisions[q.requestId])
+  return (
+    <Dialog
+      title={person(e.staff).name + ' · ' + month + '월 ' + e.day + '일 야간'}
+      back={() => show({ kind: 'worker', id: e.staff })}
+      wide
+    >
+      <div className="body">
+        <div className="flex">
+          <h3>실작업 {duration(first + e.last)}</h3>
+          <Status kind={isLate(e) ? '휴게 ' + e.delay + '분 지연' : '휴게 ' + e.rest} />
+        </div>
+        <TimeTrack e={draft} />
+        <div className="notice">
+          <b>
+            {shipName(e)} · {cargo(e)} 검수
+          </b>
+          <p>
+            19:00 – {time(1140 + first)} · 예상 5시간 × {e.expected}점
+          </p>
+          <b>가상해운02호 · 벌크 검수</b>
+          <p>03:00 – 06:00 · 예상과 실제 모두 3시간 × 3점</p>
+        </div>
+        <div className="formGrid">
+          <label>
+            첫 작업 시간
+            <select disabled={!!pending} value={first} onChange={(e) => setFirst(+e.target.value)}>
+              {Array.from({ length: 8 }, (_, i) => (
+                <option key={i} value={300 - i * 15}>
+                  {duration(300 - i * 15)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            첫 작업 실제 강도
+            <select disabled={!!pending} value={actual} onChange={(e) => setGrade(+e.target.value)}>
+              {[1, 2, 3, 4, 5].map((v) => (
+                <option key={v} value={v}>
+                  {v} / 5
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label>
+          현장 확인 내용
+          <input
+            maxLength={90}
+            disabled={!!pending}
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+          />
+        </label>
+        <div className="flex wrap">
+          <b>업무 부담</b>
+          <strong>
+            예상 {num(burden(e, true))} → 실제 {num(burden(draft))}점·시간 ({diff > 0 ? '+' : ''}
+            {num(diff)})
+          </strong>
+        </div>
+        <Rule>실작업만 합산합니다. 첫 작업 종료 시각을 바꾸면 다음 작업 전 대기 시간이 바뀝니다.</Rule>
+      </div>
+      <SheetActions>
+        {pending ? (
+          <button className="primary" onClick={() => show({ kind: 'request', id: pending.requestId })}>
+            정정 요청 먼저 검토
+          </button>
+        ) : (
+          <button
+            className="primary"
+            disabled={!memo.trim()}
+            onClick={() =>
+              save(
+                { ...data, edits: { ...data.edits, [id]: { first, actual, memo: memo.trim() } } },
+                '근무 기록을 갱신했습니다.',
+              )
+            }
+          >
+            기록 저장
+          </button>
+        )}
+      </SheetActions>
+    </Dialog>
+  )
+}
+const changes = (e: Entry, mins: number, grade: number) =>
+  mins === e.first ? grade + ' / 5점' : duration(mins)
+export function Inbox() {
+  const { month, data, show } = useBiz()
+  const list = requests(month)
+  return (
+    <>
+      <Head title="정정 요청" caption="현장 기록과 대조해 실작업 시간 또는 강도를 바로잡습니다.">
+        <MonthSelect />
+      </Head>
+      <section className="card panel">
+        <h2>검토 대기 {list.filter((q) => !data.decisions[q.requestId]).length}건</h2>
+        {list.map((q) => {
+          const d = data.decisions[q.requestId]
+          return (
+            <article key={q.requestId} className="todo">
+              <div className="flex">
+                <Persona {...person(q.log.staff)} />
+                <Status kind={d?.status || '검토 중'} />
+              </div>
+              <h3>
+                {month}월 {q.log.day}일　{q.field} ·{' '}
+                {q.field === '실작업 시간' ? duration(q.log.first) : q.log.actual + ' / 5점'} →{' '}
+                {changes(q.log, q.proposal.first, q.proposal.actual)}
+              </h3>
+              <p>{q.memo}</p>
+              {d && <p className="muted">처리 사유　{d.reason}</p>}
+              <button className="link" onClick={() => show({ kind: 'request', id: q.requestId })}>
+                {d ? '처리 내용' : '요청 검토'}
+                <ArrowRight />
+              </button>
+            </article>
+          )
+        })}
+      </section>
+    </>
+  )
+}
+export function Correction({ id }: { id: string }) {
+  const { month, data, save, close } = useBiz()
+  const q = requests(month).find((q) => q.requestId === id)!,
+    e = q.log
+  const [reason, setReason] = useState(''),
+    d = data.decisions[id]
+  function process(status: Decision['status']) {
+    const msg = reason.trim() || '현장 일지와 대조 완료'
+    const edits =
+      status === '승인' ? { ...data.edits, [e.id]: { ...q.proposal, memo: msg } } : data.edits
+    save(
+      { ...data, edits, decisions: { ...data.decisions, [id]: { status, reason: msg } } },
+      status === '승인' ? '기존 근무 1건을 수정했습니다.' : '정정 요청을 반려했습니다.',
+    )
+  }
+  return (
+    <Dialog title="근태 정정 검토">
+      <div className="body">
+        <div className="flex">
+          <Persona {...person(e.staff)} />
+          <Status kind={d?.status || '검토 중'} />
+        </div>
+        <h3>
+          {month}월 {e.day}일 야간 · {shipName(e)}
+        </h3>
+        <p>{q.memo}</p>
+        <div className="notice">
+          <b>
+            {q.field}　{q.field === '실작업 시간' ? duration(e.first) : e.actual + ' / 5점'} →{' '}
+            {changes(e, q.proposal.first, q.proposal.actual)}
+          </b>
+          <p>
+            업무 부담　{num(burden(e))} → {num(burden({ ...e, ...q.proposal }))}점·시간
+          </p>
+        </div>
+        {d ? (
+          <p>
+            <History size={15} /> {d.reason}
+          </p>
+        ) : (
+          <label>
+            처리 사유
+            <input
+              value={reason}
+              placeholder="승인 시 기본값은 ‘현장 일지와 대조 완료’"
+              maxLength={90}
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <small>반려할 때는 사유가 필요합니다.</small>
+          </label>
+        )}
+        <Rule>승인 시 기존 근무를 한 번만 수정합니다. 개인 앱의 요청과 회신은 시연용입니다.</Rule>
+      </div>
+      {d ? (
+        <footer className="actions">
+          <button className="primary" onClick={close}>
+            닫기
+          </button>
+        </footer>
+      ) : (
+        <SheetActions>
+          <button className="outline warn" disabled={!reason.trim()} onClick={() => process('반려')}>
+            반려
+          </button>
+          <button className="primary" onClick={() => process('승인')}>
+            <Check />
+            승인 후 반영
+          </button>
+        </SheetActions>
+      )}
+    </Dialog>
+  )
+}
