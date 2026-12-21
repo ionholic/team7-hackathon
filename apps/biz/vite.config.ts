@@ -7,7 +7,7 @@ const licenses = readdirSync('licenses')
   .map((name) => name + '\n' + readFileSync('licenses/' + name, 'utf8'))
   .join('\n\n')
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     react(),
@@ -22,5 +22,9 @@ export default defineConfig({
       },
     },
   ],
-  build: { target: 'es2022', reportCompressedSize: false },
-})
+  build: {
+    target: 'es2022',
+    reportCompressedSize: false,
+    ...(mode === 'focus' ? { emptyOutDir: false, rollupOptions: { input: 'focus.html' } } : {}),
+  },
+}))

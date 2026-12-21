@@ -1,0 +1,383 @@
+{
+  "source": "허치슨포트광양(KIT) 선석배정현황",
+  "url": "https://info.kitl.com/jsp/T01/sunsuk.jsp?mainType=T01&subType=01&year=2026&month=12&day=20",
+  "fetchedAt": "2026-12-21T22:16:43+09:00",
+  "vessels": [
+    {
+      "id": "kitl-SMLB02",
+      "name": "SM LONG BEACH",
+      "berth": "12",
+      "eta": "2026-12-20T03:42:00+09:00",
+      "etd": "2026-12-20T16:30:00+09:00",
+      "voyage": "SMLB02"
+    },
+    {
+      "id": "kitl-EAPR48",
+      "name": "PROSRICH",
+      "berth": "11",
+      "eta": "2026-12-20T18:58:00+09:00",
+      "etd": "2026-12-20T23:17:00+09:00",
+      "voyage": "EAPR48"
+    },
+    {
+      "id": "kitl-JHGO13",
+      "name": "HONOR GLORY",
+      "berth": "10",
+      "eta": "2026-12-20T22:30:00+09:00",
+      "etd": "2026-12-21T03:08:00+09:00",
+      "voyage": "JHGO13"
+    },
+    {
+      "id": "kitl-JWON12",
+      "name": "JAEWON NIKE",
+      "berth": "10",
+      "eta": "2026-12-21T18:00:00+09:00",
+      "etd": "2026-12-22T00:00:00+09:00",
+      "voyage": "JWON12"
+    },
+    {
+      "id": "kitl-KBLW12",
+      "name": "BELAWAN",
+      "berth": "12",
+      "eta": "2026-12-22T07:30:00+09:00",
+      "etd": "2026-12-22T17:00:00+09:00",
+      "voyage": "KBLW12"
+    },
+    {
+      "id": "kitl-PHAR24",
+      "name": "PANCON HARMONY",
+      "berth": "10",
+      "eta": "2026-12-22T07:30:00+09:00",
+      "etd": "2026-12-22T10:30:00+09:00",
+      "voyage": "PHAR24"
+    },
+    {
+      "id": "kitl-EAKY32",
+      "name": "EASLINE KWANGYANG",
+      "berth": "11",
+      "eta": "2026-12-22T09:30:00+09:00",
+      "etd": "2026-12-22T17:00:00+09:00",
+      "voyage": "EAKY32"
+    },
+    {
+      "id": "kitl-DJET30",
+      "name": "DONGJIN ENTERPRISE",
+      "berth": "10",
+      "eta": "2026-12-22T12:30:00+09:00",
+      "etd": "2026-12-22T21:00:00+09:00",
+      "voyage": "DJET30"
+    },
+    {
+      "id": "kitl-KKPS14",
+      "name": "KMTC PUSAN",
+      "berth": "11",
+      "eta": "2026-12-22T18:30:00+09:00",
+      "etd": "2026-12-23T04:00:00+09:00",
+      "voyage": "KKPS14"
+    },
+    {
+      "id": "kitl-EAYT32",
+      "name": "EASLINE YANTAI",
+      "berth": "12",
+      "eta": "2026-12-22T18:30:00+09:00",
+      "etd": "2026-12-23T06:00:00+09:00",
+      "voyage": "EAYT32"
+    },
+    {
+      "id": "kitl-CKSV31",
+      "name": "SKY VICTORIA",
+      "berth": "10",
+      "eta": "2026-12-22T22:30:00+09:00",
+      "etd": "2026-12-23T07:00:00+09:00",
+      "voyage": "CKSV31"
+    },
+    {
+      "id": "kitl-PVIC47",
+      "name": "PANCON VICTORY",
+      "berth": "10",
+      "eta": "2026-12-23T11:00:00+09:00",
+      "etd": "2026-12-23T18:00:00+09:00",
+      "voyage": "PVIC47"
+    },
+    {
+      "id": "kitl-KKBK10",
+      "name": "KMTC BANGKOK",
+      "berth": "11",
+      "eta": "2026-12-23T21:30:00+09:00",
+      "etd": "2026-12-24T06:00:00+09:00",
+      "voyage": "KKBK10"
+    },
+    {
+      "id": "kitl-HOMI04",
+      "name": "HMM MIR",
+      "berth": "12",
+      "eta": "2026-12-24T00:00:00+09:00",
+      "etd": "2026-12-24T20:00:00+09:00",
+      "voyage": "HOMI04"
+    },
+    {
+      "id": "kitl-CKIR19",
+      "name": "SKY IRIS",
+      "berth": "10",
+      "eta": "2026-12-24T00:30:00+09:00",
+      "etd": "2026-12-24T06:00:00+09:00",
+      "voyage": "CKIR19"
+    },
+    {
+      "id": "kitl-KKSG12",
+      "name": "KMTC SINGAPORE",
+      "berth": "11",
+      "eta": "2026-12-24T07:30:00+09:00",
+      "etd": "2026-12-24T18:00:00+09:00",
+      "voyage": "KKSG12"
+    },
+    {
+      "id": "kitl-NSSK02",
+      "name": "STAR SKIPPER",
+      "berth": "10",
+      "eta": "2026-12-24T19:30:00+09:00",
+      "etd": "2026-12-25T02:00:00+09:00",
+      "voyage": "NSSK02"
+    },
+    {
+      "id": "kitl-CKSC15",
+      "name": "SKY CHALLENGE",
+      "berth": "11",
+      "eta": "2026-12-24T19:30:00+09:00",
+      "etd": "2026-12-25T03:00:00+09:00",
+      "voyage": "CKSC15"
+    },
+    {
+      "id": "kitl-HOTP11",
+      "name": "HMM TOPAZ",
+      "berth": "12",
+      "eta": "2026-12-24T23:00:00+09:00",
+      "etd": "2026-12-25T18:00:00+09:00",
+      "voyage": "HOTP11"
+    },
+    {
+      "id": "kitl-CQYH15",
+      "name": "QI YUN HE",
+      "berth": "10",
+      "eta": "2026-12-25T01:00:00+09:00",
+      "etd": "2026-12-25T11:00:00+09:00",
+      "voyage": "CQYH15"
+    },
+    {
+      "id": "kitl-EAOS47",
+      "name": "EASLINE OSAKA",
+      "berth": "11",
+      "eta": "2026-12-25T04:00:00+09:00",
+      "etd": "2026-12-25T12:00:00+09:00",
+      "voyage": "EAOS47"
+    },
+    {
+      "id": "kitl-JKTB01",
+      "name": "TS JAKARTA",
+      "berth": "11",
+      "eta": "2026-12-25T11:30:00+09:00",
+      "etd": "2026-12-25T18:00:00+09:00",
+      "voyage": "JKTB01"
+    },
+    {
+      "id": "kitl-HRON08",
+      "name": "HONOR OCEAN",
+      "berth": "10",
+      "eta": "2026-12-25T13:00:00+09:00",
+      "etd": "2026-12-25T18:00:00+09:00",
+      "voyage": "HRON08"
+    },
+    {
+      "id": "kitl-CSYH30",
+      "name": "SONG YUN HE",
+      "berth": "11",
+      "eta": "2026-12-25T15:00:00+09:00",
+      "etd": "2026-12-25T23:00:00+09:00",
+      "voyage": "CSYH30"
+    },
+    {
+      "id": "kitl-XCGU07",
+      "name": "XIN CHANG SHU",
+      "berth": "12",
+      "eta": "2026-12-26T00:30:00+09:00",
+      "etd": "2026-12-26T14:00:00+09:00",
+      "voyage": "XCGU07"
+    },
+    {
+      "id": "kitl-NSDC14",
+      "name": "STARSHIP DRACO",
+      "berth": "11",
+      "eta": "2026-12-26T07:00:00+09:00",
+      "etd": "2026-12-26T18:00:00+09:00",
+      "voyage": "NSDC14"
+    },
+    {
+      "id": "kitl-NSPR25",
+      "name": "STAR EXPLORER",
+      "berth": "10",
+      "eta": "2026-12-26T11:00:00+09:00",
+      "etd": "2026-12-26T17:00:00+09:00",
+      "voyage": "NSPR25"
+    },
+    {
+      "id": "kitl-VRVE10",
+      "name": "EVER VERVE",
+      "berth": "11",
+      "eta": "2026-12-26T12:30:00+09:00",
+      "etd": "2026-12-26T23:00:00+09:00",
+      "voyage": "VRVE10"
+    },
+    {
+      "id": "kitl-HODA04",
+      "name": "HMM DAON",
+      "berth": "12",
+      "eta": "2026-12-26T14:00:00+09:00",
+      "etd": "2026-12-27T00:00:00+09:00",
+      "voyage": "HODA04"
+    },
+    {
+      "id": "kitl-HAHM15",
+      "name": "HEUNG-A HOCHIMINH",
+      "berth": "10",
+      "eta": "2026-12-26T18:00:00+09:00",
+      "etd": "2026-12-27T03:00:00+09:00",
+      "voyage": "HAHM15"
+    },
+    {
+      "id": "kitl-CKSV32",
+      "name": "SKY VICTORIA",
+      "berth": "10",
+      "eta": "2026-12-27T00:00:00+09:00",
+      "etd": "2026-12-27T07:00:00+09:00",
+      "voyage": "CKSV32"
+    },
+    {
+      "id": "kitl-PSUN19",
+      "name": "PANCON SUNSHINE",
+      "berth": "10",
+      "eta": "2026-12-27T04:00:00+09:00",
+      "etd": "2026-12-27T10:00:00+09:00",
+      "voyage": "PSUN19"
+    },
+    {
+      "id": "kitl-EADL40",
+      "name": "EASLINE DALIAN",
+      "berth": "10",
+      "eta": "2026-12-27T05:30:00+09:00",
+      "etd": "2026-12-27T12:00:00+09:00",
+      "voyage": "EADL40"
+    },
+    {
+      "id": "kitl-EAPR49",
+      "name": "PROSRICH",
+      "berth": "10",
+      "eta": "2026-12-27T07:00:00+09:00",
+      "etd": "2026-12-27T15:00:00+09:00",
+      "voyage": "EAPR49"
+    },
+    {
+      "id": "kitl-EAYT33",
+      "name": "EASLINE YANTAI",
+      "berth": "10",
+      "eta": "2026-12-27T07:00:00+09:00",
+      "etd": "2026-12-27T15:00:00+09:00",
+      "voyage": "EAYT33"
+    },
+    {
+      "id": "kitl-KSAC19",
+      "name": "SUNNY ACACIA",
+      "berth": "10",
+      "eta": "2026-12-27T12:00:00+09:00",
+      "etd": "2026-12-27T18:00:00+09:00",
+      "voyage": "KSAC19"
+    },
+    {
+      "id": "kitl-SMSH02",
+      "name": "SM SHANGHAI",
+      "berth": "11",
+      "eta": "2026-12-27T20:30:00+09:00",
+      "etd": "2026-12-28T12:00:00+09:00",
+      "voyage": "SMSH02"
+    },
+    {
+      "id": "kitl-PVIC48",
+      "name": "PANCON VICTORY",
+      "berth": "10",
+      "eta": "2026-12-28T07:30:00+09:00",
+      "etd": "2026-12-28T14:00:00+09:00",
+      "voyage": "PVIC48"
+    },
+    {
+      "id": "kitl-KKNG15",
+      "name": "KMTC NAGOYA",
+      "berth": "10",
+      "eta": "2026-12-28T08:30:00+09:00",
+      "etd": "2026-12-28T17:00:00+09:00",
+      "voyage": "KKNG15"
+    },
+    {
+      "id": "kitl-NSSU17",
+      "name": "STARSHIP URSA",
+      "berth": "10",
+      "eta": "2026-12-28T09:00:00+09:00",
+      "etd": "2026-12-28T17:00:00+09:00",
+      "voyage": "NSSU17"
+    },
+    {
+      "id": "kitl-KKMU05",
+      "name": "KMTC MUNDRA",
+      "berth": "12",
+      "eta": "2026-12-29T00:00:00+09:00",
+      "etd": "2026-12-29T14:00:00+09:00",
+      "voyage": "KKMU05"
+    },
+    {
+      "id": "kitl-EAKY33",
+      "name": "EASLINE KWANGYANG",
+      "berth": "10",
+      "eta": "2026-12-29T00:30:00+09:00",
+      "etd": "2026-12-29T11:00:00+09:00",
+      "voyage": "EAKY33"
+    },
+    {
+      "id": "kitl-SWVG04",
+      "name": "SAWASDEE VEGA",
+      "berth": "11",
+      "eta": "2026-12-29T09:00:00+09:00",
+      "etd": "2026-12-29T18:00:00+09:00",
+      "voyage": "SWVG04"
+    },
+    {
+      "id": "kitl-KSKJ19",
+      "name": "SKY JADE",
+      "berth": "10",
+      "eta": "2026-12-29T10:30:00+09:00",
+      "etd": "2026-12-29T18:00:00+09:00",
+      "voyage": "KSKJ19"
+    },
+    {
+      "id": "kitl-JKTB02",
+      "name": "TS JAKARTA",
+      "berth": "11",
+      "eta": "2026-12-29T20:00:00+09:00",
+      "etd": "2026-12-30T07:00:00+09:00",
+      "voyage": "JKTB02"
+    },
+    {
+      "id": "kitl-EAOS48",
+      "name": "EASLINE OSAKA",
+      "berth": "10",
+      "eta": "2026-12-30T13:00:00+09:00",
+      "etd": "2026-12-30T18:00:00+09:00",
+      "voyage": "EAOS48"
+    },
+    {
+      "id": "kitl-KKLC01",
+      "name": "KMTC LAEM CHABANG",
+      "berth": "11",
+      "eta": "2026-12-30T23:30:00+09:00",
+      "etd": "2026-12-31T12:00:00+09:00",
+      "voyage": "KKLC01"
+    }
+  ]
+}

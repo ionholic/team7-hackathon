@@ -9,7 +9,8 @@
   "scripts": {
     "control": "npm run build && node --experimental-strip-types scripts/control-server.mjs",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --mode focus",
+    "field": "npm run build && node --experimental-strip-types scripts/control-server.mjs --focus",
     "test": "node --experimental-strip-types --test test/*.test.mjs",
     "preview": "vite preview",
     "format": "prettier --write src test vite.config.ts --single-quote --no-semi --print-width 105",

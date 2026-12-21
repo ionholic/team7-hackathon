@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#112131" />
+    <title>쉼표 · 60–90초 실연 가이드</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f3f4ee;
+        --ink: #182a35;
+        --muted: #4b6069;
+        --navy: #112131;
+        --mint: #a3eed6;
+        --green: #165a48;
+        --line: #d3ded6;
+        font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        word-break: keep-all;
+      }
+      a {
+        color: var(--green);
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #148663;
+        outline-offset: 3px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .mast {
+        background: var(--navy);
+        color: white;
+      }
+      .wrap {
+        width: min(1516px, calc(100% - 56px));
+        margin: auto;
+      }
+      .mast .wrap {
+        min-height: 63px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: white;
+        font-size: 17px;
+        font-weight: 760;
+      }
+      .brand i {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: var(--mint);
+        color: var(--navy);
+        font:
+          900 28px/1 Georgia,
+          serif;
+        font-style: normal;
+        padding-bottom: 9px;
+      }
+      .mast a:focus-visible {
+        outline-color: var(--mint);
+      }
+      .back {
+        color: #d6e2e8;
+        font-size: 14px;
+        font-weight: 630;
+        text-decoration: none;
+      }
+      .back:hover {
+        color: var(--mint);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(265px, 320px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+        padding: 26px 0 32px;
+      }
+      .guide {
+        padding: 10px 0;
+      }
+      .eyebrow {
+        color: var(--green);
+        font-size: 13px;
+        font-weight: 790;
+        margin-bottom: 6px;
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 39px);
+        line-height: 1.1;
+        letter-spacing: -0.08em;
+      }
+      .intro {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      .steps {
+        list-style: none;
+        padding: 0;
+        margin: 19px 0 18px;
+        counter-reset: step;
+      }
+      .steps li {
+        position: relative;
+        padding: 13px 0 12px 40px;
+        border-top: 1px solid var(--line);
+        counter-increment: step;
+      }
+      .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: 13px;
+        width: 27px;
+        height: 27px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: #e2f0e6;
+        color: #1f583f;
+        font-size: 13px;
+        font-weight: 800;
+      }
+      .steps li:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+      .steps h2 {
+        font-size: 16px;
+        letter-spacing: -0.03em;
+        line-height: 1.4;
+        margin-bottom: 4px;
+      }
+      .steps p,
+      .extras p {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+        margin-bottom: 7px;
+      }
+      .steps strong,
+      .extras strong {
+        color: var(--ink);
+        font-weight: 780;
+      }
+      .jump {
+        background: transparent;
+        border: 0;
+        padding: 0 0 2px;
+        color: #12614d;
+        border-bottom: 1px solid #b3cfbf;
+        font-size: 13px;
+        line-height: 1.25;
+        font-weight: 770;
+        text-align: left;
+      }
+      .jump:hover {
+        border-color: currentColor;
+      }
+      .extras {
+        border: 1px solid var(--line);
+        background: #f9faf5;
+        border-radius: 11px;
+        padding: 12px 14px;
+      }
+      .extras summary {
+        cursor: pointer;
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 770;
+      }
+      .extras p {
+        margin: 10px 0 7px;
+      }
+      .extras-links {
+        margin-top: 13px;
+        font-size: 13px;
+      }
+      .workspace {
+        min-width: 0;
+        border: 1px solid #ccd9d2;
+        box-shadow: 0 16px 32px #172d2210;
+        border-radius: 14px;
+        overflow: hidden;
+        background: white;
+        scroll-margin-top: 12px;
+      }
+      .workspace-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 15px;
+        background: #eaf2eb;
+        border-bottom: 1px solid #d1ded5;
+        min-height: 52px;
+      }
+      .workspace-title {
+        font-size: 15px;
+        letter-spacing: -0.025em;
+      }
+      .workspace-nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .role,
+      .reset {
+        border: 1px solid #b6c9bb;
+        border-radius: 8px;
+        padding: 7px 10px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 13px;
+        line-height: 1.2;
+        font-weight: 730;
+      }
+      .role:hover,
+      .reset:hover {
+        background: #f1faf3;
+        border-color: #7f9c89;
+      }
+      .reset {
+        background: #1a5343;
+        color: #fff;
+        border-color: #1a5343;
+      }
+      .reset:hover {
+        background: #246951;
+        color: #fff;
+      }
+      .guide-jump {
+        display: none;
+        font-size: 13px;
+        font-weight: 730;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        height: calc(100dvh - 160px);
+        min-height: 600px;
+        border: 0;
+        background: #f6f8fa;
+      }
+      .no-script {
+        margin: 15px;
+        font-size: 14px;
+      }
+      @media (max-width: 1020px) {
+        .wrap {
+          width: calc(100% - 36px);
+        }
+        .layout {
+          gap: 16px;
+          grid-template-columns: minmax(228px, 260px) minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 790px) {
+        .layout {
+          grid-template-columns: 1fr;
+          padding-top: 13px;
+        }
+        .guide-jump {
+          display: inline;
+        }
+        .steps {
+          display: grid;
+          column-gap: 16px;
+          grid-template-columns: 1fr 1fr;
+        }
+        .steps li:nth-last-child(2) {
+          border-bottom: 1px solid var(--line);
+        }
+        iframe {
+          height: 77dvh;
+          min-height: 520px;
+        }
+        .guide {
+          padding-bottom: 0;
+        }
+      }
+      @media (max-width: 540px) {
+        .wrap {
+          width: calc(100% - 28px);
+        }
+        .steps {
+          display: block;
+        }
+        .steps li:nth-last-child(2) {
+          border-bottom: 0;
+        }
+        .workspace-head {
+          flex-wrap: wrap;
+          padding: 9px 10px;
+        }
+        .workspace-nav {
+          gap: 5px;
+          justify-content: flex-start;
+        }
+        .role,
+        .reset {
+          padding: 7px;
+        }
+        .workspace {
+          margin: 0 -6px;
+        }
+        .layout {
+          padding-bottom: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="wrap">
+        <a class="brand" href="./focus.html#worker"><i aria-hidden="true">,</i> 쉼표</a>
+        <a class="back" href="./focus.html#manager">관리자 서비스 열기</a>
+      </div>
+    </header>
+    <main class="layout wrap">
+      <section class="guide" id="순서" aria-labelledby="제목">
+        <p class="eyebrow">60–90초 실연</p>
+        <h1 id="제목">한 번의 야간 교대</h1>
+        <p class="intro">
+          아래 버튼으로 화면을 열고 연습 화면 안에서 직접 조작하세요. 재시작하면 가상 기록이 처음으로
+          돌아갑니다.
+        </p>
+        <ol class="steps">
+          <li>
+            <h2>김민수 · 수면 확인과 요청</h2>
+            <p>
+              최근 수면을 보고 <strong>많이 피곤해요</strong>를 고릅니다.
+              <strong>업무 조정 요청하기 → 요청 보내기</strong>를 누릅니다.
+            </p>
+            <button class="jump" type="button" data-route="worker/sleep">수면·컨디션 열기 →</button>
+          </li>
+          <li>
+            <h2>이서윤 · 검토하고 승인</h2>
+            <p>
+              <strong>요청 검토</strong>에서 04:00–06:00 재확인을 이어받을 손현우를 확인하고
+              <strong>손현우에게 조정 승인</strong>을 누릅니다.
+            </p>
+            <button class="jump" type="button" data-route="manager">관리자 오늘 현황 열기 →</button>
+          </li>
+          <li>
+            <h2>김민수 · 변경 확인</h2>
+            <p>
+              김민수의 고강도 배정이 5시간에서 3시간으로 조정됐는지 보고 <strong>변경 확인</strong>을
+              누릅니다.
+            </p>
+            <button class="jump" type="button" data-route="worker">검수원 오늘 열기 →</button>
+          </li>
+          <li>
+            <h2>이서윤 · 다음 야간 배정</h2>
+            <p>
+              A조의 월별 변화를 봅니다.
+              <strong>근무표에서 배정 보기 → 담당자 변경 → 허재윤에게 배정 확정</strong>을 누릅니다.
+            </p>
+            <button class="jump" type="button" data-route="manager/month">월간 분석 열기 →</button>
+          </li>
+        </ol>
+        <details class="extras">
+          <summary>선박 일정과 휴게 인계도 보기</summary>
+          <p>
+            <strong>현장 일지</strong>에서 입항·접안·검수 시작을 비교합니다.
+            <strong>공개 선석표</strong>에서 조회한 항차와 동일 항차의 일정 수정을 봅니다.
+          </p>
+          <button class="jump" type="button" data-route="manager/port">선박·날씨 열기 →</button>
+          <p>
+            관리자 오늘 현황의 <strong>교대 공백 검토 → 교대 계획 반영</strong>에서 박성호의 02:30 인계
+            계획을 확인합니다.
+          </p>
+          <button class="jump" type="button" data-route="manager">현장 인계 열기 →</button>
+          <p>
+            근무표에서 12/16 야간의 미확인 기록을 봅니다. 실제 휴게 여부를 당사자가 확인했다고 가정할 때
+            <strong>확인 결과 입력</strong>을 사용합니다.
+          </p>
+          <button class="jump" type="button" data-route="manager/roster">관리자 근무표 열기 →</button>
+          <button class="jump" type="button" data-route="worker/roster">검수원 근무표 열기 →</button>
+          <p class="extras-links">
+            <a
+              href="https://github.com/ionholic/team7-hackathon/blob/feature/shift-focus/docs/%EC%9A%B4%ED%95%AD%EA%B7%BC%EA%B1%B0.md"
+              target="_blank"
+              rel="noreferrer"
+              >운항 자료와 시연 근거</a
+            >
+          </p>
+        </details>
+      </section>
+      <section class="workspace" id="연습화면" aria-labelledby="연습제목">
+        <div class="workspace-head">
+          <h2 class="workspace-title" id="연습제목">연습 화면</h2>
+          <div class="workspace-nav" aria-label="연습 화면 이동">
+            <a class="guide-jump" href="#순서">실연 순서</a>
+            <button class="role" type="button" data-route="worker">검수원</button>
+            <button class="role" type="button" data-route="manager">관리자</button>
+            <button class="reset" type="button" id="restart">시연 재시작</button>
+          </div>
+        </div>
+        <iframe id="practice" title="쉼표 연습용 서비스" src="./focus.html?practice=1#worker"></iframe>
+        <noscript><p class="no-script">실연하려면 브라우저의 JavaScript를 켜 주세요.</p></noscript>
+      </section>
+    </main>
+    <script>
+      const frame = document.getElementById('practice')
+      const session = document.getElementById('연습화면')
+      let ready = false
+      let pendingRoute = ''
+
+      function navigate(route) {
+        if (!ready) {
+          pendingRoute = route
+          return
+        }
+        frame.contentWindow.postMessage({ kind: 'swimpyo:nav', route }, '*')
+      }
+
+      frame.addEventListener('load', () => {
+        ready = true
+        if (pendingRoute) {
+          navigate(pendingRoute)
+          pendingRoute = ''
+        }
+      })
+
+      document.querySelectorAll('button[data-route]').forEach((button) => {
+        button.addEventListener('click', () => {
+          navigate(button.dataset.route)
+          if (button.classList.contains('jump') && matchMedia('(max-width: 790px)').matches) {
+            session.scrollIntoView({ block: 'start' })
+          }
+        })
+      })
+
+      document.getElementById('restart').addEventListener('click', () => {
+        ready = false
+        pendingRoute = ''
+        frame.src = './focus.html?practice=1&reset=' + Date.now() + '#worker'
+      })
+    </script>
+  </body>
+</html>

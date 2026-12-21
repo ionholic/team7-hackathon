@@ -14,7 +14,9 @@ const getBoard = () => {
   }
   return cached
 }
-const app = await readFile(new URL('../dist/index.html', import.meta.url))
+const field = process.argv.includes('--focus')
+const app = await readFile(new URL(field ? '../dist/focus.html' : '../dist/index.html', import.meta.url))
+const guide = field && (await readFile(new URL('../dist/field-demo.html', import.meta.url)))
 const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -22,7 +24,10 @@ const server = createServer(async (req, res) => {
     res.writeHead(405).end()
     return
   }
-  if (req.url === '/' || req.url === '/index.html') {
+  const page = req.url?.split('?')[0]
+  if (guide && page === '/field-demo.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html;charset=UTF-8' }).end(guide)
+  } else if (page === '/' || page === '/index.html' || (field && page === '/focus.html')) {
     res.writeHead(200, { 'Content-Type': 'text/html;charset=UTF-8' }).end(app)
   } else if (req.url === '/api/vessels') {
     res.setHeader('Content-Type', 'application/json;charset=UTF-8')
@@ -34,5 +39,6 @@ const server = createServer(async (req, res) => {
   } else res.writeHead(404).end()
 })
 server.listen(Number(process.env.PORT || 5185), '127.0.0.1', () => {
-  console.log('쉼표 비즈 http://127.0.0.1:' + server.address().port + '/#watch')
+  if (field) console.log('시연 가이드 http://127.0.0.1:' + server.address().port + '/field-demo.html')
+  console.log('쉼표 비즈 http://127.0.0.1:' + server.address().port + (field ? '/#manager' : '/#watch'))
 })
