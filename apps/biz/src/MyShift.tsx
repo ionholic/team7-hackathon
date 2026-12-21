@@ -1,3 +1,4 @@
+import { fieldNote } from './relay.ts'
 import { AssignedPlan } from './Compare.tsx'
 import { PersonalLink } from './Handoff.tsx'
 import { recovery } from './weatherLab.ts'
@@ -347,7 +348,10 @@ export function MyShift() {
               <Ribbon r={r} />
               <div className={'callout ' + (r.scheduledRest ? '' : 'attention')} aria-live="polite">
                 {live.cover
-                  ? person(live.cover).name + ' 님이 02:00에 인수합니다. 03:00까지 쉬세요.'
+                  ? live.field
+                    ? fieldNote(live.field)
+                    : person(live.cover).name +
+                      ' 님이 02:00에 호출을 맡을 예정입니다. 인계 후 휴게, 03:00 복귀 예정입니다.'
                   : live.requested
                     ? '휴게 지원을 요청했습니다. 관리자 확인을 기다리고 있어요.'
                     : r.scheduledRest
@@ -364,7 +368,7 @@ export function MyShift() {
                   >
                     <Coffee /> 02시 휴게 지원 요청
                   </button>
-                  <small>배정 정보와 휴게 지원 요청만 관리자에게 보냅니다.</small>
+                  <small>배정 정보와 지원 요청만 보냅니다. 수면 기록과 피로 점수는 나만 봅니다.</small>
                 </>
               )}
               <button className="link" onClick={() => go('port')}>

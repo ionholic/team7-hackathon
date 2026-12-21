@@ -58,7 +58,9 @@ export function Stage() {
   function setCase(key: string) {
     if (
       (live.cover || live.requested) &&
-      !window.confirm('다른 조건으로 연습하면 이전 휴게 지원과 요청이 초기화됩니다. 전환할까요?')
+      !window.confirm(
+        '다른 조건으로 연습하면 이전 휴게 지원과 요청, 현장 기록이 초기화됩니다. 전환할까요?',
+      )
     )
       return
     send(reviseDispatch(live, cases[key]), '')

@@ -204,7 +204,7 @@ function RestPanel({ r }: { r: Report }) {
   return (
     <section className="card panel restPanel">
       <h2>휴게 운영</h2>
-      <p className="muted">전체 야간 근무 {r.size}건</p>
+      <p className="muted">전체 야간 근무 {r.size}건 · 배정 당시 예상 강도 기준</p>
       <div className="restGroups">
         {r.groups.map((g) => (
           <div key={g.level}>
@@ -212,7 +212,11 @@ function RestPanel({ r }: { r: Report }) {
               예상 {g.level === '높음' ? '고강도' : '보통'} · {g.size}건
             </b>
             <p>
-              누락 <strong>{g.lost}건</strong> · 지연 <strong>{g.late}건</strong>
+              누락{' '}
+              <strong>
+                {g.lost}건{g.size ? ' (' + num(g.rate) + '%)' : ''}
+              </strong>{' '}
+              · 지연 <strong>{g.late}건</strong>
             </p>
           </div>
         ))}
@@ -316,7 +320,7 @@ export function Dashboard() {
       </Head>
       <div className="monthlyNav flex wrap">
         <MonthlyTabs />
-        <small>가상 운영 자료 · {r.size}건의 야간 근무</small>
+        <small>가상 운영 자료 · {r.size}건의 야간 근무 · 선박 연동 실습 제외</small>
       </div>
       <div className="businessSplit">
         <FatiguePanel r={r} />
@@ -548,6 +552,12 @@ export function Help({ mode }: { mode: 'privacy' | 'info' | 'export' }) {
             <p>
               전체 야간 근무 중 예정된 휴게를 전혀 갖지 못한 경우가 누락입니다. 예정보다 늦게라도 쉰
               경우는 지연으로 따로 셉니다.
+            </p>
+            <h3>월간 표본과 선박 연동 실습</h3>
+            <p>
+              관리자가 선박 연동에서 연습한 교대와 개인 수면 기록은 합산하지 않습니다. 예상 강도는 배정
+              시점의 분류이고 실제 강도는 작업 후 확인한 값입니다. 강도별 누락률만으로 특정 시간대가
+              위험하다고 판단할 수 없습니다.
             </p>
             <h3>업무 부담과 예상 강도</h3>
             <p>

@@ -1,8 +1,8 @@
+import { CallDuty, RelayPanel } from './Relay.tsx'
 import { cause, fromSky, recovery, trials } from './weatherLab.ts'
 import { useState } from 'react'
 import {
   ArrowRight,
-  Check,
   CloudRain,
   CloudFog,
   ThermometerSun,
@@ -29,7 +29,6 @@ import {
   cases,
   clock,
   compact,
-  coverCrew,
   deltaText,
   initialDispatch,
   plannedLoad,
@@ -290,9 +289,8 @@ function Controls({ s, patch }: { s: Scenario; patch: (v: Partial<Scenario>) => 
   )
 }
 function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
-  const { live, send } = useLink()
+  const { live } = useLink()
   const { go } = useBiz()
-  const [selected, choose] = useState(coverCrew[0].id)
   return (
     <section
       id="dispatch-panel"
@@ -323,41 +321,7 @@ function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
         </button>
       )}
       {dirty && <small>전달하면 근로자 화면의 검수·퇴근 시각이 갱신됩니다.</small>}
-      {dirty ? null : live.cover ? (
-        <div className="callout">
-          <Check size={18} /> {person(live.cover).name} · 02:00–03:00 지원 확정
-        </div>
-      ) : (
-        (live.requested || live.conditions.shortage) && (
-          <div className="reliefBox">
-            <h3>
-              <Coffee />
-              {live.requested ? '근로자 휴게 지원 요청' : '새벽 2시 교대 공백'}
-            </h3>
-            <p>02:00–03:00 · 당일 미배정 A조 중 한 명을 선택하세요.</p>
-            <div className="row">
-              <select aria-label="휴게 지원자" value={selected} onChange={(e) => choose(e.target.value)}>
-                {coverCrew.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                className="primary"
-                onClick={() =>
-                  send(
-                    { ...live, cover: selected, seen: false, version: live.version + 1 },
-                    '휴게 지원을 배정했습니다.',
-                  )
-                }
-              >
-                지원 확정
-              </button>
-            </div>
-          </div>
-        )
-      )}
+      {!dirty && <RelayPanel />}
       <a href="#me" target="_blank" rel="noreferrer">
         근로자 화면을 새 탭으로 열기 ↗
       </a>
@@ -374,7 +338,7 @@ export function PortLab() {
   const cover = dirty ? undefined : live.cover
   const r = simulate(s, cover)
   const prior = live.cover
-    ? person(live.cover).name + '의 지원 배정'
+    ? person(live.cover).name + (live.field ? '의 지원 배정과 현장 기록' : '의 지원 배정')
     : live.requested
       ? '휴게 지원 요청'
       : ''
@@ -382,7 +346,9 @@ export function PortLab() {
     ? '변경안 미리보기'
     : cover
       ? live.seen
-        ? '수신 완료 · 현장 인계 확인 필요'
+        ? live.field
+          ? '수신 완료 · 현장 기록 있음'
+          : '수신 완료 · 현장 인계 확인 필요'
         : '지원 확정 · 재확인 대기'
       : live.requested
         ? '휴게 지원 요청 도착'
@@ -411,6 +377,7 @@ export function PortLab() {
     setDraft(null)
   }
   function clear() {
+    if (live.field && !window.confirm('지원 배정과 이 연습의 현장 기록을 초기화할까요?')) return
     setDraft(null)
     send(initialDispatch(), '맑은 날의 정상 입항과 1차 배정으로 되돌렸습니다.')
   }
@@ -420,8 +387,8 @@ export function PortLab() {
         <div>
           <h1>선박·근무 시뮬레이션</h1>
           <p>
-            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 맑은 날의
-            정상 입항으로 돌아갑니다.
+            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 맑은 날의 정상
+            입항으로 돌아갑니다.
           </p>
         </div>
         <div className="row">
@@ -437,6 +404,7 @@ export function PortLab() {
         </div>
       </div>
       <Presets value={s} onChange={setDraft} />
+      <CallDuty r={r} dirty={dirty} />
       <div className="dispatchSummary">
         <div role="status">
           <strong>
@@ -448,7 +416,7 @@ export function PortLab() {
                 ? '새 배정 전달 시 기존 ' + prior + ' 해제'
                 : '아직 근로자에게 전달되지 않았습니다.'
               : cover
-                ? person(cover).name + ' · 02:00–03:00 교대 예정'
+                ? person(cover).name + ' · 02:00–03:00 편성'
                 : live.requested
                   ? '김민수 · 02:00–03:00 지원자를 선택하세요.'
                   : '김민수 · A조'}
@@ -460,7 +428,12 @@ export function PortLab() {
           </button>
         )}
         <button className="outline" aria-controls="dispatch-panel" onClick={jumpToDispatch}>
-          {!dirty && live.requested && !cover ? '휴게 요청 확인' : '배정 영역 보기'} ↓
+          {cover && live.seen
+            ? '현장 기록 보기'
+            : !dirty && live.requested && !cover
+              ? '휴게 요청 확인'
+              : '배정 영역 보기'}{' '}
+          ↓
         </button>
       </div>
       <div className="dockGrid">
@@ -493,10 +466,12 @@ export function PortLab() {
             <Ribbon r={r} />
             <div className={'callout ' + (!r.scheduledRest ? 'attention' : '')} aria-live="polite">
               {cover
-                ? person(cover).name +
-                  ' · 02:00–03:00 교대 예정입니다. 실제 인계와 휴게 시작은 현장에서 확인하세요.'
+                ? live.field
+                  ? '편성표에는 한 시간이 유지됩니다. 현장 기록은 위의 호출 담당 영역에서 확인하세요.'
+                  : person(cover).name +
+                    ' · 02:00–03:00 호출 교대 예정입니다. 인계 후 현장 기록을 남겨 주세요.'
                 : !r.scheduledRest
-                  ? '교대 공백으로 휴게 1시간이 현장 대기로 바뀝니다. 지원자 한 명을 배정해 보세요.'
+                  ? '교대 공백으로 휴게 1시간이 현장 대기로 바뀝니다. 투입 가능 여부를 확인한 뒤 지원자를 배정하세요.'
                   : cause(s)}
             </div>
           </section>
