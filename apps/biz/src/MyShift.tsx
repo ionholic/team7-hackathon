@@ -231,7 +231,7 @@ export function MyShift() {
             <b>쉼표</b> <span>근로자 · 예시</span>
           </div>
           <button onClick={() => openRoster(go)}>내 근무표</button>
-          <button onClick={() => go('port')}>
+          <button onClick={() => go('lab')}>
             <ArrowLeft /> 관리자 화면
           </button>
         </div>
@@ -371,7 +371,7 @@ export function MyShift() {
                   <small>배정 정보와 지원 요청만 보냅니다. 수면 기록과 피로 점수는 나만 봅니다.</small>
                 </>
               )}
-              <button className="link" onClick={() => go('port')}>
+              <button className="link" onClick={() => go('lab')}>
                 관리자에게 보이는 내용 확인 <ArrowRight />
               </button>
             </section>

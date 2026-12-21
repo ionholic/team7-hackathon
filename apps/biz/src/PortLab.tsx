@@ -3,9 +3,6 @@ import { cause, fromSky, recovery, trials } from './weatherLab.ts'
 import { useState } from 'react'
 import {
   ArrowRight,
-  CloudRain,
-  CloudFog,
-  ThermometerSun,
   Coffee,
   FileSpreadsheet,
   Presentation,
@@ -16,7 +13,6 @@ import {
   Send,
   Ship,
   Sun,
-  Wind,
   Clock3,
   CloudSun,
   Hourglass,
@@ -67,8 +63,8 @@ export function LabEntrance() {
         <button className="outline" onClick={() => go('me')}>
           <HardHat /> 근로자 화면
         </button>
-        <button className="primary" onClick={() => go('port')}>
-          선박 시뮬레이션 <ArrowRight />
+        <button className="primary" onClick={() => go(live.requested ? 'lab' : 'guide')}>
+          {live.requested ? '교대 실습' : '관리자 매뉴얼'} <ArrowRight />
         </button>
       </div>
     </section>
@@ -385,11 +381,8 @@ export function PortLab() {
     <div className="portLab gridFlow">
       <div className="head flex wrap">
         <div>
-          <h1>선박·근무 시뮬레이션</h1>
-          <p>
-            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 맑은 날의 정상
-            입항으로 돌아갑니다.
-          </p>
+          <h1>야간 교대 실습</h1>
+          <p>4월 2일 야간 · A조 김민수의 가상 배정입니다. ‘휴게 공백’을 선택해 교대를 연습하세요.</p>
         </div>
         <div className="row">
           <button className="primary" onClick={() => go('stage')}>
@@ -398,8 +391,8 @@ export function PortLab() {
           <button className="outline" onClick={clear}>
             <RotateCcw /> 처음부터
           </button>
-          <button className="outline" onClick={() => go('data')}>
-            <FileSpreadsheet /> 가상 데이터
+          <button className="outline" onClick={() => go('guide')}>
+            <FileSpreadsheet /> 관리자 매뉴얼
           </button>
         </div>
       </div>
@@ -475,39 +468,45 @@ export function PortLab() {
                   : cause(s)}
             </div>
           </section>
-          <PortCalls r={r} />
-          <section className="panel card loadsPanel">
-            <div className="flex wrap">
-              <h2>업무 부담과 퇴근 후 여유</h2>
-              <button className="link" onClick={() => show({ kind: 'formula', r })}>
-                <HelpCircle /> 계산 기준
-              </button>
-            </div>
-            <div className="calcGrid">
-              <div>
-                <small>검수 시간 × 작업 강도</small>
-                <strong>
-                  {num(r.work)}
-                  <em> 점·시간</em>
-                </strong>
-                <small>
-                  예상 {plannedWork} 대비 {deltaText(r.work - plannedWork)}
-                </small>
+          <details className="labFold">
+            <summary>가상 입출항과 부담 계산 보기</summary>
+            <PortCalls r={r} />
+            <section className="panel card loadsPanel">
+              <div className="flex wrap">
+                <h2>업무 부담과 퇴근 후 여유</h2>
+                <button className="link" onClick={() => show({ kind: 'formula', r })}>
+                  <HelpCircle /> 계산 기준
+                </button>
               </div>
-              <div>
-                <small>준비 전 수면 가능 구간</small>
-                <strong>{recovery(s).usable}</strong>
-                <small>{recovery(s).label}</small>
+              <div className="calcGrid">
+                <div>
+                  <small>검수 시간 × 작업 강도</small>
+                  <strong>
+                    {num(r.work)}
+                    <em> 점·시간</em>
+                  </strong>
+                  <small>
+                    예상 {plannedWork} 대비 {deltaText(r.work - plannedWork)}
+                  </small>
+                </div>
+                <div>
+                  <small>준비 전 수면 가능 구간</small>
+                  <strong>{recovery(s).usable}</strong>
+                  <small>{recovery(s).label}</small>
+                </div>
               </div>
-            </div>
-            <Rule>
-              다음 출근은 19시, 귀가와 출근 준비에 각각 90분을 가정했습니다. 가능한 시간과 실제 수면
-              기록은 구분합니다.
-            </Rule>
-          </section>
+              <Rule>
+                다음 출근은 19시, 귀가와 출근 준비에 각각 90분을 가정했습니다. 가능한 시간과 실제 수면
+                기록은 구분합니다.
+              </Rule>
+            </section>
+          </details>
         </div>
         <div className="gridFlow labTools">
-          <Controls s={s} patch={patch} />
+          <details className="labFold">
+            <summary>기상과 작업 조건 직접 조정</summary>
+            <Controls s={s} patch={patch} />
+          </details>
           <Contact dirty={dirty} share={share} />
           <button className="link" onClick={() => go('home')}>
             월간 업무 강도와 피로 <ChevronRight />
@@ -519,10 +518,10 @@ export function PortLab() {
 }
 
 export function Presets({ value, onChange }: { value: Scenario; onChange: (s: Scenario) => void }) {
-  const icons = [Sun, Wind, CloudRain, CloudFog, ThermometerSun, Clock3, Coffee]
+  const icons = [Sun, Coffee]
   return (
     <div className="presets trialPresets" role="group" aria-label="시연 조건">
-      {[...trials, { key: '휴게 공백', label: '휴게 공백', id: 'shortage', note: '교대 실습' }].map(
+      {[trials[0], { key: '휴게 공백', label: '휴게 공백', id: 'shortage', note: '교대 실습' }].map(
         ({ key, label, id, note }, i) => {
           const Icon = icons[i]
           return (
@@ -541,6 +540,22 @@ export function Presets({ value, onChange }: { value: Scenario; onChange: (s: Sc
           )
         },
       )}
+      <select
+        aria-label="추가 기상 사례"
+        value={trials.slice(1).find((t) => sameConditions(value, cases[t.key]))?.key || ''}
+        onChange={(e) => {
+          if (e.target.value) onChange({ ...cases[e.target.value] })
+        }}
+      >
+        <option value="" disabled>
+          다른 기상 사례
+        </option>
+        {trials.slice(1).map((t) => (
+          <option key={t.key} value={t.key}>
+            {t.key}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }

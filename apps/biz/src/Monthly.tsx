@@ -553,7 +553,7 @@ export function ScheduleBoard() {
               ? '준비 여유 안에 접안과 준비를 마쳐 검수를 제시간에 시작했습니다.'
               : '검수 시작 시각이 바뀌었습니다.'}
           </small>
-          <button className="link" onClick={() => go('port')}>
+          <button className="link" onClick={() => go('lab')}>
             4월 2일 지연 실험 <ArrowUpRight />
           </button>
         </div>

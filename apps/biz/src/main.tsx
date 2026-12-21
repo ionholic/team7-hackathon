@@ -6,6 +6,7 @@ import {
   Ship,
   Database,
   CirclePlay,
+  BookOpen,
   Building2,
   CalendarDays,
   CalendarRange,
@@ -36,6 +37,8 @@ import { Compare } from './Compare.tsx'
 import { Stage } from './Stage.tsx'
 import { Demo } from './Demo.tsx'
 import './demo.css'
+import { PortBoard } from './PortBoard.tsx'
+import { ManagerGuide } from './ManagerGuide.tsx'
 import { PortLab, Formula } from './PortLab.tsx'
 import { MyShift } from './MyShift.tsx'
 import { HistoryPage } from './History.tsx'
@@ -77,6 +80,10 @@ function Content({ page }: { page: Page }) {
     case 'roster':
       return <RosterView />
     case 'port':
+      return <PortBoard />
+    case 'guide':
+      return <ManagerGuide />
+    case 'lab':
       return <PortLab />
     case 'data':
       return <HistoryPage />
@@ -139,19 +146,23 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   }
 }
 const fromURL = (): Page =>
-  location.hash === '#my-roster'
-    ? 'my-roster'
-    : location.hash === '#intensity'
-      ? 'intensity'
-      : location.hash === '#schedule'
-        ? 'schedule'
-        : location.hash === '#stage'
-          ? 'stage'
-          : location.hash === '#me'
-            ? 'me'
-            : location.hash === '#demo'
-              ? 'demo'
-              : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
+  location.hash === '#guide'
+    ? 'guide'
+    : location.hash === '#lab'
+      ? 'lab'
+      : location.hash === '#my-roster'
+        ? 'my-roster'
+        : location.hash === '#intensity'
+          ? 'intensity'
+          : location.hash === '#schedule'
+            ? 'schedule'
+            : location.hash === '#stage'
+              ? 'stage'
+              : location.hash === '#me'
+                ? 'me'
+                : location.hash === '#demo'
+                  ? 'demo'
+                  : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
 function App() {
   const [month, change] = useState<Month>(() => {
       try {
@@ -290,7 +301,9 @@ function App() {
                     {i === 4 && <small>근무 관리</small>}
                     <button
                       aria-current={
-                        key === page || (key === 'home' && (page === 'intensity' || page === 'schedule'))
+                        key === page ||
+                        (key === 'port' && (page === 'guide' || page === 'lab')) ||
+                        (key === 'home' && (page === 'intensity' || page === 'schedule'))
                           ? 'page'
                           : undefined
                       }
@@ -308,6 +321,11 @@ function App() {
                 ))}
               </nav>
               <div className="sideFooter">
+                <button onClick={() => go('guide')}>
+                  <BookOpen />
+                  관리자 매뉴얼
+                </button>
+
                 <a href={personalUrl(location.origin)} target="_blank" rel="noreferrer">
                   개인용 쉼표 열기 ↗
                 </a>
@@ -347,21 +365,35 @@ function App() {
                     <Menu />
                   </button>
                   <Building2 size={17} />
-                  <b>광양항 제품부두</b>
+                  <b>{page === 'port' ? '광양항 KIT' : '광양항 제품부두'}</b>
                   <span className="divider" />
                   <span className="row">
                     <Moon size={15} />
-                    {page === 'roster' ? '3조 2교대' : '야간조'}
+                    {page === 'port'
+                      ? '주간·야간'
+                      : page === 'roster'
+                        ? '3조 2교대'
+                        : page === 'guide'
+                          ? '관리자 교육'
+                          : '야간조'}
                   </span>
                 </div>
                 <div className="row">
-                  <button className="startDemo" onClick={() => go('stage')}>
-                    <CirclePlay /> 기상·근무 시연
-                  </button>
+                  {page !== 'port' && page !== 'guide' && (
+                    <button className="startDemo" onClick={() => go(page === 'lab' ? 'port' : 'stage')}>
+                      <CirclePlay /> {page === 'lab' ? '선박과 날씨' : '기상·근무 시연'}
+                    </button>
+                  )}
                   <span className="sample">
                     <i />
                     <span>
-                      예시<span> 데이터</span>
+                      {page === 'port' ? (
+                        '공개 자료'
+                      ) : (
+                        <>
+                          예시<span> 데이터</span>
+                        </>
+                      )}
                     </span>
                   </span>
                   <button

@@ -343,7 +343,7 @@ export function Dashboard() {
         <section className="card panel businessShortcuts">
           <h2>선박 일정과 작업 조건</h2>
           <button className="outline" onClick={() => go('port')}>
-            <CloudSun /> 선박·날씨 실험
+            <CloudSun /> 입출항·날씨 조회
           </button>
           <button className="outline" onClick={() => go('plan')}>
             <Ship /> 선박 일정 엑셀 등록

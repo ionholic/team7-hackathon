@@ -77,6 +77,10 @@ function focus() {
   }
   return { date: referenceDay, id: myId }
 }
+export function openWatchRoster(go: Scope['go'], date: string, id: string) {
+  remember(date, id)
+  go('roster')
+}
 export function openRoster(go: Scope['go']) {
   remember(referenceDay, myId)
   go('my-roster')

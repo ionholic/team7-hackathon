@@ -274,7 +274,7 @@ export function ChangeList({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       {support && (
-        <button className="switchNotice" onClick={() => go('port')}>
+        <button className="switchNotice" onClick={() => go('lab')}>
           <Coffee size={18} />
           <span>
             김민수 · 02시 휴게 지원{' '}

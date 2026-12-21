@@ -467,7 +467,7 @@ export function Demo() {
           <button className="link" onClick={() => showAdmin('home')}>
             <ArrowLeft /> 월간 대시보드
           </button>
-          <button className="link" onClick={() => go('port')}>
+          <button className="link" onClick={() => go('lab')}>
             입항·수면 연동 시연 <ArrowRight />
           </button>
           <small>

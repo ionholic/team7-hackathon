@@ -18,6 +18,8 @@ export type Page =
   | 'inbox'
   | 'demo'
   | 'port'
+  | 'lab'
+  | 'guide'
   | 'me'
   | 'data'
 export type Modal =
