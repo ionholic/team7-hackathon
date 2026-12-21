@@ -120,7 +120,7 @@ export function Stage() {
                 </b>
               </div>
               <div>
-                <small>대기 포함 · 정상 대비 {deltaText(r.diff)}%</small>
+                <small>대기 포함 가설 · 정상 대비 {deltaText(r.diff)}%</small>
                 <b>
                   비교값 {num(r.load)}
                   <em> 점·시간</em>
