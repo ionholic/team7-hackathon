@@ -17,6 +17,7 @@ export type Page =
   | 'staff'
   | 'inbox'
   | 'demo'
+  | 'flow'
   | 'port'
   | 'lab'
   | 'guide'

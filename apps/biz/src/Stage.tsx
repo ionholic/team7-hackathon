@@ -1,3 +1,4 @@
+import { FlowEntry } from './flow/Flow.tsx'
 import {
   ArrowLeft,
   ArrowRight,
@@ -91,6 +92,7 @@ export function Stage() {
             <Download /> 6개 조건 비교표
           </button>
         </div>
+        <FlowEntry note="아래 6개 조건은 같은 두 작업으로 기상 영향만 비교합니다." />
         <div className="wxChoices" role="group" aria-label="날씨와 작업 변화">
           {trials.map(({ id, key, label, note }, i) => {
             const Icon = icons[i]

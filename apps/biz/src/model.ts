@@ -68,6 +68,8 @@ export function siteWeather(month: Month, day: number) {
   if (day === 2 || day === 4 || (day * 7 + month) % 9 === 0) return 'wind'
   return (day + month) % 3 === 0 ? 'rain' : 'clear'
 }
+// 월간 편성 및 정정 수업 전용 고정 표본. 아래 휴게 이행 건수는 교육 예시로만 유지한다.
+// 변동 시뮬레이션과 61일 자료는 flow/night.ts의 업무 구간으로 독립 계산한다.
 function seed(month: Month) {
   const rows: Entry[] = []
   // 매일 6명씩 순환한다. 한 사람이 두 선박을 검수해도 근무는 한 건이다.

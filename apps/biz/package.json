@@ -9,9 +9,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "test": "node scripts/embed_flow.mjs --check && node --experimental-strip-types --test test/*.test.mjs",
     "preview": "vite preview",
     "format": "prettier --write src test vite.config.ts --single-quote --no-semi --print-width 105",
+    "flow:embed": "node scripts/embed_flow.mjs",
+    "flow:data": "node --experimental-strip-types scripts/export_flow.mjs",
     "samples": "node --experimental-strip-types scripts/samples.mjs"
   },
   "dependencies": {
@@ -27,6 +29,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "esbuild": "0.28.2",
     "prettier": "^3.6.2",
     "typescript": "~5.9.3",
     "vite": "^7.3.7",

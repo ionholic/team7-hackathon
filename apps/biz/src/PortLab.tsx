@@ -1,3 +1,4 @@
+import { FlowEntry } from './flow/Flow.tsx'
 import { CallDuty, RelayPanel } from './Relay.tsx'
 import { cause, fromSky, recovery, trials } from './weatherLab.ts'
 import { useState } from 'react'
@@ -396,6 +397,7 @@ export function PortLab() {
           </button>
         </div>
       </div>
+      <FlowEntry note="아래는 두 선박을 고정한 배정 연습입니다." />
       <Presets value={s} onChange={setDraft} />
       <CallDuty r={r} dirty={dirty} />
       <div className="dispatchSummary">
@@ -521,7 +523,7 @@ export function Presets({ value, onChange }: { value: Scenario; onChange: (s: Sc
   const icons = [Sun, Coffee]
   return (
     <div className="presets trialPresets" role="group" aria-label="시연 조건">
-      {[trials[0], { key: '휴게 공백', label: '휴게 공백', id: 'shortage', note: '교대 실습' }].map(
+      {[trials[0], { key: '휴게 공백', label: '휴게 공백', id: 'shortage', note: '교대자 부재 가정' }].map(
         ({ key, label, id, note }, i) => {
           const Icon = icons[i]
           return (
