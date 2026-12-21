@@ -14,7 +14,7 @@ import { time } from '../model.ts'
 export const date = referenceDay
 export const next = '2026-12-22'
 export const team = members('A')
-export const coreId = 'swimpyo.shift.ops.v2'
+export const coreId = 'swimpyo.shift.ops.v3'
 export const mainTask = '04:00–06:00 표식 재확인'
 export const defaultLead = myId
 export const shipDays = [
@@ -97,15 +97,21 @@ export const shipDays = [
     finish: '',
   },
 ]
+type Transfer = { offer: string; unavailable: string[] }
 export type Ops = {
   v: number
   request: 'none' | 'pending' | 'approved' | 'declined' | 'withdrawn'
   lead: string
   nextLead: string
   ack: boolean
-  backup: boolean
+  nextAck: boolean
+  today: Transfer
+  tomorrow: Transfer
+  laterId: string
+  support: boolean
   history: 'unconfirmed' | 'missed' | 'done'
 }
+const emptyTransfer = (): Transfer => ({ offer: '', unavailable: [] })
 export function initial(): Ops {
   return {
     v: 0,
@@ -113,7 +119,11 @@ export function initial(): Ops {
     lead: myId,
     nextLead: myId,
     ack: false,
-    backup: false,
+    nextAck: false,
+    today: emptyTransfer(),
+    tomorrow: emptyTransfer(),
+    laterId: '',
+    support: false,
     history: 'unconfirmed',
   }
 }
@@ -202,59 +212,123 @@ export function candidates(day: string) {
     })
     .sort((a, b) => Number(!!a.reason) - Number(!!b.reason) || a.minutes - b.minutes)
 }
+export const transfer = (s: Ops, day = date) => (day === next ? s.tomorrow : s.today)
+export const acknowledged = (s: Ops, day = date) => (day === next ? s.nextAck : s.ack)
+export const civilDay = (day: string) => (day === next ? '12월 23일' : '12월 22일')
+export const responders = team.filter((p) =>
+  [date, next].some((d) => candidates(d).some((c) => c.p.id === p.id && !c.reason)),
+)
+export const candidateName = (id: string) => responders.find((p) => p.id === id)?.name ?? ''
+export const choices = (s: Ops, day = date) =>
+  candidates(day).map((x) => ({
+    ...x,
+    reason: transfer(s, day).unavailable.includes(x.p.id) ? '인수 불가 회신' : x.reason,
+  }))
+export const workMins = (p: Worker, day: string, lead: string) => {
+  if (day === date) return load(p, lead)
+  const base = p.id === myId ? 180 : candidates(next).find((c) => c.p.id === p.id)?.minutes
+  if (base === undefined) throw Error('다음 날 교대 지원자 정보가 없습니다')
+  return base + (p.id === lead ? 120 : 0)
+}
+export const peak = (lead: string) => Math.max(...team.map((p) => load(p, lead)))
+export function changeStats(s: Ops) {
+  const p = owner(s)
+  const total = (lead: string) => load(team[0], lead) + load(p, lead)
+  return {
+    totalBefore: total(myId),
+    totalAfter: total(s.lead),
+    maxBefore: peak(myId),
+    maxAfter: peak(s.lead),
+  }
+}
+export const reliefChoices = team.filter((p) => p.position < 12 && record({}, date, p).slot === 6)
 export type Event =
   | 'ask'
   | 'withdraw'
   | 'decline'
   | 'ack'
-  | 'cover'
+  | 'next-ack'
+  | 'support'
   | 'no-break'
   | 'taken'
-  | { day: string; handover: string }
+  | { kind: 'cover'; id: string }
+  | { kind: 'propose' | 'accept' | 'refuse' | 'cancel'; day: string; id: string }
+
 export function update(s: Ops, event: Event): Ops {
   const patch = (fields: Partial<Ops>) => ({ ...s, ...fields, v: s.v + 1 })
-  if (event === 'ask' && s.lead === myId && s.request !== 'pending') return patch({ request: 'pending' })
+  if (event === 'ask' && s.lead === myId && !s.today.offer && s.request !== 'pending')
+    return patch({ request: 'pending' })
   if (s.request === 'pending') {
-    if (event === 'withdraw') return patch({ request: 'withdrawn' })
-    if (event === 'decline') return patch({ request: 'declined' })
+    if (event === 'withdraw') return patch({ request: 'withdrawn', today: { ...s.today, offer: '' } })
+    if (event === 'decline' && !s.today.offer) return patch({ request: 'declined' })
   }
   if (event === 'ack' && !s.ack && s.lead !== myId) return patch({ ack: true })
-  if (typeof event === 'object') {
-    const { day, handover } = event
-    if (!candidates(day).some((x) => !x.reason && x.p.id === handover)) return s
-    if (day === date && s.lead === myId)
-      return patch({
-        lead: handover,
-        request: s.request === 'pending' ? 'approved' : 'none',
-        ack: false,
-      })
-    if (day === next && s.nextLead === myId) return patch({ nextLead: handover })
-  }
-  if (event === 'cover' && !s.backup) return patch({ backup: true })
+  if (event === 'next-ack' && !s.nextAck && s.nextLead !== myId) return patch({ nextAck: true })
+  if (event === 'support' && !s.laterId && !s.support) return patch({ support: true })
   if (event === 'no-break' && s.history === 'unconfirmed') return patch({ history: 'missed' })
   if (event === 'taken' && s.history === 'unconfirmed') return patch({ history: 'done' })
-  return s
+  if (typeof event !== 'object' || !event) return s
+  if (event.kind === 'cover') {
+    if (s.laterId || !reliefChoices.some((p) => p.id === event.id)) return s
+    return patch({ laterId: event.id, support: false })
+  }
+  const { kind, id, day } = event
+  if (
+    ![date, next].includes(day) ||
+    assigned(s, day) ||
+    !choices(s, day).some((x) => x.p.id === id && !x.reason)
+  )
+    return s
+  const key = day === next ? 'tomorrow' : 'today'
+  const t = s[key]
+  if (kind === 'propose' && !t.offer) return patch({ [key]: { ...t, offer: id } })
+  if (t.offer !== id) return s
+  if (kind === 'refuse' || kind === 'cancel')
+    return patch({
+      [key]: { offer: '', unavailable: kind === 'refuse' ? [...t.unavailable, id] : t.unavailable },
+    })
+  if (kind !== 'accept') return s
+  const accepted = { ...t, offer: '' }
+  if (day === date)
+    return patch({
+      today: accepted,
+      lead: id,
+      request: s.request === 'pending' ? 'approved' : 'none',
+      ack: false,
+    })
+  return patch({ tomorrow: accepted, nextLead: id, nextAck: false })
 }
+// 불러올 때도 배정과 회신의 조합을 검사하고 개인 기록이나 알 수 없는 필드는 버린다.
 export function read(raw: string | null): Ops {
   try {
     const a = JSON.parse(raw || 'null')
     if (
+      !a ||
       !Number.isSafeInteger(a.v) ||
       a.v < 0 ||
       !['none', 'pending', 'approved', 'declined', 'withdrawn'].includes(a.request) ||
-      typeof a.ack !== 'boolean' ||
-      typeof a.backup !== 'boolean' ||
-      !['unconfirmed', 'missed', 'done'].includes(a.history)
+      !['unconfirmed', 'missed', 'done'].includes(a.history) ||
+      typeof a.support !== 'boolean' ||
+      (a.laterId !== '' && (!reliefChoices.some((p) => p.id === a.laterId) || a.support))
     )
       return initial()
-    const ok = (day: string, id: string) =>
-      id === myId || candidates(day).some((x) => x.p.id === id && !x.reason)
-    if (
-      !ok(date, a.lead) ||
-      !ok(next, a.nextLead) ||
-      (a.lead === myId && (a.ack || a.request === 'approved')) ||
-      (a.lead !== myId && !['none', 'approved'].includes(a.request))
-    )
+    function checked(day: string, t: Transfer, lead: string, ack: boolean): Transfer {
+      const valid = (id: string) => candidates(day).some((x) => !x.reason && x.p.id === id)
+      if (
+        typeof ack !== 'boolean' ||
+        (lead === myId && ack) ||
+        (lead !== myId && !valid(lead)) ||
+        (t.offer !== '' && (!valid(t.offer) || lead !== myId)) ||
+        !Array.isArray(t.unavailable) ||
+        !t.unavailable.every(valid) ||
+        new Set(t.unavailable).size !== t.unavailable.length ||
+        t.unavailable.includes(lead) ||
+        t.unavailable.includes(t.offer)
+      )
+        throw Error('유효하지 않은 인수 상태')
+      return { offer: t.offer, unavailable: [...t.unavailable] }
+    }
+    if (a.lead === myId ? a.request === 'approved' : !['approved', 'none'].includes(a.request))
       return initial()
     return {
       v: a.v,
@@ -262,7 +336,11 @@ export function read(raw: string | null): Ops {
       nextLead: a.nextLead,
       request: a.request,
       ack: a.ack,
-      backup: a.backup,
+      nextAck: a.nextAck,
+      today: checked(date, a.today, a.lead, a.ack),
+      tomorrow: checked(next, a.tomorrow, a.nextLead, a.nextAck),
+      laterId: a.laterId,
+      support: a.support,
       history: a.history,
     }
   } catch {
@@ -279,10 +357,10 @@ export const recount = {
   walk: 10,
   staff: [team[15], team[16]],
 }
-export function coverageAt(minute: number, changed: boolean, extra = recount) {
+export function coverageAt(minute: number, laterId: string, extra = recount) {
   const available = extra.from + extra.minutes + extra.walk
   const working = (p: Worker) => {
-    const start = changed && p.id === myId ? available : record({}, date, p).slot * 60
+    const start = p.id === laterId ? available : record({}, date, p).slot * 60
     return minute < start || minute >= start + 60
   }
   const pool = team.filter((p) => p.position >= 12 && working(p))
@@ -300,23 +378,56 @@ export function coverageAt(minute: number, changed: boolean, extra = recount) {
     reserve: free - scheduled,
   }
 }
+export const delayStart = recount.from + recount.minutes + recount.walk
+export const shiftedRest = mark(delayStart) + '–' + mark(delayStart + 60)
+export const coverSummary = (s: Ops) =>
+  s.laterId
+    ? member(s.laterId).name +
+      ' · ' +
+      shiftedRest +
+      ' 휴게 예정 · ' +
+      recount.staff[0].name +
+      ' 인계 예정'
+    : s.support
+      ? '추가 지원 요청 중 · 02시 교대 1명 미확보'
+      : '02시 교대 1명 부족 · 2선석 재계수 예정'
 export function relief(s: Ops) {
-  const start = recount.from + (s.backup ? recount.minutes + recount.walk : 0)
-  return { ...coverageAt(recount.from, s.backup), time: mark(start) + '–' + mark(start + 60) }
+  return {
+    ...coverageAt(recount.from, s.laterId),
+    time: s.laterId === myId ? shiftedRest : '02:00–03:00',
+  }
 }
 export function pauseTime(p: Worker, day: string, s: Ops) {
-  const type = duty(day, p.group)
-  if (p.id === myId && day === date) return '익일 ' + relief(s).time
-  return pauseLabel(type, record({}, day, p).slot)
+  if (p.id === s.laterId && day === date) return '익일 ' + shiftedRest
+  return pauseLabel(duty(day, p.group), record({}, day, p).slot)
 }
 export function rosterRows(s: Ops, month: string) {
   return [
-    ['근무일', '주간', '야간', '휴무', '04~06 재확인 담당(익일)', '김민수 휴게 계획'],
+    [
+      '근무일',
+      '주간',
+      '야간',
+      '휴무',
+      '04~06 재확인 담당(익일)',
+      '김민수 휴게 계획',
+      '야간 교대 변경',
+      '인수 상태',
+    ],
     ...monthDates(month).map((d) => [
       d,
       ...(['D', 'N', 'OFF'] as const).map((t) => groups.find((g) => duty(d, g) === t) + '조'),
       [date, next].includes(d) ? owner(s, d).name : '',
       pauseTime(member(myId), d, s),
+      d === date ? coverSummary(s) : '',
+      [date, next].includes(d)
+        ? transfer(s, d).offer
+          ? candidateName(transfer(s, d).offer) + ' 회신 대기'
+          : assigned(s, d)
+            ? acknowledged(s, d)
+              ? '인수 수락 · 변경 확인 완료'
+              : '인수 수락 · 변경 확인 대기'
+            : '기존 배정'
+        : '',
     ]),
   ]
 }

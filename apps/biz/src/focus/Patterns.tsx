@@ -6,13 +6,15 @@ import {
   operationalPatterns,
   periods,
 } from './patterns.ts'
+import { assigned, next, candidateName, owner, type Ops } from './field.ts'
 import './patterns.css'
 
 const decimal = (value: number) => value.toFixed(1)
 const signed = (value: number) => (value > 0 ? '+' : value < 0 ? '−' : '') + decimal(Math.abs(value))
 const minutes = (value: number) => `${Math.floor(value / 60)}시간 ${value % 60}분`
 
-export function Patterns() {
+export function Patterns({ s }: { s: Ops }) {
+  const offer = s.tomorrow.offer
   const lead = operationalPatterns[0]
   return (
     <div className="ptn">
@@ -31,11 +33,12 @@ export function Patterns() {
         <section className="ptn-card" aria-labelledby="ptn-work-title">
           <div className="ptn-card-title">
             <ChartNoAxesColumnIncreasing aria-hidden="true" size={20} />
-            <h2 id="ptn-work-title">고강도 검수가 A조에 몰렸어요</h2>
+            <h2 id="ptn-work-title">A조의 집중 검수 비율이 높아졌습니다</h2>
           </div>
           <p className="ptn-muted ptn-definition">
             야간 근무를 마친 사람 한 명을 1회로 셉니다. 번호·봉인 건별 대조나 표식 재확인에 실작업{' '}
-            {intensiveMinutes}분 이상 투입된 근무의 비율입니다.
+            {intensiveMinutes}분 이상 투입된 근무의 비율입니다. 두 달 모두 1~20일 실적으로, 이번 배정
+            결과는 포함하지 않습니다.
           </p>
           <div className="ptn-legend" aria-hidden="true">
             <span>
@@ -46,9 +49,9 @@ export function Patterns() {
               <i />
               12월
             </span>
-            <span className="ptn-legend-count">고강도 ÷ 완료 근무</span>
+            <span className="ptn-legend-count">집중 검수 {intensiveMinutes}분 이상 ÷ 완료 근무</span>
           </div>
-          <ul className="ptn-chart" aria-label="조별 고강도 검수 비율과 인회">
+          <ul className="ptn-chart" aria-label="조별 집중 검수 비율과 인회">
             {operationalPatterns.map(({ group, previous, current, change }) => (
               <li key={group} className={group === lead.group ? 'ptn-highlight' : ''}>
                 <div className="ptn-row-heading">
@@ -91,9 +94,20 @@ export function Patterns() {
             <h2 id="ptn-next-title">다음 야간 작업 배정</h2>
           </div>
           <p className="ptn-next-date">12월 22일 A조 · 익일 04:00–06:00</p>
-          <h3>1선석 후속 재확인 담당을 나누세요</h3>
+          <h3>
+            {assigned(s, next)
+              ? owner(s, next).name + ' 님이 인수를 수락했습니다'
+              : offer
+                ? candidateName(offer) + ' 님의 인수 응답 대기'
+                : '1선석 재확인을 나눌 수 있을까요?'}
+          </h3>
           <p className="ptn-next-copy">
-            번호 대조가 길어지면, 후속 표식 재확인은 앞선 대조를 맡지 않은 숙련자에게 배정하세요.
+            {assigned(s, next)
+              ? '김민수 님의 집중 검수 예정은 5시간에서 3시간으로 바뀌었습니다. ' +
+                (s.nextAck ? '본인 확인 완료' : '본인 확인 대기')
+              : offer
+                ? '수락 전까지 기존 담당은 김민수 님입니다.'
+                : '김민수 님이 번호 대조와 재확인을 함께 맡습니다. 두 시간의 재확인을 나눌 수 있는 숙련자를 확인하세요.'}
           </p>
           <div className="ptn-timing">
             <h3>A조 1인·야간 1회 평균</h3>
@@ -130,7 +144,7 @@ export function Patterns() {
           <h2 id="ptn-condition-title">동의 참여자 평균</h2>
         </div>
         <p className="ptn-muted ptn-condition-caption">
-          자발적으로 공유한 수면과 체감 피로의 전체 집계입니다.
+          동의한 10명 이상의 평균입니다. 개인 점검 화면에 입력한 값은 이 예시 통계에 들어가지 않습니다.
         </p>
         <div className="ptn-conditions">
           {conditionPatterns.map((condition, index) => (

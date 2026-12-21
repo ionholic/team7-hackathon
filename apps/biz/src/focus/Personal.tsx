@@ -1,14 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react'
-import {
-  Activity,
-  ArrowRight,
-  ChevronDown,
-  Clock3,
-  LockKeyhole,
-  MoonStar,
-  Pencil,
-  TimerReset,
-} from 'lucide-react'
+import { useRef, useState, type ReactNode, type FormEvent } from 'react'
+import { Activity, ArrowRight, ChevronDown, Clock3, LockKeyhole, MoonStar, Pencil } from 'lucide-react'
 import {
   clock,
   diaryDates,
@@ -119,8 +110,13 @@ function SleepEditor({
   )
 }
 
-function DiaryCard() {
-  const [entries, setEntries] = useState(diary)
+function DiaryCard({
+  entries,
+  setEntries,
+}: {
+  entries: SleepEntry[]
+  setEntries: (d: SleepEntry[]) => void
+}) {
   const [selected, setSelected] = useState(diaryDates.length - 1)
   const [editing, setEditing] = useState(false)
   const [status, setStatus] = useState('')
@@ -240,7 +236,7 @@ const signalOptions = [
   '평소보다 신경이 예민해요',
 ]
 
-function ConditionCard() {
+function ConditionCard({ children }: { children: ReactNode }) {
   const [rating, setRating] = useState(condition)
   const [checked, setChecked] = useState(signals)
 
@@ -264,7 +260,7 @@ function ConditionCard() {
         </span>
         <div>
           <h2 id="fp-condition-title">지금 컨디션</h2>
-          <p>12월 22일 01:40 · 느끼는 상태를 골라 보세요.</p>
+          <p>12월 22일 01:40 · 자가 점검</p>
         </div>
       </div>
       <div className="fp-rating" role="group" aria-label="지금 느끼는 피로">
@@ -279,6 +275,7 @@ function ConditionCard() {
           </button>
         ))}
       </div>
+      {children}
       <details className="fp-details">
         <summary>
           내 몸의 신호 살펴보기 <span>7문항</span>
@@ -433,32 +430,44 @@ export function Personal({
   moved: boolean
   pending: boolean
 }) {
+  const [entries, setEntries] = useState(diary)
+  const last = diaryStats(entries).minutes.at(-1) ?? null
   return (
     <div className="fp-root">
       <div className="fp-intro">
-        <h1>수면과 컨디션</h1>
+        <h1>김민수 님의 수면과 컨디션</h1>
         <p>
-          <LockKeyhole size={15} aria-hidden="true" /> 개인 기록은 이 화면에만 남으며 새로고침하면 예시로
+          <LockKeyhole size={15} aria-hidden="true" /> 수면과 응답은 본인만 확인해요. 새로고침하면 예시로
           돌아가요.
         </p>
       </div>
       <div className="fp-grid">
-        <DiaryCard />
-        <ConditionCard />
-        <PlanCard />
-        <section className="fp-card fp-check-in" aria-labelledby="fp-check-in-title">
-          <div className="fp-card-heading">
-            <span className="fp-icon fp-icon-lavender" aria-hidden="true">
-              <TimerReset size={20} />
-            </span>
-            <div>
-              <h2 id="fp-check-in-title">야간 근무 중 컨디션</h2>
-              <p>12월 22일 04:00–06:00 · {moved ? '지원 대기' : '표식 재확인'}</p>
-            </div>
+        <DiaryCard entries={entries} setEntries={setEntries} />
+        <ConditionCard>
+          <div className="ops-ask">
+            <small className="ops-mobile">최근 수면 · {durationLabel(last)}</small>
+            <b>{moved ? '새벽 재확인 담당이 바뀌었어요' : '이번 야간 · 집중 검수 5시간 예정'}</b>
+            <p>
+              {moved
+                ? '04–06시 지원 대기 · 퇴근 08시 유지'
+                : '23–02시 번호 대조 3시간과 04–06시 표식 재확인 2시간을 맡았어요. 새벽 재확인을 나눌 수 있어요.'}
+            </p>
+            {moved || pending ? (
+              <a href="#worker">{moved ? '변경된 배정 확인' : '요청 상태 확인'} →</a>
+            ) : (
+              <button className="fp-primary" type="button" onClick={onRequest}>
+                업무 조정 요청하기 <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            )}
+            <small>요청에는 이름·위치·시간·업무만 담겨요.</small>
           </div>
+        </ConditionCard>
+        <PlanCard />
+        <section className="fp-card fp-check-in">
+          <h2>자가 점검 안내</h2>
           <p>
-            새벽에는 졸음이 더 쉽게 올 수 있어요. 검수에 집중하기 어렵다면 현장 담당자와 업무 조정을
-            상의하세요.
+            응답은 스스로 상태를 살피기 위한 참고용입니다. 의료 진단이나 근무 적합 판정에 쓰이지 않아요.
+            현장 지원이 급하면 담당자에게 바로 알려 주세요.
           </p>
           <a
             href="https://www.cdc.gov/niosh/work-hour-training-for-nurses/longhours/mod2/22.html"
@@ -467,13 +476,6 @@ export function Personal({
           >
             CDC·NIOSH 야간 피로 안내
           </a>
-          {moved || pending ? (
-            <a href="#worker">{moved ? '변경된 배정 확인' : '요청 상태 확인'} →</a>
-          ) : (
-            <button className="fp-primary" type="button" onClick={onRequest}>
-              업무 조정 요청하기 <ArrowRight size={17} aria-hidden="true" />
-            </button>
-          )}
         </section>
       </div>
     </div>

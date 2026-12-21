@@ -10,7 +10,6 @@ import {
   MoonStar,
   Sunrise,
   X,
-  Check,
   ShieldCheck,
   Clock3,
 } from 'lucide-react'
@@ -27,7 +26,12 @@ import {
   owner,
   assigned,
   mainTask,
-  candidates,
+  candidateName,
+  transfer,
+  responders,
+  coverSummary,
+  changeStats,
+  choices,
   date,
   next,
   coreId,
@@ -37,7 +41,6 @@ import {
   timeLog,
   current,
   mark,
-  recount,
   type Ops,
   type Event,
 } from './field.ts'
@@ -46,7 +49,9 @@ import { Personal } from './Personal.tsx'
 import { Patterns } from './Patterns.tsx'
 import { Roster } from './Roster.tsx'
 import { Port } from './Port.tsx'
+import { Assignment, Recipient, CoverPanel, ChangeResult, LoadPanel } from './Handover.tsx'
 import './focus.css'
+import './revision.css'
 const tabs = [
   ['manager', '오늘 현황', LayoutDashboard],
   ['manager/roster', '근무표', CalendarDays],
@@ -58,7 +63,13 @@ const mine = [
   ['worker/roster', '근무표', CalendarDays],
   ['worker/sleep', '수면·컨디션', MoonStar],
 ] as const
-const path = () => location.hash.slice(1) || 'manager'
+const isRoute = (id: string) =>
+  [...tabs, ...mine].some((t) => t[0] === id) ||
+  id === 'manager/coverage' ||
+  id === 'manager/roster/next' ||
+  id === 'worker/roster/next' ||
+  responders.some((p) => id === 'recipient/' + p.id)
+const path = () => (isRoute(location.hash.slice(1)) ? location.hash.slice(1) : 'manager')
 const practice = new URLSearchParams(location.search).get('practice') === '1'
 function readOps() {
   if (practice) return initial()
@@ -99,77 +110,10 @@ function Modal({ title, close, children }: { title: string; close: () => void; c
     </dialog>
   )
 }
-function Assignment({ s, act, open, day }: { day: string } & Actions) {
-  const list = candidates(day),
-    [id, pick] = useState(list[0].p.id)
-  const target = list.find((x) => x.p.id === id)!
-  const pending = day === date && s.request === 'pending'
-  const civil = day === date ? '12월 22일' : '12월 23일'
-  return (
-    <>
-      <div className="fx-info">
-        <b>{civil} 04:00–06:00 · 1선석</b>
-        <p>컨테이너 표식을 다시 확인합니다. 김민수의 근무 종료는 오전 8시로 유지됩니다.</p>
-      </div>
-      <h3>업무를 이어받을 사람</h3>
-      <div className="fx-options">
-        {list
-          .filter((x) => !x.reason)
-          .map(({ p, minutes }) => (
-            <button key={p.id} aria-pressed={id === p.id} onClick={() => pick(p.id)}>
-              <span>
-                <b>{p.name}</b>
-                <small>표식 확인 가능 · 해당 시간 비어 있음</small>
-              </span>
-              <span>
-                {hm(minutes)} → <b>{hm(minutes + 120)}</b>
-              </span>
-            </button>
-          ))}
-      </div>
-      <details className="fx-fold">
-        <summary>나머지 지원 인력 3명</summary>
-        {list
-          .filter((x) => x.reason)
-          .map((x) => (
-            <p key={x.p.id}>
-              {x.p.name} · {x.reason}
-            </p>
-          ))}
-      </details>
-      <div className="fx-pair">
-        <div>
-          <small>김민수 · 고강도 예정</small>
-          <b>5시간 → 3시간</b>
-        </div>
-        <div>
-          <small>{target.p.name} · 고강도 예정</small>
-          <b>
-            {hm(target.minutes)} → {hm(target.minutes + 120)}
-          </b>
-        </div>
-      </div>
-      <p className="fx-help">
-        두 사람의 전체 근무시간은 같습니다. 담당자와 현장 인계 가능 여부를 확인한 뒤 확정하세요.
-      </p>
-      <div className="fx-buttons">
-        {pending && (
-          <button className="fx-plain" onClick={() => open('decline')}>
-            반려
-          </button>
-        )}
-        <button className="fx-cta" onClick={() => act({ day, handover: id })}>
-          {target.p.name}에게 {pending ? '조정 승인' : '배정 확정'} <Check />
-        </button>
-      </div>
-    </>
-  )
-}
 function Panel({ s, open, act, view }: { view: View } & Actions) {
   const close = () => open('')
   const props = { s, act, open }
   if (!view) return null
-  const gap = relief(s)
   const title = {
     request: '업무 조정 요청',
     assign: s.request === 'pending' ? '업무 조정 검토' : '재확인 담당 변경',
@@ -181,11 +125,11 @@ function Panel({ s, open, act, view }: { view: View } & Actions) {
     reopen: '조정 요청 철회',
   }[view]
   return (
-    <Modal title={title} close={close}>
+    <Modal key={view} title={title} close={close}>
       {view === 'assign' || view === 'plan' ? (
         <Assignment {...props} day={view === 'assign' ? date : next} />
       ) : view === 'request' ? (
-        assigned(s) || s.request === 'pending' ? (
+        assigned(s) || s.request === 'pending' || s.today.offer ? (
           <>
             <p>요청 또는 배정 변경이 반영됐어요. 오늘 화면에서 확인하세요.</p>
             <button
@@ -201,13 +145,13 @@ function Panel({ s, open, act, view }: { view: View } & Actions) {
         ) : (
           <>
             <div className="fx-info">
-              <small>관리자에게 보이는 내용</small>
+              <small>관리자에게 보내는 내용 · 이름, 위치, 시간, 업무</small>
               <h3>김민수 · 1선석</h3>
               <p>12월 22일 {mainTask} 업무를 다른 숙련자에게 배정해 주세요.</p>
             </div>
             <p className="fx-help">
-              <ShieldCheck /> 수면 시간과 몸 상태 응답은 보내지 않습니다. 승인 전에는 현재 배정이
-              유지됩니다.
+              <ShieldCheck /> 수면 시간과 피로 응답은 보내지 않습니다. 동료가 인수를 수락하기 전까지 기존
+              배정이 유지됩니다.
             </p>
             <button className="fx-cta" onClick={() => act('ask')}>
               요청 보내기 <ArrowRight />
@@ -233,9 +177,9 @@ function Panel({ s, open, act, view }: { view: View } & Actions) {
             </p>
           ))}
           <p className="fx-help">
-            실작업 {hm(actual[0][0])}에는 인계와 대기가 빠집니다. 고강도 예정은 번호·봉인을 건별로
-            대조하는 23–02시 3시간과 표식을 다시 확인하는 04–06시 2시간을 담당자별로 합산합니다. 피로
-            측정값은 아닙니다.
+            실작업 {hm(actual[0][0])}에는 인계와 대기가 빠집니다. 집중 검수 예정은 번호·봉인을 건별로
+            대조하는 23–02시 3시간과 표식을 다시 확인하는 04–06시 2시간을 담당자별로 합산합니다. 개인의
+            피로도는 측정하지 않습니다.
           </p>
         </>
       ) : view === 'history' ? (
@@ -255,27 +199,7 @@ function Panel({ s, open, act, view }: { view: View } & Actions) {
           </div>
         </>
       ) : (
-        <>
-          <h3>02시 교대에 {gap.short}명이 부족합니다</h3>
-          <p>
-            교대 지원 {gap.pool}명 중 {gap.busy}명은 2선석의 벌크 화물 수량 차이로 {mark(recount.from)}
-            부터 {mark(recount.from + recount.minutes)}까지 각각 현장 재계수와 장부 대조에 투입됩니다.
-            남은 {gap.free}명으로는 같은 시각 휴게 예정인 {gap.scheduled}명을 모두 대체할 수 없습니다.
-          </p>
-          <div className="fx-info">
-            <b>김민수 02:00 → 02:30</b>
-            <p>
-              재계수 종료 후 10분 이동을 가정해 박성호가 02:30–03:30 인계합니다. 03시부터는 나머지 4명이
-              다른 4명을 지원해 여유가 없습니다.
-            </p>
-          </div>
-          <p className="fx-help">
-            재계수가 끝나고 실제 인계가 가능한지 다시 확인하세요. 이 변경은 휴게 계획에만 반영됩니다.
-          </p>
-          <button className="fx-cta" onClick={() => act('cover')}>
-            교대 계획 반영
-          </button>
-        </>
+        <CoverPanel {...props} />
       )}
     </Modal>
   )
@@ -284,7 +208,10 @@ function Today({ s, open }: Actions) {
   const moved = assigned(s),
     person = owner(s),
     pending = s.request === 'pending',
-    rows = ordered(s)
+    rows = ordered(s),
+    offer = s.today.offer,
+    refused = s.today.unavailable.map(candidateName),
+    empty = refused.length > 0 && !choices(s).some((x) => !x.reason)
   const [all, show] = useState(false)
   return (
     <>
@@ -301,24 +228,51 @@ function Today({ s, open }: Actions) {
       <section className="fx-banner">
         <div className="fx-heroText">
           <span>
-            {moved ? '배정 변경 완료' : pending ? '조정 요청 1건' : '업무 배정 검토'}　·　1선석
+            {moved
+              ? '인수 수락 · 근무표 반영'
+              : offer
+                ? '관리자 승인 · 인수 대기'
+                : empty
+                  ? '인수 가능한 동료 없음'
+                  : refused.length
+                    ? '다른 후보 검토'
+                    : pending
+                      ? '조정 요청 1건'
+                      : '업무 배정 검토'}
+            　·　1선석
           </span>
           <h2>
             {moved
               ? person.name + ' 님이 새벽 재확인을 맡습니다'
-              : pending
-                ? '김민수 님이 재확인 업무 조정을 요청했습니다'
-                : '김민수 님에게 고강도 업무 5시간이 배정됐습니다'}
+              : offer
+                ? candidateName(offer) + ' 님에게 인수를 요청했습니다'
+                : refused.length
+                  ? refused.join(' · ') + ' 님이 인수하기 어렵다고 답했습니다'
+                  : pending
+                    ? '김민수 님이 새벽 재확인 조정을 요청했습니다'
+                    : '김민수 님에게 집중 검수 5시간이 배정됐습니다'}
           </h2>
           <p>
             {moved
-              ? '김민수 5시간 → 3시간　·　' + (s.ack ? '변경 확인 완료' : '변경 확인 대기')
-              : '23–02시 번호 대조에 이어 04–06시 표식 재확인까지 맡을 예정입니다.'}
+              ? '04:00–06:00　·　김민수 님은 지원 대기　·　' +
+                (s.ack ? '변경 확인 완료' : '변경 확인 대기')
+              : offer
+                ? '04:00–06:00 · 수락 전까지 기존 담당 김민수 님의 배정을 유지합니다.'
+                : '23–02시 번호 대조 3시간과 04–06시 표식 재확인 2시간을 맡을 예정입니다.'}
           </p>
         </div>
         {!moved ? (
           <button className="fx-mint" onClick={() => open('assign')}>
-            {pending ? '요청 검토' : '담당자 변경'} <ArrowRight />
+            {offer
+              ? '인수 요청 보기'
+              : empty
+                ? '대안 검토'
+                : refused.length
+                  ? '다른 후보 검토'
+                  : pending
+                    ? '요청 검토'
+                    : '담당자 변경'}{' '}
+            <ArrowRight />
           </button>
         ) : (
           <a className="fx-mint" href="#manager/roster">
@@ -328,11 +282,7 @@ function Today({ s, open }: Actions) {
       </section>
       <div className="fx-columns">
         <section className="fx-card">
-          <div className="fx-row">
-            <h2>고강도 업무 배정</h2>
-            <span className="fx-tag">A조 17명</span>
-          </div>
-          <p className="fx-help">이번 야간에 맡은 번호 대조와 표식 재확인의 합계</p>
+          <LoadPanel s={s} />
           <div className="fx-loads">
             {(all ? rows : [...new Set([team[0], ...(moved ? [person] : []), ...rows])].slice(0, 6)).map(
               (p) => (
@@ -377,37 +327,36 @@ function Today({ s, open }: Actions) {
               </div>
             ))}
           </section>
-          <section className="fx-card">
+          <section className="fx-card" id="coverage">
             <div className="fx-row">
               <h2>현장 인계</h2>
               <a href="#manager/roster" className="fx-link">
                 근무표 <ChevronRight />
               </a>
             </div>
-            {s.backup ? (
-              <p>박성호 → 김민수 · 02:30 교대 예정</p>
-            ) : (
-              <>
-                <p>
-                  02시 교대가 <b>{relief(s).short}명 부족</b>합니다. 2선석에서 수량 차이가 발견돼 지원
-                  2명이 재확인에 투입될 예정입니다.
-                </p>
-                <button className="fx-link" onClick={() => open('relief')}>
-                  교대 공백 검토 <ChevronRight />
-                </button>
-              </>
+            <p>{coverSummary(s)}</p>
+            {!s.laterId && (
+              <button className="fx-link" onClick={() => open('relief')}>
+                교대 공백 검토 <ChevronRight />
+              </button>
+            )}
+            {s.laterId && (
+              <small>03:00–03:30 여유 인원 0명 · 휴게 이행은 현장에서 따로 확인하세요.</small>
             )}
           </section>
         </div>
       </div>
       <section className="fx-card fx-line">
         <div>
-          <h3>김민수 · 현재까지 실작업</h3>
+          <h3>김민수 · 출근 이후 누적</h3>
           <small>시작 20:00　·　현재 01:40</small>
         </div>
         <div>
-          <small>실작업</small>
+          <small>실작업 · 앞선 검수 포함</small>
           <b>{hm(actual[0][0])}</b>
+          <small>
+            앞선 {hm(timeLog[1].minutes)} + 이번 {hm(timeLog[3].minutes)}
+          </small>
         </div>
         <div>
           <small>호출 대기</small>
@@ -436,11 +385,15 @@ function Worker({ s, act, open }: Actions) {
         </div>
         <span className="fx-stamp">12.22　01:40</span>
       </div>
+      <ChangeResult s={s} open={open} act={act} />
       <section className="fx-banner fx-person">
         <div className="fx-heroText">
           <span>1선석 · 가상해운04호</span>
           <h2>20:00 – 익일 08:00</h2>
-          <p>번호·봉인 대조 중　·　실작업 {hm(actual[0][0])}</p>
+          <p>
+            집중 검수 {hm(load(team[0], s.lead))} 예정 · 출근 후 실작업 {hm(actual[0][0])} (앞선 검수{' '}
+            {hm(timeLog[1].minutes)} 포함)
+          </p>
         </div>
         <a href="#worker/roster" className="fx-mint">
           내 근무표 <CalendarDays />
@@ -450,7 +403,9 @@ function Worker({ s, act, open }: Actions) {
         <section className="fx-card">
           <div className="fx-row">
             <h2>남은 업무</h2>
-            <span className="fx-tag">{moved ? '배정 변경' : pending ? '검토 중' : '1차 배정'}</span>
+            <span className="fx-tag">
+              {moved ? '배정 변경' : s.today.offer ? '인수 대기' : pending ? '검토 중' : '기본 배정'}
+            </span>
           </div>
           <div className="fx-duty">
             <strong>지금</strong>
@@ -462,43 +417,34 @@ function Worker({ s, act, open }: Actions) {
           <div className="fx-duty">
             <strong>{relief(s).time.slice(0, 5)}</strong>
             <div>
-              <b>휴게 {s.backup ? '· 변경 예정' : '예정'}</b>
+              <b>휴게 {s.laterId === myId ? '· 변경 예정' : '예정'}</b>
               <small>
                 {relief(s).time}
-                {s.backup ? ' · 교대 인계 예정' : ' · 교대자 확인 필요'}
+                {s.laterId === myId
+                  ? ' · 박성호 인계 예정'
+                  : s.laterId
+                    ? ' · 교대 계획 유지'
+                    : ' · 교대자 확인 필요'}
               </small>
             </div>
           </div>
           <div className="fx-duty">
             <strong>04:00</strong>
             <div>
-              <b>{moved ? '재확인 담당 변경' : '컨테이너 표식 재확인'}</b>
+              <b>{moved ? '재확인 담당 · ' + owner(s).name : '컨테이너 표식 재확인'}</b>
               <small>{moved ? '04:00–06:00 · 지원 대기' : '04:00–06:00 · 1선석'}</small>
             </div>
           </div>
-          {moved ? (
+          {moved ? null : pending ? (
             <>
-              <p>고강도 업무가 5시간에서 3시간으로 바뀌었어요. 퇴근은 08시입니다.</p>
-              {s.ack ? (
-                <strong className="fx-ok">
-                  <Check />
-                  변경 확인 완료
-                </strong>
-              ) : (
-                <button className="fx-cta" onClick={() => act('ack')}>
-                  변경 확인
-                </button>
-              )}
-            </>
-          ) : pending ? (
-            <>
-              <p>관리자가 확인 중입니다. 승인 전까지 기존 업무가 유지돼요.</p>
+              {!s.today.offer && <p>관리자가 확인 중입니다. 동료가 수락해야 배정이 바뀌어요.</p>}
               <button className="fx-link" onClick={() => open('reopen')}>
                 요청 철회
               </button>
             </>
-          ) : (
+          ) : s.today.offer ? null : (
             <>
+              {s.request === 'withdrawn' && <p>요청을 철회했어요. 배정은 그대로입니다.</p>}
               {s.request === 'declined' && <p>조정 요청이 반려됐어요. 현재 배정을 확인해 주세요.</p>}
               <button className="fx-cta" onClick={() => open('request')}>
                 업무 조정 요청 <ArrowRight />
@@ -528,12 +474,17 @@ function App() {
   const [s, save] = useState(readOps)
   const [view, open] = useState<View>('')
   const [msg, tell] = useState('')
-  const personal = route.startsWith('worker')
+  const recipient = route.startsWith('recipient/') ? route.split('/')[1] : ''
+  const personal = route.startsWith('worker') || !!recipient
   useEffect(() => {
     const nav = () => {
       set(path())
       open('')
       window.scrollTo(0, 0)
+      if (path() === 'manager/coverage')
+        requestAnimationFrame(() =>
+          document.getElementById('coverage')?.scrollIntoView({ block: 'center' }),
+        )
     }
     const navigate = (e: MessageEvent) => {
       if (
@@ -544,15 +495,18 @@ function App() {
       )
         return
       const route = e.data?.route
-      if (e.data?.kind === 'swimpyo:nav' && [...tabs, ...mine].some(([id]) => id === route))
-        location.hash = route
+      if (e.data?.kind === 'swimpyo:nav' && isRoute(route)) {
+        if (path() === route) nav()
+        else location.hash = route
+      }
     }
     window.addEventListener('message', navigate)
     const sync = () => {
       if (practice) return
       try {
         const latest = localStorage.getItem(coreId)
-        if (latest) save(read(latest))
+        const fresh = read(latest)
+        save((old) => (old.v === fresh.v ? old : fresh))
       } catch {}
     }
     window.addEventListener('hashchange', nav)
@@ -566,8 +520,32 @@ function App() {
     }
   }, [])
   useEffect(() => {
+    if (!practice || window.parent === window) return
+    const brief = (d: string) => ({
+      offer: transfer(s, d).offer,
+      moved: assigned(s, d),
+      ack: d === date ? s.ack : s.nextAck,
+    })
+    window.parent.postMessage(
+      {
+        kind: 'swimpyo:state',
+        route,
+        v: s.v,
+        today: brief(date),
+        next: brief(next),
+        pending: s.request === 'pending',
+        stats: assigned(s) ? changeStats(s) : null,
+        blocked: s.today.unavailable.length > 0 && !choices(s).some((x) => !x.reason),
+        rest: s.laterId ? 'planned' : s.support ? 'waiting' : 'open',
+      },
+      location.protocol === 'file:' ? '*' : location.origin,
+    )
+  }, [route, s])
+  useEffect(() => {
+    if (route === 'manager/coverage')
+      document.getElementById('coverage')?.scrollIntoView({ block: 'center' })
     document.title = personal ? '쉼표 · 나의 근무' : '쉼표 비즈 · 현장 운영'
-  }, [personal])
+  }, [personal, route])
   useEffect(() => {
     if (msg) {
       const timer = setTimeout(() => tell(''), 2400)
@@ -575,6 +553,8 @@ function App() {
     }
   }, [msg])
   function act(e: Event) {
+    if (typeof e === 'object' && (e.kind === 'accept' || e.kind === 'refuse') && recipient !== e.id)
+      return
     const updated = update(s, e)
     if (updated === s) {
       open('')
@@ -596,48 +576,62 @@ function App() {
       }
     save(updated)
     open('')
-    if (e === 'ask') location.hash = 'worker'
+    if (e === 'ask' && (!practice || window.parent === window)) location.hash = 'worker'
   }
   const props = { s, open, act }
-  const items = personal ? mine : tabs
+  const items = recipient ? [] : personal ? mine : tabs
   return (
     <>
       <header className="fx-header">
         <div>
-          <a className="fx-logo" href={personal ? '#worker' : '#manager'}>
+          <a className="fx-logo" href={recipient ? '#' + route : personal ? '#worker' : '#manager'}>
             <svg width="31" height="31" viewBox="0 0 36 36">
               <path d="M5 14a12 12 0 0 1 24 0c0 10-7 17-18 19l6-8A12 12 0 0 1 5 14" fill="#47dbbc" />
               <path d="M4 15q6-5 12-1t14-2" stroke="#102f42" strokeWidth="3.4" fill="none" />
             </svg>
             쉼표 {personal ? '' : '비즈'}
           </a>
-          <nav>
-            {items.map(([id, name, Icon]) => (
-              <a
-                key={id}
-                aria-current={
-                  route === id || (id === 'manager/roster' && route === 'manager/roster/next')
-                    ? 'page'
-                    : undefined
-                }
-                href={'#' + id}
-              >
-                <Icon size={17} />
-                {name}
-              </a>
-            ))}
-          </nav>
+          {recipient ? (
+            <b className="ops-role">교대 지원 · 인수함</b>
+          ) : (
+            <nav>
+              {items.map(([id, name, Icon]) => (
+                <a
+                  key={id}
+                  aria-current={
+                    route === id ||
+                    (route === 'manager/coverage' && id === 'manager') ||
+                    (id.endsWith('/roster') && route === id + '/next')
+                      ? 'page'
+                      : undefined
+                  }
+                  href={'#' + id}
+                >
+                  <Icon size={17} />
+                  {name}
+                </a>
+              ))}
+            </nav>
+          )}
           <div className="fx-account">
             <span>가상 데이터</span>
-            <b>{personal ? '김민수 · 검수원' : '이서윤 · 배치 담당'}</b>
+            <b>
+              {recipient
+                ? candidateName(recipient) + ' · 검수원'
+                : personal
+                  ? '김민수 · 검수원'
+                  : '이서윤 · 배치 담당'}
+            </b>
           </div>
         </div>
       </header>
       <main className={'fx-main ' + (personal ? 'fx-self' : '')}>
-        {route === 'worker/sleep' ? (
+        {recipient ? (
+          <Recipient {...props} id={recipient} />
+        ) : route === 'worker/sleep' ? (
           <Personal
             moved={assigned(s)}
-            pending={s.request === 'pending'}
+            pending={s.request === 'pending' || !!s.today.offer}
             onRequest={() => open('request')}
           />
         ) : route.includes('/roster') ? (
@@ -648,7 +642,7 @@ function App() {
             personal={personal}
           />
         ) : route === 'manager/month' ? (
-          <Patterns />
+          <Patterns s={s} />
         ) : route === 'manager/port' ? (
           <Port s={s} />
         ) : personal ? (
@@ -657,7 +651,7 @@ function App() {
           <Today {...props} />
         )}
       </main>
-      <Panel {...props} view={view} />
+      <Panel key={s.v} {...props} view={view} />
       {msg && (
         <div role="status" className="fx-toast">
           {msg}

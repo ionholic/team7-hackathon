@@ -2,7 +2,7 @@ import boardExample from './samples/berths.json'
 import weatherExample from './samples/weather.json'
 import { useEffect, useState } from 'react'
 import { CloudSun, ExternalLink, RefreshCw, Ship, Upload } from 'lucide-react'
-import { shipDays, relief, recount, actual, hm, arrivalNote, type Ops } from './field.ts'
+import { shipDays, coverSummary, recount, actual, hm, arrivalNote, type Ops } from './field.ts'
 import { berthStats } from './berthStats.ts'
 import {
   forecastAt,
@@ -280,13 +280,7 @@ export function Port({ s }: { s: Ops }) {
               {ship === recount.vessel && (
                 <div className="fx-info">
                   <b>02시 재계수 · 지원 2명</b>
-                  <p>
-                    {s.backup
-                      ? '김민수의 교대를 02:30으로 옮겼습니다. 인계 가능 여부를 현장에서 다시 확인하세요.'
-                      : '수량이 맞지 않아 현장과 장부를 대조합니다. 02시 교대에 ' +
-                        relief(s).short +
-                        '명이 부족합니다.'}
-                  </p>
+                  <p>수량이 맞지 않아 현장과 장부를 대조합니다. {coverSummary(s)}</p>
                   <a className="fx-link" href="#manager/roster">
                     근무표에서 인계 확인 →
                   </a>

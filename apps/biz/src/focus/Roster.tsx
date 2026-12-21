@@ -15,7 +15,23 @@ import {
   rosterMonths,
   totals,
 } from '../roster.ts'
-import { date, next, assigned, owner, pauseTime, rosterRows, role, actual, load, hm } from './field.ts'
+import { ChangeResult } from './Handover.tsx'
+import {
+  date,
+  next,
+  transfer,
+  coverSummary,
+  candidateName,
+  acknowledged,
+  assigned,
+  owner,
+  pauseTime,
+  rosterRows,
+  role,
+  actual,
+  load,
+  hm,
+} from './field.ts'
 import type { Actions } from './mount.tsx'
 import Papa from 'papaparse'
 function exportSheet(rows: (string | number)[][], name: string) {
@@ -34,6 +50,7 @@ export function Roster({
   personal,
   s,
   open,
+  act,
   start = date,
 }: Actions & { personal: boolean; start?: string }) {
   const [day, pick] = useState(start),
@@ -51,13 +68,23 @@ export function Roster({
   function csv() {
     const rows = personal
       ? [
-          ['근무일', '근무', '출퇴근', '휴게 계획', '익일 04~06'],
+          ['근무일', '근무', '출퇴근', '휴게 계획', '익일 04~06', '재확인 담당', '상태'],
           ...days.map((d) => [
             d,
             duties[duty(d, 'A')],
             dutyClock(duty(d, 'A')),
             pauseTime(p, d, s),
             [date, next].includes(d) ? (assigned(s, d) ? '지원 대기' : '표식 재확인') : '',
+            [date, next].includes(d) ? owner(s, d).name : '',
+            [date, next].includes(d)
+              ? transfer(s, d).offer
+                ? '인수 대기'
+                : assigned(s, d)
+                  ? acknowledged(s, d)
+                    ? '변경 확인 완료'
+                    : '변경 확인 대기'
+                  : '기본 배정'
+              : '',
           ]),
         ]
       : rosterRows(s, month)
@@ -71,7 +98,7 @@ export function Roster({
           <Download size={16} /> CSV 저장
         </button>
       </div>
-      <div className="fx-columns fx-calview">
+      <div className={'fx-columns fx-calview' + (start === next ? ' ops-follow' : '')}>
         <section className="fx-card">
           <div className="fx-row">
             <button
@@ -182,24 +209,35 @@ export function Roster({
             </div>
             {active && (
               <>
-                <h3>익일 04:00–06:00 표식 재확인</h3>
-                <p>
-                  {personal
-                    ? moved
-                      ? '지원 대기로 변경됐어요.'
-                      : '내가 맡은 업무입니다.'
-                    : '담당 ' +
-                      owner(s, day).name +
-                      ' · ' +
-                      (moved
-                        ? '배정 변경'
-                        : day === date && s.request === 'pending'
-                          ? '조정 요청 접수'
-                          : '기존 배정')}
-                </p>
+                {personal && (moved || transfer(s, day).offer) ? (
+                  <ChangeResult s={s} act={act} open={open} day={day} />
+                ) : (
+                  <>
+                    <h3>익일 04:00–06:00 표식 재확인</h3>
+                    <p>
+                      {personal
+                        ? '내가 맡은 업무입니다.'
+                        : '담당 ' +
+                          owner(s, day).name +
+                          ' · ' +
+                          (moved
+                            ? '인수 수락 · ' +
+                              (acknowledged(s, day) ? '변경 확인 완료' : '변경 확인 대기')
+                            : transfer(s, day).offer
+                              ? candidateName(transfer(s, day).offer) + ' 인수 대기'
+                              : day === date && s.request === 'pending'
+                                ? '조정 요청 접수'
+                                : '기본 배정')}
+                    </p>
+                  </>
+                )}
                 {!personal && !moved && (
                   <button className="fx-cta" onClick={() => open(day === date ? 'assign' : 'plan')}>
-                    {day === date && s.request === 'pending' ? '요청 검토' : '담당자 변경'}{' '}
+                    {transfer(s, day).offer
+                      ? '인수 요청 보기'
+                      : day === date && s.request === 'pending'
+                        ? '요청 검토'
+                        : '담당자 변경'}{' '}
                     <ArrowRight />
                   </button>
                 )}
@@ -233,12 +271,8 @@ export function Roster({
                 {day === date && night && (
                   <>
                     <h3>02시 인계 계획</h3>
-                    <p>
-                      {s.backup
-                        ? '박성호가 02:30부터 김민수의 업무를 대신합니다.'
-                        : '2선석 추가 작업으로 1명 부족 · 김민수 인계 확인 필요'}
-                    </p>
-                    {!s.backup && (
+                    <p>{coverSummary(s)}</p>
+                    {!s.laterId && (
                       <button className="fx-link" onClick={() => open('relief')}>
                         교대 공백 검토 <ArrowRight />
                       </button>
@@ -257,7 +291,7 @@ export function Roster({
                       <span>{pauseTime(person, day, s)}</span>
                       {day === date && night && (
                         <small>
-                          실작업 {hm(actual[person.position][0])} · 고강도 예정{' '}
+                          실작업 {hm(actual[person.position][0])} · 집중 검수 예정{' '}
                           {hm(load(person, s.lead))}
                         </small>
                       )}

@@ -1,470 +1,524 @@
 <!doctype html>
 <html lang="ko">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#112131" />
-    <title>쉼표 · 60–90초 실연 가이드</title>
+    <title>쉼표 · 야간 검수 배정 시연</title>
     <style>
-      :root {
-        color-scheme: light;
-        --paper: #f3f4ee;
-        --ink: #182a35;
-        --muted: #4b6069;
-        --navy: #112131;
-        --mint: #a3eed6;
-        --green: #165a48;
-        --line: #d3ded6;
-        font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-      }
       * {
         box-sizing: border-box;
       }
       body {
+        font:
+          15px/1.45 Pretendard,
+          'Apple SD Gothic Neo',
+          'Malgun Gothic',
+          sans-serif;
+        color: #122f42;
         margin: 0;
-        background: var(--paper);
-        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
         word-break: keep-all;
-      }
-      a {
-        color: var(--green);
-      }
-      a:focus-visible,
-      button:focus-visible {
-        outline: 3px solid #148663;
-        outline-offset: 3px;
+        background: #f1f6f9;
       }
       button {
-        font: inherit;
         cursor: pointer;
+        font: inherit;
+        color: inherit;
+        border: none;
+        background: transparent;
+        font-weight: 650;
+        border-radius: 9px;
+        padding: 8px 12px;
       }
-      h1,
-      h2,
-      h3,
-      p {
-        margin: 0;
+      button:hover {
+        background: #ffffff1f;
       }
-      .mast {
-        background: var(--navy);
-        color: white;
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #2dc7a8;
+        outline-offset: 1px;
       }
-      .wrap {
-        width: min(1516px, calc(100% - 56px));
-        margin: auto;
-      }
-      .mast .wrap {
-        min-height: 63px;
+      header,
+      nav,
+      .end,
+      .cue,
+      .heading,
+      .extras {
         display: flex;
         align-items: center;
+      }
+      header {
+        background: #0c2a3b;
+        color: #e9fbfa;
         justify-content: space-between;
-        gap: 14px;
+        gap: 10px;
+        padding: 9px max(19px, calc((100% - 1320px) / 2));
       }
       .brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none;
-        color: white;
-        font-size: 17px;
-        font-weight: 760;
-      }
-      .brand i {
-        display: grid;
-        place-items: center;
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
-        background: var(--mint);
-        color: var(--navy);
-        font:
-          900 28px/1 Georgia,
-          serif;
-        font-style: normal;
-        padding-bottom: 9px;
-      }
-      .mast a:focus-visible {
-        outline-color: var(--mint);
-      }
-      .back {
-        color: #d6e2e8;
-        font-size: 14px;
-        font-weight: 630;
-        text-decoration: none;
-      }
-      .back:hover {
-        color: var(--mint);
-      }
-      .layout {
-        display: grid;
-        grid-template-columns: minmax(265px, 320px) minmax(0, 1fr);
-        gap: 24px;
-        align-items: start;
-        padding: 26px 0 32px;
-      }
-      .guide {
-        padding: 10px 0;
-      }
-      .eyebrow {
-        color: var(--green);
-        font-size: 13px;
-        font-weight: 790;
-        margin-bottom: 6px;
-      }
-      h1 {
-        font-size: clamp(28px, 4vw, 39px);
-        line-height: 1.1;
-        letter-spacing: -0.08em;
-      }
-      .intro {
-        margin-top: 10px;
-        color: var(--muted);
-        font-size: 14px;
-        line-height: 1.55;
-      }
-      .steps {
-        list-style: none;
-        padding: 0;
-        margin: 19px 0 18px;
-        counter-reset: step;
-      }
-      .steps li {
-        position: relative;
-        padding: 13px 0 12px 40px;
-        border-top: 1px solid var(--line);
-        counter-increment: step;
-      }
-      .steps li::before {
-        content: counter(step);
-        position: absolute;
-        left: 0;
-        top: 13px;
-        width: 27px;
-        height: 27px;
-        display: grid;
-        place-items: center;
-        border-radius: 8px;
-        background: #e2f0e6;
-        color: #1f583f;
-        font-size: 13px;
         font-weight: 800;
-      }
-      .steps li:last-child {
-        border-bottom: 1px solid var(--line);
-      }
-      .steps h2 {
-        font-size: 16px;
         letter-spacing: -0.03em;
-        line-height: 1.4;
-        margin-bottom: 4px;
+        font-size: 18px;
+        white-space: nowrap;
       }
-      .steps p,
-      .extras p {
-        font-size: 13px;
-        line-height: 1.5;
-        color: var(--muted);
-        margin-bottom: 7px;
+      .brand em {
+        color: #73edcb;
+        font-style: normal;
       }
-      .steps strong,
-      .extras strong {
-        color: var(--ink);
-        font-weight: 780;
+      nav {
+        gap: 4px;
       }
-      .jump {
-        background: transparent;
-        border: 0;
-        padding: 0 0 2px;
-        color: #12614d;
-        border-bottom: 1px solid #b3cfbf;
-        font-size: 13px;
-        line-height: 1.25;
-        font-weight: 770;
-        text-align: left;
-      }
-      .jump:hover {
-        border-color: currentColor;
-      }
-      .extras {
-        border: 1px solid var(--line);
-        background: #f9faf5;
-        border-radius: 11px;
-        padding: 12px 14px;
-      }
-      .extras summary {
-        cursor: pointer;
-        color: var(--ink);
-        font-size: 14px;
-        font-weight: 770;
-      }
-      .extras p {
-        margin: 10px 0 7px;
-      }
-      .extras-links {
-        margin-top: 13px;
-        font-size: 13px;
-      }
-      .workspace {
-        min-width: 0;
-        border: 1px solid #ccd9d2;
-        box-shadow: 0 16px 32px #172d2210;
-        border-radius: 14px;
-        overflow: hidden;
-        background: white;
-        scroll-margin-top: 12px;
-      }
-      .workspace-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 15px;
-        background: #eaf2eb;
-        border-bottom: 1px solid #d1ded5;
-        min-height: 52px;
-      }
-      .workspace-title {
+      nav button {
         font-size: 15px;
-        letter-spacing: -0.025em;
+        color: #dae8f0;
       }
-      .workspace-nav {
+      nav b {
+        color: #6fe4c6;
+        padding-right: 6px;
+        font-weight: 650;
+      }
+      nav button[aria-current='step'] {
+        color: white;
+        background: #235366;
+        box-shadow: inset 0 -3px #6fe4c6;
+      }
+      nav button[data-done='true'] b {
+        font-size: 0;
+      }
+      nav button[data-done='true'] b:before {
+        content: '✓';
+        font-size: 14px;
+      }
+      .end {
+        gap: 8px;
+        font-size: 14px;
+      }
+      .end button {
+        border: 1px solid #547283;
+        padding: 7px 11px;
+      }
+      .cue {
+        padding: 10px max(19px, calc((100% - 1320px) / 2));
+        gap: 15px;
+        background: #e1f6ef;
+        color: #133f43;
+        border-bottom: 1px solid #b4e2d6;
+        min-height: 57px;
+      }
+      #actor {
+        background: #00685b;
+        color: white;
+        font-size: 14px;
+        border-radius: 7px;
+        padding: 5px 10px;
+        white-space: nowrap;
+      }
+      #tip {
+        font-weight: 580;
+        letter-spacing: -0.02em;
+      }
+      #tip strong {
+        font-weight: 800;
+        color: #006056;
+      }
+      #mode {
+        margin-left: auto;
+        font-size: 13px;
+        white-space: nowrap;
         display: flex;
         align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        justify-content: flex-end;
+        gap: 4px;
+        cursor: pointer;
       }
-      .role,
-      .reset {
-        border: 1px solid #b6c9bb;
-        border-radius: 8px;
-        padding: 7px 10px;
-        background: #fff;
-        color: var(--ink);
-        font-size: 13px;
-        line-height: 1.2;
-        font-weight: 730;
-      }
-      .role:hover,
-      .reset:hover {
-        background: #f1faf3;
-        border-color: #7f9c89;
-      }
-      .reset {
-        background: #1a5343;
-        color: #fff;
-        border-color: #1a5343;
-      }
-      .reset:hover {
-        background: #246951;
-        color: #fff;
-      }
-      .guide-jump {
-        display: none;
-        font-size: 13px;
-        font-weight: 730;
+      #mode input {
+        accent-color: #00685b;
+        width: 16px;
+        height: 16px;
       }
       iframe {
-        display: block;
-        width: 100%;
-        height: calc(100dvh - 160px);
-        min-height: 600px;
         border: 0;
-        background: #f6f8fa;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        display: block;
       }
-      .no-script {
-        margin: 15px;
+      dialog {
+        color: #133145;
+        border: 0;
+        border-radius: 20px;
+        padding: 22px;
+        width: min(590px, 96%);
+        max-height: 94dvh;
+        box-shadow: 0 20px 70px #10304a39;
+      }
+      dialog::backdrop {
+        background: #071d30a3;
+      }
+      dialog h2,
+      dialog h3,
+      dialog p {
+        margin: 0;
+      }
+      dialog h2 {
+        font-size: 21px;
+      }
+      .heading {
+        justify-content: space-between;
+      }
+      dialog h3 {
+        margin-top: 20px;
+        font-size: 16px;
+      }
+      dialog p {
+        color: #486575;
+        line-height: 1.6;
+        margin: 4px 0 10px;
         font-size: 14px;
       }
-      @media (max-width: 1020px) {
-        .wrap {
-          width: calc(100% - 36px);
+      .extras {
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      dialog button {
+        background: #e5f4ef;
+        color: #006053;
+        font-size: 14px;
+      }
+      dialog button:hover {
+        background: #ccebe4;
+      }
+      dialog .heading button {
+        background: #f0f3f4;
+        color: #364f62;
+      }
+      dialog .line {
+        margin: 18px 0 0;
+        border-top: 1px solid #e0e8ec;
+        padding-top: 12px;
+        font-size: 13px;
+      }
+      dialog a {
+        color: #08635d;
+      }
+      @media (max-width: 990px) {
+        .brand {
+          display: none;
         }
-        .layout {
-          gap: 16px;
-          grid-template-columns: minmax(228px, 260px) minmax(0, 1fr);
+        header {
+          padding: 9px 12px;
+        }
+        .cue {
+          padding: 8px 12px;
+          gap: 9px;
+          font-size: 14px;
+        }
+        nav button {
+          padding: 7px 9px;
+        }
+        .end button {
+          padding: 7px 8px;
         }
       }
-      @media (max-width: 790px) {
-        .layout {
-          grid-template-columns: 1fr;
-          padding-top: 13px;
+      @media (max-width: 735px) {
+        header {
+          justify-content: center;
+          flex-wrap: wrap-reverse;
+          gap: 4px;
+          padding: 5px 9px 6px;
         }
-        .guide-jump {
-          display: inline;
+        nav {
+          width: 100%;
+          justify-content: space-around;
+          gap: 4px;
         }
-        .steps {
+        nav button {
+          padding: 6px 3px;
+          flex: 1;
+          font-size: 13px;
+        }
+        nav b {
+          padding-right: 3px;
+        }
+        .brand {
+          display: none;
+        }
+        .end {
+          width: 100%;
+          justify-content: flex-end;
+          gap: 6px;
+          font-size: 12px;
+        }
+        .end:before {
+          content: '쉼표  /  시연 가이드';
+          margin-right: auto;
+          color: #85e7cf;
+          font-weight: 750;
+        }
+        .end button {
+          padding: 5px 9px;
+        }
+        .cue {
           display: grid;
-          column-gap: 16px;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: auto 1fr;
+          gap: 5px 8px;
+          padding: 7px 12px;
+          font-size: 13px;
+          line-height: 1.43;
         }
-        .steps li:nth-last-child(2) {
-          border-bottom: 1px solid var(--line);
+        #tip {
+          grid-column: 1/-1;
+          grid-row: 2;
         }
-        iframe {
-          height: 77dvh;
-          min-height: 520px;
+        #actor {
+          font-size: 12px;
+          padding: 3px 7px;
         }
-        .guide {
-          padding-bottom: 0;
+        #mode {
+          font-size: 12px;
         }
-      }
-      @media (max-width: 540px) {
-        .wrap {
-          width: calc(100% - 28px);
-        }
-        .steps {
-          display: block;
-        }
-        .steps li:nth-last-child(2) {
-          border-bottom: 0;
-        }
-        .workspace-head {
-          flex-wrap: wrap;
-          padding: 9px 10px;
-        }
-        .workspace-nav {
-          gap: 5px;
-          justify-content: flex-start;
-        }
-        .role,
-        .reset {
-          padding: 7px;
-        }
-        .workspace {
-          margin: 0 -6px;
-        }
-        .layout {
-          padding-bottom: 16px;
+        dialog {
+          padding: 16px;
         }
       }
     </style>
   </head>
   <body>
-    <header class="mast">
-      <div class="wrap">
-        <a class="brand" href="./focus.html#worker"><i aria-hidden="true">,</i> 쉼표</a>
-        <a class="back" href="./focus.html#manager">관리자 서비스 열기</a>
+    <header>
+      <div class="brand"><em>쉼표</em>　시연 가이드</div>
+      <nav aria-label="핵심 시연 단계">
+        <button id="one"><b>1</b>조정 요청</button>
+        <button id="two"><b>2</b>검토·승인</button>
+        <button id="three"><b>3</b>인수·확인</button>
+      </nav>
+      <div class="end">
+        <button id="more">추가 체험</button><button id="restart">시연 재시작</button>
       </div>
     </header>
-    <main class="layout wrap">
-      <section class="guide" id="순서" aria-labelledby="제목">
-        <p class="eyebrow">60–90초 실연</p>
-        <h1 id="제목">한 번의 야간 교대</h1>
-        <p class="intro">
-          아래 버튼으로 화면을 열고 연습 화면 안에서 직접 조작하세요. 재시작하면 가상 기록이 처음으로
-          돌아갑니다.
-        </p>
-        <ol class="steps">
-          <li>
-            <h2>김민수 · 수면 확인과 요청</h2>
-            <p>
-              최근 수면을 보고 <strong>많이 피곤해요</strong>를 고릅니다.
-              <strong>업무 조정 요청하기 → 요청 보내기</strong>를 누릅니다.
-            </p>
-            <button class="jump" type="button" data-route="worker/sleep">수면·컨디션 열기 →</button>
-          </li>
-          <li>
-            <h2>이서윤 · 검토하고 승인</h2>
-            <p>
-              <strong>요청 검토</strong>에서 04:00–06:00 재확인을 이어받을 손현우를 확인하고
-              <strong>손현우에게 조정 승인</strong>을 누릅니다.
-            </p>
-            <button class="jump" type="button" data-route="manager">관리자 오늘 현황 열기 →</button>
-          </li>
-          <li>
-            <h2>김민수 · 변경 확인</h2>
-            <p>
-              김민수의 고강도 배정이 5시간에서 3시간으로 조정됐는지 보고 <strong>변경 확인</strong>을
-              누릅니다.
-            </p>
-            <button class="jump" type="button" data-route="worker">검수원 오늘 열기 →</button>
-          </li>
-          <li>
-            <h2>이서윤 · 다음 야간 배정</h2>
-            <p>
-              A조의 월별 변화를 봅니다.
-              <strong>근무표에서 배정 보기 → 담당자 변경 → 허재윤에게 배정 확정</strong>을 누릅니다.
-            </p>
-            <button class="jump" type="button" data-route="manager/month">월간 분석 열기 →</button>
-          </li>
-        </ol>
-        <details class="extras">
-          <summary>선박 일정과 휴게 인계도 보기</summary>
-          <p>
-            <strong>현장 일지</strong>에서 입항·접안·검수 시작을 비교합니다.
-            <strong>공개 선석표</strong>에서 조회한 항차와 동일 항차의 일정 수정을 봅니다.
-          </p>
-          <button class="jump" type="button" data-route="manager/port">선박·날씨 열기 →</button>
-          <p>
-            관리자 오늘 현황의 <strong>교대 공백 검토 → 교대 계획 반영</strong>에서 박성호의 02:30 인계
-            계획을 확인합니다.
-          </p>
-          <button class="jump" type="button" data-route="manager">현장 인계 열기 →</button>
-          <p>
-            근무표에서 12/16 야간의 미확인 기록을 봅니다. 실제 휴게 여부를 당사자가 확인했다고 가정할 때
-            <strong>확인 결과 입력</strong>을 사용합니다.
-          </p>
-          <button class="jump" type="button" data-route="manager/roster">관리자 근무표 열기 →</button>
-          <button class="jump" type="button" data-route="worker/roster">검수원 근무표 열기 →</button>
-          <p class="extras-links">
-            <a
-              href="https://github.com/ionholic/team7-hackathon/blob/feature/shift-focus/docs/%EC%9A%B4%ED%95%AD%EA%B7%BC%EA%B1%B0.md"
-              target="_blank"
-              rel="noreferrer"
-              >운항 자료와 시연 근거</a
-            >
-          </p>
-        </details>
-      </section>
-      <section class="workspace" id="연습화면" aria-labelledby="연습제목">
-        <div class="workspace-head">
-          <h2 class="workspace-title" id="연습제목">연습 화면</h2>
-          <div class="workspace-nav" aria-label="연습 화면 이동">
-            <a class="guide-jump" href="#순서">실연 순서</a>
-            <button class="role" type="button" data-route="worker">검수원</button>
-            <button class="role" type="button" data-route="manager">관리자</button>
-            <button class="reset" type="button" id="restart">시연 재시작</button>
-          </div>
-        </div>
-        <iframe id="practice" title="쉼표 연습용 서비스" src="./focus.html?practice=1#worker"></iframe>
-        <noscript><p class="no-script">실연하려면 브라우저의 JavaScript를 켜 주세요.</p></noscript>
-      </section>
-    </main>
+    <section class="cue" aria-label="지금 할 일">
+      <strong id="actor">검수원 김민수</strong>
+      <div id="tip" aria-live="polite">광양항 야간 근무를 불러오고 있습니다.</div>
+      <label id="mode"><input type="checkbox" id="auto" checked />역할 자동 전환</label>
+    </section>
+    <iframe id="practice" title="쉼표 연습용 서비스"></iframe>
+    <dialog id="choices" aria-labelledby="chooseTitle">
+      <div class="heading">
+        <h2 id="chooseTitle">추가 체험</h2>
+        <button id="close">닫기</button>
+      </div>
+      <p>
+        광양항의 가상 검수원 50명 중 A조 17명이 야간 근무 중입니다. 검수원은 화물 번호와 봉인이 서류와
+        맞는지 확인합니다. ‘1선석’은 배가 짐을 싣고 내리는 자리입니다.
+      </p>
+      <h3>역할을 직접 바꾸기</h3>
+      <p>
+        인수 제안을 받은 동료가 거절하면 기존 담당이 유지됩니다. 관리자로 돌아가 다른 후보를 검토해
+        보세요.
+      </p>
+      <div class="extras">
+        <button data-route="worker">김민수의 오늘</button
+        ><button data-route="worker/sleep">수면·자가 점검</button
+        ><button data-route="manager">관리자 현황</button>
+        <button data-route="recipient/GM013">손현우 인수함</button
+        ><button data-route="recipient/GM014">강민지 인수함</button
+        ><button data-route="recipient/GM015">허재윤 인수함</button>
+      </div>
+      <h3>다음 야간에도 같은 사람에게 일이 몰릴까요?</h3>
+      <p>
+        월간 분석은 11월과 12월 각 1~20일의 기록입니다. 비교를 마치면 22일 야간의 재확인 담당을 따로 정해
+        보세요.
+      </p>
+      <div class="extras">
+        <button data-route="manager/month">월간 분석</button
+        ><button data-route="manager/roster/next">다음 야간 배정</button
+        ><button data-route="worker/roster/next">내 다음 근무표</button>
+      </div>
+      <h3>02시 교대가 한 명 부족한 이유</h3>
+      <p>
+        2선석에서 수량을 다시 세느라 지원자 2명이 빠집니다. 관리자 현황의 ‘교대 공백 검토’에서 지원을
+        요청하거나 당사자와 협의했다고 가정하고 시간을 옮겨 보세요. 실제로 쉬었는지는 별도 확인합니다.
+      </p>
+      <div class="extras">
+        <button data-route="manager/coverage">현장 인계</button
+        ><button data-route="manager/roster">조별 근무표</button
+        ><button data-route="worker/roster">내 근무표</button>
+      </div>
+      <h3>입항 지연과 대기 시간의 차이</h3>
+      <p>
+        가상해운04호의 입항은 72분 늦었습니다. 김민수는 앞선 검수가 끝난 21시 26분부터 23시까지 94분을
+        기다렸습니다.
+      </p>
+      <div class="extras"><button data-route="manager/port">선박·날씨</button></div>
+      <p class="line">
+        이 연습은 서비스 저장값과 분리됩니다. 재시작하면 이 화면의 연습 기록만 지워집니다. 인수 수락과
+        변경 확인은 배정 절차이며 실제 작업 완료나 피로 감소를 뜻하지 않습니다.
+        <a
+          href="https://github.com/ionholic/team7-hackathon/blob/feature/shift-focus/docs/운항근거.md"
+          target="_blank"
+          rel="noreferrer"
+          >자료 근거</a
+        >
+      </p>
+    </dialog>
     <script>
-      const frame = document.getElementById('practice')
-      const session = document.getElementById('연습화면')
-      let ready = false
-      let pendingRoute = ''
-
-      function navigate(route) {
-        if (!ready) {
-          pendingRoute = route
+      const el = (id) => document.getElementById(id)
+      const frame = el('practice'),
+        dialog = el('choices')
+      const origin = location.protocol === 'file:' ? 'null' : location.origin
+      const steps = ['one', 'two', 'three'].map(el)
+      let state, queued
+      function go(route) {
+        if (dialog.open) dialog.close()
+        if (!state) {
+          queued = route
           return
         }
-        frame.contentWindow.postMessage({ kind: 'swimpyo:nav', route }, '*')
+        frame.contentWindow.postMessage({ kind: 'swimpyo:nav', route }, origin === 'null' ? '*' : origin)
       }
-
-      frame.addEventListener('load', () => {
-        ready = true
-        if (pendingRoute) {
-          navigate(pendingRoute)
-          pendingRoute = ''
-        }
-      })
-
-      document.querySelectorAll('button[data-route]').forEach((button) => {
-        button.addEventListener('click', () => {
-          navigate(button.dataset.route)
-          if (button.classList.contains('jump') && matchMedia('(max-width: 790px)').matches) {
-            session.scrollIntoView({ block: 'start' })
-          }
+      function restart() {
+        state = queued = null
+        el('auto').checked = true
+        frame.src = './focus.html?practice=1&reset=' + Date.now() + '#worker/sleep'
+      }
+      el('restart').onclick = restart
+      el('more').onclick = () => dialog.showModal()
+      el('close').onclick = () => dialog.close()
+      dialog.querySelectorAll('[data-route]').forEach((b) => (b.onclick = () => go(b.dataset.route)))
+      steps[0].onclick = () => go('worker/sleep')
+      steps[1].onclick = () => go('manager')
+      steps[2].onclick = () => go(state?.today.offer ? 'recipient/' + state.today.offer : 'worker')
+      function show(s) {
+        const r = s.route,
+          t = s.today,
+          n = s.next,
+          recipient = r.startsWith('recipient/')
+        const active =
+          recipient || (t.ack && r === 'manager')
+            ? 3
+            : r.startsWith('manager')
+              ? 2
+              : r === 'worker' && t.moved
+                ? 3
+                : 1
+        steps.forEach((b, i) => {
+          if (i + 1 === active) b.setAttribute('aria-current', 'step')
+          else b.removeAttribute('aria-current')
+          b.dataset.done = String([s.pending || t.moved, !!t.offer || t.moved, t.ack][i])
         })
+        let actor = r.startsWith('manager') ? '배치 담당 이서윤' : '검수원 김민수',
+          tip = ''
+        const hours = (mins) =>
+          Math.floor(mins / 60) + '시간' + (mins % 60 ? ' ' + (mins % 60) + '분' : '')
+        if (recipient) {
+          const id = r.split('/')[1]
+          actor = '지원 검수원 ' + { GM013: '손현우', GM014: '강민지', GM015: '허재윤' }[id]
+          tip = [t, n].some((a) => a.offer === id)
+            ? '내 업무량과 퇴근 시각을 확인하고 <strong>인수 수락</strong>을 선택하세요. 인수 불가를 누르면 기존 배정이 유지됩니다.'
+            : t.moved
+              ? '인수함을 확인했습니다. <strong>인수·확인</strong>에서 김민수의 변경 결과를 확인하세요.'
+              : n.moved
+                ? '추가 체험의 <strong>내 다음 근무표</strong>에서 변경된 배정을 확인하세요.'
+                : '응답할 인수 요청이 없습니다. <strong>검토·승인</strong>에서 가능한 동료를 검토하세요.'
+        } else if (r === 'manager/month') {
+          tip =
+            '두 달의 A조 집중 검수 비율을 비교하고 <strong>근무표에서 배정 보기</strong>로 이동하세요. 과거 통계는 이번 조정으로 바뀌지 않습니다.'
+        } else if (r === 'manager/port') {
+          tip =
+            '가상해운04호에서 입항 72분 지연과 검수원 대기 94분의 차이를 확인하세요. 2선석에서는 별도로 수량을 다시 셉니다.'
+        } else if (r.includes('roster')) {
+          tip = r.endsWith('/next')
+            ? r.startsWith('worker')
+              ? '22일 야간 근무입니다. 다음 날 새벽 재확인 담당과 내 업무를 확인하세요.'
+              : n.moved
+                ? '다음 야간 근무표에 인수가 반영됐습니다. ' +
+                  (n.ack ? '김민수도 확인했습니다.' : '김민수의 변경 확인을 기다립니다.')
+                : n.offer
+                  ? '동료의 응답을 기다립니다. <strong>추가 체험</strong>에서 해당 인수함을 열어 회신하세요.'
+                  : '22일 야간 근무를 선택했습니다. <strong>담당자 변경</strong>에서 익일 새벽의 인수를 요청하세요.'
+            : r.startsWith('worker')
+              ? '출근일을 선택해 내 휴게와 새벽 담당을 확인하세요. 오늘과 다음 야간의 배정은 각각 반영됩니다.'
+              : '출근일을 선택해 휴게 계획과 새벽 담당을 확인하세요. 12월 16일의 빈 휴게 기록은 당사자에게 확인한 후에만 처리합니다.'
+        } else if (r === 'manager/coverage') {
+          tip =
+            s.rest === 'planned'
+              ? '바뀐 교대 계획과 03시 여유 인원을 확인하세요. 실제로 쉬었는지는 현장에서 다시 확인합니다.'
+              : s.rest === 'waiting'
+                ? '추가 지원을 요청했습니다. 지원이 확정되기 전까지는 한 명이 부족합니다.'
+                : '2선석에서 다시 수량을 셉니다. <strong>교대 공백 검토</strong>에서 02시 인원과 이동 시간을 확인하세요.'
+        } else if (r === 'manager') {
+          if (t.ack && s.stats) {
+            const x = s.stats
+            tip =
+              '<strong>배정 조정 완료</strong>　두 사람의 집중 검수 합계는 ' +
+              hours(x.totalAfter) +
+              ' 그대로입니다. A조 최장 배정은 ' +
+              hours(x.maxBefore) +
+              '에서 ' +
+              hours(x.maxAfter) +
+              '으로 줄었습니다. 퇴근은 08시입니다.'
+          } else if (t.moved)
+            tip =
+              '인수 수락으로 근무표가 바뀌었습니다. <strong>인수·확인</strong>에서 원래 담당자가 바뀐 업무를 확인하세요.'
+          else if (t.offer)
+            tip =
+              '관리자가 승인해도 동료가 수락할 때까지 기존 담당이 유지됩니다. <strong>인수·확인</strong>으로 이동하세요.'
+          else if (s.blocked)
+            tip =
+              '가능한 후보 모두 인수하기 어렵다고 답했습니다. 기존 배정을 유지하고 다른 지원을 현장에서 협의하세요.'
+          else if (s.pending)
+            tip =
+              '김민수의 요청이 도착했습니다. 수면과 피로 응답은 보이지 않습니다. <strong>후보의 업무량을 비교</strong>한 뒤 한 명에게 인수를 요청하세요.'
+          else
+            tip =
+              '현재 배정은 김민수 한 명에게 집중 검수 5시간입니다. <strong>조정 요청</strong>으로 돌아가 검수원의 입장을 먼저 살펴보세요.'
+        } else if (t.moved) {
+          tip = t.ack
+            ? '변경을 확인했습니다. <strong>검토·승인</strong>에서 두 사람의 업무가 어떻게 바뀌었는지 비교하세요.'
+            : '누가 재확인을 맡는지 살펴보고 <strong>변경 확인</strong>을 누르세요. 지원 대기는 호출에 응하는 근무로, 휴게는 따로 있습니다.'
+        } else if (t.offer || s.pending) {
+          tip = t.offer
+            ? '관리자가 승인했습니다. <strong>인수·확인</strong>에서 동료가 수락해야 담당이 바뀝니다.'
+            : '요청을 보냈습니다. <strong>검토·승인</strong>에서 관리자 입장으로 검토하세요.'
+        } else if (r === 'worker/sleep') {
+          tip =
+            '화물 번호와 서류를 맞춰 보는 검수원 김민수는 야간에 5시간을 맡아 실수할까 걱정입니다. <strong>수면과 컨디션을 살피고 새벽 업무 조정을 요청하세요.</strong>'
+        } else
+          tip =
+            '검수원이 맡은 남은 업무를 살펴보세요. <strong>수면·컨디션</strong>에서 내 기록을 확인하고 업무 조정을 요청할 수 있습니다.'
+        el('actor').textContent = actor
+        el('tip').innerHTML = tip
+      }
+      window.addEventListener('message', (event) => {
+        if (
+          event.source !== frame.contentWindow ||
+          event.origin !== origin ||
+          event.data?.kind !== 'swimpyo:state'
+        )
+          return
+        const previous = state
+        state = event.data
+        show(state)
+        if (queued) {
+          const next = queued
+          queued = null
+          go(next)
+          return
+        }
+        if (!previous || previous.v === state.v || !el('auto').checked) return
+        for (const key of ['today', 'next']) {
+          const cur = state[key],
+            old = previous[key],
+            next = key === 'next'
+          if (cur.offer && cur.offer !== old.offer) return go('recipient/' + cur.offer)
+          if (!old.moved && cur.moved) return go(next ? 'worker/roster/next' : 'worker')
+          if (old.offer && !cur.offer && state.route === 'worker') return
+          if ((old.offer && !cur.offer) || (!old.ack && cur.ack))
+            return go(next ? 'manager/roster/next' : 'manager')
+        }
+        if (!previous.pending && state.pending) go('manager')
       })
-
-      document.getElementById('restart').addEventListener('click', () => {
-        ready = false
-        pendingRoute = ''
-        frame.src = './focus.html?practice=1&reset=' + Date.now() + '#worker'
-      })
+      restart()
     </script>
   </body>
 </html>
