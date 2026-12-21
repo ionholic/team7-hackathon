@@ -293,6 +293,7 @@ export type Walkthrough = {
   priorPlan?: { job: Sailing; action?: Action }
 }
 export type Store = {
+  watch?: import('./watch.ts').Watch
   roster?: import('./roster.ts').Roster
   exchanges?: import('./exchange.ts').Exchange[]
   edits: Record<string, Edit>

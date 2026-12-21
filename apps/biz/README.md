@@ -1,5 +1,13 @@
 # 쉼표 비즈
 
+## 12월 야간 휴게 관제
+
+[시연 순서와 데이터 기준](../../docs/야간휴게.md) · [광양항 공개 선석표 연동](../../docs/항차연동.md) · [근로자 앱 연동 계획](../../docs/roster-link.md)
+
+Node.js 22.13 이상에서 이 폴더의 `npm ci`, `npm run control`을 차례로 실행하고 터미널에 표시된 `#watch` 주소를 엽니다. 선석표는 로컬 서버가, 기상은 브라우저가 공개 자료를 조회합니다. 비행기 모드나 일반 정적 호스팅에는 저장본 또는 가상 자료를 쓰며 화면에서 출처를 구분합니다. 공개 페이지에 병합되기 전까지 새 기능은 이 브랜치와 팀 공유 파일에서 확인하세요.
+
+## 이전 월간 시연
+
 [월별 비교와 근무 조정 점검표](../../docs/monthly.md) · [입항·근무 시간표](https://ionholic.github.io/team7-hackathon/#schedule) · [작업 강도 근거](https://ionholic.github.io/team7-hackathon/#intensity) · [교체 요청 검토](https://ionholic.github.io/team7-hackathon/#inbox)
 
 광양항 제품부두 야간 검수를 맡은 현장 관리자가 월간 피로 변화와 휴게 누락을 비교해 다음 달 근무를 조정하는 시연용 웹 앱입니다. 가상 기업과 가상 검수원 50명으로 구성했습니다.
