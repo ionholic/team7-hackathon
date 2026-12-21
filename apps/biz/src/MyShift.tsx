@@ -1,0 +1,439 @@
+import { useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  BedDouble,
+  Check,
+  Coffee,
+  LockKeyhole,
+  MoonStar,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Ship,
+  Trash2,
+} from 'lucide-react'
+import { useBiz, Rule, Dialog } from './ui.tsx'
+import { useLink } from './link.tsx'
+import { compact, simulate, deltaText, anchorDate, offsetDate } from './operations.ts'
+import {
+  daySleep,
+  mergedSleep,
+  samplePersonal,
+  sleepPlan,
+  sleepStore,
+  sleepGoal,
+  type Personal,
+  type Interval,
+} from './sleep.ts'
+import { time, minute, person, num } from './model.ts'
+import { Ribbon } from './PortLab.tsx'
+import { Port } from './Port.tsx'
+
+function getDiary(): Personal {
+  try {
+    const saved = JSON.parse(localStorage.getItem(sleepStore) || 'null')
+    if (Array.isArray(saved?.sleep) && saved.before && saved.after) return saved
+  } catch {
+    /* 시크릿 모드에서는 메모리만 사용 */
+  }
+  return samplePersonal()
+}
+const displayTime = (n: number) => time(n + 1440)
+function SleepEdit({
+  diary,
+  commit,
+  hide,
+}: {
+  diary: Personal
+  commit: (v: Personal) => void
+  hide: () => void
+}) {
+  const [fields, setFields] = useState(() =>
+    diary.sleep.map((s) => ({ start: displayTime(s.start), end: displayTime(s.end) })),
+  )
+  function patch(i: number, key: 'start' | 'end', value: string) {
+    setFields(fields.map((s, k) => (k === i ? { ...s, [key]: value } : s)))
+  }
+  const intervals = fields.map((s) => {
+    const start = minute(s.start),
+      end = minute(s.end)
+    return { start: start >= 1140 ? start - 1440 : start, end: end > 1140 ? end - 1440 : end }
+  })
+  const bad =
+    fields.some((s) => !s.start || !s.end) ||
+    intervals.some((s) => s.end <= s.start || s.end - s.start >= 1440)
+  const merged = mergedSleep(intervals)
+  const overlap = merged.minutes < intervals.reduce((n, s) => n + s.end - s.start, 0)
+  return (
+    <Dialog title="내 수면 기록" onDismiss={hide}>
+      <div className="body">
+        <p>4월 1일 19시부터 4월 2일 19시까지입니다. 밤 11시는 전날 23시로 입력하세요.</p>
+        {fields.map((s, i) => (
+          <div className="sleepFields" key={i}>
+            <label>
+              {i + 1}차 잠든 시각
+              <input type="time" value={s.start} onChange={(e) => patch(i, 'start', e.target.value)} />
+            </label>
+            <label>
+              깬 시각
+              <input type="time" value={s.end} onChange={(e) => patch(i, 'end', e.target.value)} />
+            </label>
+            <button
+              className="icon"
+              aria-label={i + 1 + '차 삭제'}
+              onClick={() => setFields(fields.filter((_, j) => i !== j))}
+            >
+              <Trash2 />
+            </button>
+          </div>
+        ))}
+        {fields.length < 6 && (
+          <button
+            className="outline"
+            onClick={() => setFields([...fields, { start: '16:30', end: '17:00' }])}
+          >
+            <Plus /> 수면 구간 추가
+          </button>
+        )}
+        {bad ? (
+          <p role="alert">같은 24시간 안에서 깬 시각을 잠든 시각보다 늦게 입력하세요.</p>
+        ) : (
+          <div className="notice">
+            <b>{merged.minutes ? '합계 ' + compact(merged.minutes) : '기록 없음'}</b>
+            <p>
+              {overlap
+                ? '겹치는 시간은 한 번만 계산했습니다.'
+                : '수면을 나눠 잔 횟수로 감점하지 않습니다.'}
+            </p>
+          </div>
+        )}
+        <Rule lock>개인 시연 기기에만 저장합니다. 실제 개인 정보는 입력하지 마세요.</Rule>
+      </div>
+      <footer className="actions">
+        <button className="outline" onClick={hide}>
+          취소
+        </button>
+        <button
+          className="primary"
+          disabled={bad}
+          onClick={() => {
+            commit({ ...diary, sleep: intervals })
+            hide()
+          }}
+        >
+          내 기록 저장
+        </button>
+      </footer>
+    </Dialog>
+  )
+}
+function Week({ sleep }: { sleep: Interval[] }) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = offsetDate(anchorDate, i - 3)
+    return mergedSleep(i === 3 ? sleep : daySleep('GM001', date)).minutes
+  })
+  const recorded = days.filter((x) => x > 0)
+  const mean = recorded.reduce((s, v) => s + v, 0) / recorded.length
+  const upper = Math.max(540, ...days)
+  return (
+    <div className="sleepWeek">
+      <div className="flex wrap">
+        <h3>주간 수면</h3>
+        <small>
+          3.30 – 4.05 · {recorded.length}일 평균 {compact(Math.round(mean))}
+        </small>
+      </div>
+      <div
+        className="weekBars"
+        role="img"
+        aria-label={days
+          .map((v, i) => '월화수목금토일'[i] + '요일 ' + (v ? compact(v) : '기록 없음'))
+          .join(', ')}
+      >
+        {days.map((v, i) => (
+          <div key={i} className={i === 3 ? 'currentDay' : ''}>
+            <b>{v ? num(v / 60) : '–'}</b>
+            <i style={{ height: (v / upper) * 74 + '%' }} />
+            <small>{'월화수목금토일'[i]}</small>
+          </div>
+        ))}
+      </div>
+      <small>매일 19시 직전 24시간 · 단위 시간 · 가상 회고 주간</small>
+    </div>
+  )
+}
+
+function Rating({
+  label,
+  value,
+  choose,
+}: {
+  label: string
+  value: number
+  choose: (n: number) => void
+}) {
+  return (
+    <div className="selfRate" role="group" aria-label={label}>
+      <b>{label}</b>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          aria-label={label + ' ' + n + '점'}
+          aria-pressed={value === n}
+          onClick={() => choose(n)}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  )
+}
+export function MyShift() {
+  const { go, notify, data } = useBiz()
+  const { live, send } = useLink()
+  const [diary, setDiary] = useState(getDiary)
+  const [editing, edit] = useState(false)
+  function save(v: Personal) {
+    setDiary(v)
+    try {
+      localStorage.setItem(sleepStore, JSON.stringify(v))
+    } catch {
+      notify('저장이 차단되어 이 화면에서만 반영됩니다.')
+    }
+  }
+  const r = simulate(live.conditions, live.cover)
+  const m = mergedSleep(diary.sleep)
+  const plan = sleepPlan(r.end)
+  const delta = diary.after - diary.before
+  const next = data.plans[5].filter((s) => s.confirmed && s.crew.includes('GM001'))
+  const covers = data.actions[5].filter((a) => a.cover === 'GM001')
+  return (
+    <main className="personal">
+      <header className="mineNav">
+        <div className="flex">
+          <div className="row">
+            <MoonStar size={22} />
+            <b>쉼표</b> <span>근로자 · 예시</span>
+          </div>
+          <button onClick={() => go('port')}>
+            <ArrowLeft /> 관리자 화면
+          </button>
+        </div>
+      </header>
+      <div className="mineWrap">
+        <div className="head flex wrap">
+          <div>
+            <h1>민수 님의 야간 근무</h1>
+            <p>4월 2일 (목) · 광양항 A조 · GM001</p>
+          </div>
+          <button
+            className="link"
+            onClick={() => {
+              save(samplePersonal())
+              notify('개인 예시를 복원했습니다.')
+            }}
+          >
+            <RotateCcw /> 내 예시 복원
+          </button>
+        </div>
+        <div className="mineGrid">
+          <div className="gridFlow">
+            <section className="card mineHero">
+              <div className="flex wrap">
+                <b>
+                  <Ship size={19} /> {live.version}차 배정 · 2척 검수
+                </b>
+                <span>{live.seen ? '확인 완료' : '확인 필요'}</span>
+              </div>
+              <strong>
+                19:00 <em>→</em> 익일 {time(r.end)}
+              </strong>
+              <p>
+                {r.late
+                  ? '벌크 검수가 ' + r.late + '분 늦게 시작해요.'
+                  : '예정된 시간에 검수를 시작해요.'}
+              </p>
+              <p>
+                {r.sky.name} · 풍속 {r.sky.speed} m/s · {r.grade === 5 ? '표식 재확인' : '일반 검수'}
+              </p>
+              <button
+                className="primary"
+                disabled={live.seen}
+                onClick={() => send({ ...live, seen: true }, '배정 확인을 보냈습니다.')}
+              >
+                <Check />
+                {live.seen ? '배정 확인 완료' : '배정 확인 보내기'}
+              </button>
+              <Port />
+            </section>
+            <section className="card panel mySchedule gridFlow">
+              <h2>내 작업 순서</h2>
+              {r.calls.map((c) => (
+                <div className="myShip flex wrap" key={c.id}>
+                  <div>
+                    <b>{c.ship}</b>
+                    <small>
+                      {c.kind} · {c.berthName} · 입항 {time(c.arrival)}
+                    </small>
+                  </div>
+                  <strong>
+                    {time(c.start)} – {time(c.finish)}
+                  </strong>
+                </div>
+              ))}
+              <Ribbon r={r} />
+              <div className={'callout ' + (r.rest ? '' : 'attention')} aria-live="polite">
+                {live.cover
+                  ? person(live.cover).name + ' 님이 02:00에 인수합니다. 03:00까지 쉬세요.'
+                  : live.requested
+                    ? '휴게 지원을 요청했습니다. 관리자 확인을 기다리고 있어요.'
+                    : r.rest
+                      ? '새벽 2시부터 1시간 휴게가 예정돼 있어요.'
+                      : '새벽 2시 교대자가 필요해요. 휴게 지원을 요청해 보세요.'}
+              </div>
+              {!live.cover && !live.requested && (
+                <>
+                  <button
+                    className="outline"
+                    onClick={() => send({ ...live, requested: true }, '휴게 지원 요청만 보냈습니다.')}
+                  >
+                    <Coffee /> 02시 휴게 지원 요청
+                  </button>
+                  <small>배정 정보와 요청 시각만 관리자에게 보냅니다.</small>
+                </>
+              )}
+              <button className="link" onClick={() => go('port')}>
+                관리자에게 보이는 내용 확인 <ArrowRight />
+              </button>
+            </section>
+            <section className="panel card gridFlow">
+              <h2>근무 뒤 수면 계획</h2>
+              <div className="restPlan">
+                <BedDouble />
+                <div>
+                  <b>
+                    4월 3일 {time(plan.start)} – {time(plan.end)}
+                  </b>
+                  <small>퇴근 후 이동·준비 90분과 수면 7시간을 잡은 예시</small>
+                </div>
+              </div>
+              <p>
+                귀가 후 어둡고 조용한 곳에서 쉴 시간을 먼저 확보해 보세요. 퇴근 시각이 바뀌면 계획도 같이
+                움직여요.
+              </p>
+              <small>
+                18~60세 성인 기준의 일반 안내입니다. 의료 상담이나 근무 적합성 판정에 사용할 수 없습니다.
+              </small>
+              <div className="row wrap">
+                <a href="https://www.cdc.gov/sleep/about/index.html" target="_blank" rel="noreferrer">
+                  CDC 수면 안내 ↗
+                </a>
+                <a
+                  href="https://www.cdc.gov/niosh/work-hour-training-for-nurses/longhours/mod9/05.html"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  NIOSH 야간 근무 안내 ↗
+                </a>
+              </div>
+            </section>
+          </div>
+          <div className="gridFlow">
+            <section className="card panel mineSleep gridFlow">
+              <div className="flex wrap">
+                <h2>근무 전 수면</h2>
+                <span className="privateLabel">
+                  <LockKeyhole size={14} /> 나만 보기
+                </span>
+              </div>
+              <div className="flex wrap">
+                <strong>{m.minutes ? compact(m.minutes) : '기록 없음'}</strong>
+                <button className="outline" onClick={() => edit(true)}>
+                  <Pencil /> 기록 수정
+                </button>
+              </div>
+              <div className="sleepSegments">
+                {m.blocks.map((b, i) => (
+                  <div key={i}>
+                    <MoonStar size={16} />
+                    {displayTime(b.start)} – {displayTime(b.end)}
+                    <b>{compact(b.end - b.start)}</b>
+                  </div>
+                ))}
+              </div>
+              <p>
+                {m.minutes ? (
+                  <>
+                    가장 긴 수면은 {compact(m.longest)}입니다.{' '}
+                    {m.minutes < sleepGoal
+                      ? '7시간 목표보다 ' + compact(sleepGoal - m.minutes) + ' 짧아요.'
+                      : '오늘의 수면 시간 목표를 채웠어요.'}
+                  </>
+                ) : (
+                  '기록을 추가하면 합계와 가장 긴 구간을 표시합니다.'
+                )}
+              </p>
+              <Week sleep={diary.sleep} />
+            </section>
+            <section className="card panel privateReport gridFlow">
+              <div className="flex wrap">
+                <h2>내가 느낀 피로</h2>
+                <span className="privateLabel">
+                  <LockKeyhole size={14} /> 나만 보기
+                </span>
+              </div>
+              <div>
+                <strong>
+                  {diary.before}점 → {diary.after}점
+                </strong>
+                <span className={'tag ' + (delta >= 2 ? 'orange' : 'green')}>
+                  {delta > 0 ? delta + '점 상승' : delta === 0 ? '변화 없음' : -delta + '점 하락'}
+                </span>
+              </div>
+              <Rating
+                label="근무 전"
+                value={diary.before}
+                choose={(before) => save({ ...diary, before })}
+              />
+              <Rating
+                label="근무 후"
+                value={diary.after}
+                choose={(after) => save({ ...diary, after })}
+              />
+              <small>1 매우 낮음 · 5 매우 높음　/　작업을 멈춘 뒤 안전한 곳에서 기록하세요.</small>
+              <div className="mineSignal">
+                <b>
+                  {diary.after >= 4 || delta >= 2
+                    ? '다음 근무 전 휴식 계획을 확인하세요.'
+                    : '오늘의 변화를 기록했어요.'}
+                </b>
+                <p>
+                  실작업 {compact(r.active)}, 현장 대기 {compact(r.waiting)}. 대기 포함 업무 부담은 정상
+                  예시 대비 {deltaText(r.diff)}%입니다.
+                </p>
+                <small>
+                  피로 점수는 직접 입력한 값입니다. 수면이나 강풍만으로 이유를 단정할 수 없습니다.
+                </small>
+              </div>
+              <Rule lock>이 기기의 수면과 피로 기록은 관리자 화면과 월간 표본에 전송되지 않습니다.</Rule>
+            </section>
+            <details className="card panel myFuture">
+              <summary>5월 편성 연습 · 내 배정 {next.length + covers.length}건</summary>
+              {next.map((s) => (
+                <p key={s.date + s.code + s.voyage}>
+                  {s.date} · {s.vessel} · {s.start}–{s.end}
+                </p>
+              ))}
+              {covers.map((a) => (
+                <p key={a.key}>{offsetDate(a.date, 1)} · 휴게 지원 02:00–03:00</p>
+              ))}
+              {!next.length && !covers.length && <p>확정된 배정이 없습니다.</p>}
+            </details>
+          </div>
+        </div>
+      </div>
+      {editing && <SleepEdit diary={diary} hide={() => edit(false)} commit={save} />}
+    </main>
+  )
+}

@@ -1,3 +1,4 @@
+import { handover, shipLabel } from './operations.ts'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, History, Search } from 'lucide-react'
 import {
@@ -213,7 +214,7 @@ export function Log({ id }: { id: string }) {
           <p>
             19:00 – {time(1140 + first)} · 예상 5시간 × {e.expected}점
           </p>
-          <b>가상해운02호 · 벌크 검수</b>
+          <b>{shipLabel(handover(e))} · 벌크 검수</b>
           <p>03:00 – 06:00 · 예상과 실제 모두 3시간 × 3점</p>
         </div>
         <div className="formGrid">

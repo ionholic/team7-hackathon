@@ -25,6 +25,7 @@ import {
   type Level,
 } from './model.ts'
 import { Dialog, Head, Jump, MonthSelect, Persona, range, Rule, saveCSV, useBiz } from './ui.tsx'
+import { LabEntrance } from './PortLab.tsx'
 import { Port } from './Port.tsx'
 
 function Indicators({ r }: { r: Report }) {
@@ -287,6 +288,7 @@ export function Dashboard() {
         </button>
       </Head>
       <Indicators r={r} />
+      <LabEntrance />
       <div className="split">
         <Compare r={r} />
         <Insight r={r} />

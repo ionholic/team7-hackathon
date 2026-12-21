@@ -4,6 +4,14 @@
 
 [월간 대시보드](https://ionholic.github.io/team7-hackathon/) · [역할 전환 시연](https://ionholic.github.io/team7-hackathon/#demo) · [6분 발표 진행안](../../docs/demo.md) · [이 문서 편집](https://github.com/ionholic/team7-hackathon/edit/main/apps/biz/README.md)
 
+## 선박·근무·수면 시연
+
+[발표 화면](https://ionholic.github.io/team7-hackathon/#stage)에서 한 화면으로 두 역할을 보거나 [관리자](https://ionholic.github.io/team7-hackathon/#port)와 [근로자](https://ionholic.github.io/team7-hackathon/#me)를 같은 브라우저의 두 탭에 엽니다. 배정을 보내고, 근로자가 확인과 휴게 지원을 요청하면, 관리자가 미배정 인원을 선택합니다. 4월 2일 연습 조건을 바꾸어도 개인의 실제 입력과 월간 집계는 그대로입니다.
+
+[표본 열람 및 CSV 다운로드](https://ionholic.github.io/team7-hackathon/#data) · [데이터 사전과 산식](../../docs/data.md)
+
+`src/operations.ts`는 항차와 시간 계산, `src/sleep.ts`는 근로자 전용 수면, `src/link.tsx`는 공유 상태를 담당합니다. `npm run samples`로 50명의 가상 자료를 저장소 밖에 별도 생성합니다. `test/operations.test.mjs`는 두 항차의 연결, 시간 보존, 휴게 대체, 수면 중복을 검사합니다.
+
 ## 연결 시연
 
 상단 **연결 시연**은 4월 4일 C조 김지혁의 기록을 사용합니다. 관리자가 일정을 등록하면 근로자가 첫 검수의 시간과 강도를 확인하고 정정을 보냅니다. 승인 시 변경된 값이 근로자 화면에 표시됩니다. **전체 정정 요청 보기**에서도 같은 요청을 처리할 수 있습니다. 4월 집계로 이어서 5월 7일 야간 지원을 편성합니다.

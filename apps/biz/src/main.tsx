@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Bell,
+  Ship,
+  Database,
   CirclePlay,
   Building2,
   CalendarDays,
@@ -26,17 +28,26 @@ import { ImportPanel } from './ImportPanel.tsx'
 import './style.css'
 import './details.css'
 import './responsive.css'
+import { Stage } from './Stage.tsx'
 import { Demo } from './Demo.tsx'
 import './demo.css'
+import { PortLab, Formula } from './PortLab.tsx'
+import { MyShift } from './MyShift.tsx'
+import { HistoryPage } from './History.tsx'
+import { LinkState, useDispatchState } from './link.tsx'
+import { initialDispatch } from './operations.ts'
+import './portLab.css'
 
 const storage = 'swimpyo.biz.demo.v1'
 const links = [
   { key: 'home', name: '월간 대시보드', icon: LayoutDashboard },
   { key: 'analysis', name: '피로·휴게 분석', icon: ChartColumnIncreasing },
   { key: 'record', name: '개선 기록', icon: ClipboardCheck },
+  { key: 'port', name: '선박·근무 연동', icon: Ship },
   { key: 'plan', name: '근무 편성', icon: CalendarDays },
   { key: 'staff', name: '근무 기록', icon: UsersRound },
   { key: 'inbox', name: '정정 요청', icon: FilePenLine },
+  { key: 'data', name: '가상 데이터', icon: Database },
 ] as const
 function initial() {
   try {
@@ -49,6 +60,10 @@ function initial() {
 }
 function Content({ page }: { page: Page }) {
   switch (page) {
+    case 'port':
+      return <PortLab />
+    case 'data':
+      return <HistoryPage />
     case 'home':
       return <Dashboard />
     case 'analysis':
@@ -65,6 +80,8 @@ function Content({ page }: { page: Page }) {
 }
 function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   switch (m.kind) {
+    case 'formula':
+      return <Formula r={m.r} />
     case 'export':
     case 'info':
     case 'privacy':
@@ -86,7 +103,8 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
           <div className="body">
             <p>
               이 브라우저에서 편집한 선박 일정, 배정, 근무 기록 및 개선 조치를 모두 초기 상태로
-              되돌릴까요?
+              되돌릴까요? 선박 시뮬레이션도 초기화합니다. 근로자 수면·피로 기록은 개인 화면에서
+              복원하세요.
             </p>
           </div>
           <SheetActions>
@@ -99,7 +117,13 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   }
 }
 const fromURL = (): Page =>
-  location.hash === '#demo' ? 'demo' : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
+  location.hash === '#stage'
+    ? 'stage'
+    : location.hash === '#me'
+      ? 'me'
+      : location.hash === '#demo'
+        ? 'demo'
+        : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
 function App() {
   const [month, change] = useState<Month>(() => {
       try {
@@ -115,7 +139,18 @@ function App() {
     [selectedTeam, group] = useState('')
   const [msg, notify] = useState(''),
     [open, toggle] = useState(false)
+  const link = useDispatchState(notify)
   const close = () => show(null)
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key === storage) {
+        update(initial())
+        show(null)
+      }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
   const go = (p: Page, team = '') => {
     setPage(p)
     group(team)
@@ -170,143 +205,153 @@ function App() {
   const pending = requests(month, data).filter((q) => !data.decisions[q.requestId]).length
   const next = active + 1
   return (
-    <Biz.Provider
-      value={{
-        month: active,
-        next,
-        changeMonth,
-        data,
-        logs,
-        day,
-        setDay,
-        selectedTeam,
-        page,
-        go,
-        show,
-        close,
-        save,
-        notify,
-      }}
-    >
-      {page === 'demo' ? (
-        <Demo />
-      ) : (
-        <>
-          {open && <button className="scrim" aria-label="메뉴 닫기" onClick={() => toggle(false)} />}
-          <aside className={open ? 'open' : ''}>
-            <div className="brand">
-              <button onClick={() => go('home')} aria-label="쉼표 비즈 홈">
-                <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-                  <path d="M5 14a12 12 0 0 1 24 0c0 10-7 17-18 19l6-8A12 12 0 0 1 5 14" fill="#65dfcc" />
-                  <path d="M4 15q6-5 12-1t14-2" stroke="#0d283e" strokeWidth="3.4" fill="none" />
-                </svg>
-                쉼표 <span>비즈</span>
-              </button>
-              <button className="mobile" aria-label="사이드바 닫기" onClick={() => toggle(false)}>
-                <X />
-              </button>
-            </div>
-            <nav aria-label="관리 메뉴">
-              {links.map(({ key, name, icon: Icon }, i) => (
-                <div key={key}>
-                  {i === 0 && <small>운영 분석</small>}
-                  {i === 3 && <small>근무 관리</small>}
-                  <button aria-current={key === page ? 'page' : undefined} onClick={() => go(key)}>
-                    <Icon />
-                    {name}
-                    {key === 'inbox' && pending > 0 && <span>{pending}</span>}
+    <LinkState.Provider value={link}>
+      <Biz.Provider
+        value={{
+          month: active,
+          next,
+          changeMonth,
+          data,
+          logs,
+          day,
+          setDay,
+          selectedTeam,
+          page,
+          go,
+          show,
+          close,
+          save,
+          notify,
+        }}
+      >
+        {page === 'stage' ? (
+          <Stage />
+        ) : page === 'me' ? (
+          <MyShift />
+        ) : page === 'demo' ? (
+          <Demo />
+        ) : (
+          <>
+            {open && <button className="scrim" aria-label="메뉴 닫기" onClick={() => toggle(false)} />}
+            <aside className={open ? 'open' : ''}>
+              <div className="brand">
+                <button onClick={() => go('home')} aria-label="쉼표 비즈 홈">
+                  <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+                    <path
+                      d="M5 14a12 12 0 0 1 24 0c0 10-7 17-18 19l6-8A12 12 0 0 1 5 14"
+                      fill="#65dfcc"
+                    />
+                    <path d="M4 15q6-5 12-1t14-2" stroke="#0d283e" strokeWidth="3.4" fill="none" />
+                  </svg>
+                  쉼표 <span>비즈</span>
+                </button>
+                <button className="mobile" aria-label="사이드바 닫기" onClick={() => toggle(false)}>
+                  <X />
+                </button>
+              </div>
+              <nav aria-label="관리 메뉴">
+                {links.map(({ key, name, icon: Icon }, i) => (
+                  <div key={key}>
+                    {i === 0 && <small>운영 분석</small>}
+                    {i === 3 && <small>근무 관리</small>}
+                    <button aria-current={key === page ? 'page' : undefined} onClick={() => go(key)}>
+                      <Icon />
+                      {name}
+                      {key === 'inbox' && pending > 0 && <span>{pending}</span>}
+                    </button>
+                  </div>
+                ))}
+              </nav>
+              <div className="sideFooter">
+                <a href="https://github.com/ionholic/team7-hackathon" target="_blank" rel="noreferrer">
+                  팀 자료 열람·편집 ↗
+                </a>
+                <button
+                  onClick={() => {
+                    toggle(false)
+                    show({ kind: 'privacy' })
+                  }}
+                >
+                  <ShieldCheck />
+                  정보 공개 범위
+                </button>
+                <button
+                  onClick={() => {
+                    toggle(false)
+                    show({ kind: 'reset' })
+                  }}
+                >
+                  <RotateCcw />
+                  시연 초기화
+                </button>
+                <div className="identity">
+                  <span>관</span>
+                  <div>
+                    현장 관리자<small>아르고마린토탈㈜</small>
+                  </div>
+                </div>
+              </div>
+            </aside>
+            <main>
+              <header className="top flex">
+                <div className="row">
+                  <button className="mobile icon" aria-label="메뉴 열기" onClick={() => toggle(true)}>
+                    <Menu />
+                  </button>
+                  <Building2 size={17} />
+                  <b>광양항 제품부두</b>
+                  <span className="divider" />
+                  <span className="row">
+                    <Moon size={15} />
+                    야간조
+                  </span>
+                </div>
+                <div className="row">
+                  <button className="startDemo" onClick={() => go('demo')}>
+                    <CirclePlay /> 연결 시연
+                  </button>
+                  <span className="sample">
+                    <i />
+                    <span>
+                      예시<span> 데이터</span>
+                    </span>
+                  </span>
+                  <button
+                    className="icon bell"
+                    aria-label={'정정 요청 ' + pending + '건'}
+                    onClick={() => go('inbox')}
+                  >
+                    <Bell size={20} />
+                    {pending > 0 && <i />}
                   </button>
                 </div>
-              ))}
-            </nav>
-            <div className="sideFooter">
-              <a href="https://github.com/ionholic/team7-hackathon" target="_blank" rel="noreferrer">
-                팀 자료 열람·편집 ↗
-              </a>
-              <button
-                onClick={() => {
-                  toggle(false)
-                  show({ kind: 'privacy' })
-                }}
-              >
-                <ShieldCheck />
-                정보 공개 범위
-              </button>
-              <button
-                onClick={() => {
-                  toggle(false)
-                  show({ kind: 'reset' })
-                }}
-              >
-                <RotateCcw />
-                시연 초기화
-              </button>
-              <div className="identity">
-                <span>관</span>
-                <div>
-                  현장 관리자<small>아르고마린토탈㈜</small>
-                </div>
+              </header>
+              <div className="content">
+                <Content key={page + selectedTeam} page={page} />
               </div>
-            </div>
-          </aside>
-          <main>
-            <header className="top flex">
-              <div className="row">
-                <button className="mobile icon" aria-label="메뉴 열기" onClick={() => toggle(true)}>
-                  <Menu />
-                </button>
-                <Building2 size={17} />
-                <b>광양항 제품부두</b>
-                <span className="divider" />
-                <span className="row">
-                  <Moon size={15} />
-                  야간조
-                </span>
-              </div>
-              <div className="row">
-                <button className="startDemo" onClick={() => go('demo')}>
-                  <CirclePlay /> 연결 시연
-                </button>
-                <span className="sample">
-                  <i />
-                  <span>
-                    예시<span> 데이터</span>
-                  </span>
-                </span>
-                <button
-                  className="icon bell"
-                  aria-label={'정정 요청 ' + pending + '건'}
-                  onClick={() => go('inbox')}
-                >
-                  <Bell size={20} />
-                  {pending > 0 && <i />}
-                </button>
-              </div>
-            </header>
-            <div className="content">
-              <Content key={page + selectedTeam} page={page} />
-            </div>
-          </main>
-        </>
-      )}
-      {modal && (
-        <Panel
-          key={modal.kind}
-          m={modal}
-          reset={() => {
-            changeMonth(4)
-            save(empty(), '시연 데이터를 초기화했습니다.')
-            go('home')
-          }}
-        />
-      )}
-      {msg && (
-        <div role="status" className="toast">
-          <CheckCircle2 size={18} />
-          {msg}
-        </div>
-      )}
-    </Biz.Provider>
+            </main>
+          </>
+        )}
+        {modal && (
+          <Panel
+            key={modal.kind}
+            m={modal}
+            reset={() => {
+              changeMonth(4)
+              link.send(initialDispatch(), '')
+              save(empty(), '시연 데이터를 초기화했습니다.')
+              go('home')
+            }}
+          />
+        )}
+        {msg && (
+          <div role="status" className="toast">
+            <CheckCircle2 size={18} />
+            {msg}
+          </div>
+        )}
+      </Biz.Provider>
+    </LinkState.Provider>
   )
 }
 createRoot(document.getElementById('root')!).render(<App />)

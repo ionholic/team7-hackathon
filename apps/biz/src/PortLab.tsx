@@ -1,0 +1,482 @@
+import { useState } from 'react'
+import {
+  ArrowRight,
+  Check,
+  CloudRain,
+  Coffee,
+  FileSpreadsheet,
+  Presentation,
+  HelpCircle,
+  HardHat,
+  Radio,
+  RotateCcw,
+  Send,
+  Ship,
+  Sun,
+  Wind,
+  Clock3,
+  CloudSun,
+  Hourglass,
+  ChevronRight,
+} from 'lucide-react'
+import { num, person, time } from './model.ts'
+import { Dialog, Rule, useBiz } from './ui.tsx'
+import { useLink } from './link.tsx'
+import {
+  cases,
+  clock,
+  compact,
+  coverCrew,
+  deltaText,
+  initialDispatch,
+  plannedLoad,
+  plannedWork,
+  sameConditions,
+  simulate,
+  standByWeight,
+  type Scenario,
+  type Simulation,
+  type Weather,
+} from './operations.ts'
+
+export function LabEntrance() {
+  const { go } = useBiz()
+  const { live } = useLink()
+  return (
+    <section className="dockIntro card flex wrap">
+      <div className="row">
+        <span className="dockSignal">
+          <Radio />
+        </span>
+        <div>
+          <b>선박 입항이 늦어지면 언제 퇴근할까요?</b>
+          <small>
+            {live.requested && !live.cover
+              ? 'A조 김민수 · 새벽 2시 휴게 지원 요청이 도착했습니다.'
+              : '4월 2일 야간조의 입항·기상 조건을 바꾸고 근로자 화면에서 확인하세요.'}
+          </small>
+        </div>
+      </div>
+      <div className="row">
+        <button className="outline" onClick={() => go('stage')}>
+          <Presentation /> 발표 화면
+        </button>
+        <button className="outline" onClick={() => go('me')}>
+          <HardHat /> 근로자 화면
+        </button>
+        <button className="primary" onClick={() => go('port')}>
+          선박 시뮬레이션 <ArrowRight />
+        </button>
+      </div>
+    </section>
+  )
+}
+function PortCalls({ r }: { r: Simulation }) {
+  return (
+    <section className="card panel callPanel">
+      <div className="flex wrap">
+        <h2>선박별 입출항과 검수</h2>
+        <small>광양항 · 한국시간</small>
+      </div>
+      {r.calls.map((c, i) => (
+        <article className="callLine" key={c.id}>
+          <div className="flex wrap">
+            <h3>
+              <Ship /> {c.ship}{' '}
+              <small>
+                {c.kind} · {c.berthName}
+              </small>
+            </h3>
+            {c.arrival > c.eta ? (
+              <span className="tag orange">입항 +{c.arrival - c.eta}분</span>
+            ) : (
+              <span className="tag green">정시 입항</span>
+            )}
+          </div>
+          <div className="callTicks">
+            {[
+              ['입항', c.eta, c.arrival],
+              ['접안', c.plannedBerth, c.berth],
+              ['검수 시작', c.planned, c.start],
+              ['검수 종료', c.plannedEnd, c.finish],
+              ['출항', c.etd, c.departure],
+            ].map(([label, plan, at]) => (
+              <div key={label} className={at !== plan ? 'changed' : ''}>
+                <small>{label}</small>
+                <b>{time(+at)}</b>
+                <span>
+                  {at !== plan ? '예정 ' + time(+plan) : +at >= 1440 && i === 0 ? '익일' : '예정대로'}
+                </span>
+              </div>
+            ))}
+          </div>
+          {i === 1 && (
+            <p className="flowNote">
+              4월 3일 새벽 ·{' '}
+              {r.late
+                ? '준비 여유 30분을 쓰고 검수 시작이 ' + r.late + '분 늦어집니다.'
+                : c.arrival > c.eta
+                  ? '준비 여유 안에 도착해 검수는 제시간에 시작합니다.'
+                  : '접안 후 준비를 마치고 03시에 검수를 시작합니다.'}
+            </p>
+          )}
+        </article>
+      ))}
+    </section>
+  )
+}
+export function Ribbon({ r }: { r: Simulation }) {
+  return (
+    <div className="ribbon">
+      <div className="flex">
+        <small>19:00 출근</small>
+        <small>익일 {time(r.end)} 퇴근</small>
+      </div>
+      <div className="bars">
+        {r.parts.map((p) => (
+          <div
+            key={p.title}
+            style={{ flexGrow: p.end - p.start }}
+            className={p.type}
+            title={p.title + ' ' + clock(p.start) + ' – ' + clock(p.end)}
+          >
+            <span>{p.end - p.start >= 110 ? p.title : ''}</span>
+          </div>
+        ))}
+      </div>
+      <div className="ribbonLabels">
+        {[
+          ['work', '컨테이너', r.calls[0].finish - r.calls[0].start],
+          ['wait', '대기', r.waiting],
+          ['pause', '휴게', r.rest],
+          ['bulk', '벌크', 180],
+        ].map(([key, label, n]) => (
+          <div key={key}>
+            <i className={String(key)} />
+            <span>{label}</span>
+            <b>{compact(+n)}</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+export function Formula({ r }: { r: Simulation }) {
+  return (
+    <Dialog title="시간과 업무 부담 계산 기준">
+      <div className="body how">
+        <h3>선박 지연은 대기부터 확인합니다</h3>
+        <p>
+          입항은 항구에 들어온 시각, 접안은 선석에 댄 시각입니다. 두 번째 배는 입항부터 접안까지 45분,
+          접안 후 준비에 45분을 가정했습니다. 03시보다 일찍 준비돼도 검수를 앞당기지 않습니다. 검수
+          종료부터 출항까지는 1시간을 잡았습니다.
+        </p>
+        <h3>실작업은 시간 × 확정 강도</h3>
+        <p>
+          컨테이너 {compact(r.active - 180)} × {r.grade}점 + 벌크 3시간 × 3점 = {num(r.work)}
+          점·시간입니다. 작업자가 표식을 재확인하는 경우에만 첫 검수 강도를 4점에서 5점으로 바꿉니다.
+          풍속과 선종은 따로 더하지 않습니다.
+        </p>
+        <h3>대기 포함 비교는 시연용 가설입니다</h3>
+        <p>
+          즉시 호출에 응해야 하는 대기를 시간당 {standByWeight}점으로 가정했습니다. 휴게는 더하지
+          않습니다. 작업 부담 {num(r.work)} + 대기 {num(r.standBy)} = {num(r.load)}점·시간입니다. 기준은
+          정상 근무 {plannedLoad}점·시간입니다.
+        </p>
+        <Rule>
+          각 항목과 합계는 원값에서 각각 소수 한 자리로 반올림합니다. 이 값은 업무 배치를 비교하기 위한
+          예시입니다. 개인 피로, 사고 확률, 근무 가능 여부를 판정할 수 없습니다.
+        </Rule>
+        <a
+          href="https://github.com/ionholic/team7-hackathon/blob/main/docs/data.md"
+          target="_blank"
+          rel="noreferrer"
+        >
+          설계 근거와 데이터 사전 ↗
+        </a>
+      </div>
+    </Dialog>
+  )
+}
+function Controls({ s, patch }: { s: Scenario; patch: (v: Partial<Scenario>) => void }) {
+  const r = simulate(s)
+  return (
+    <section className="panel card controlPanel">
+      <div className="flex">
+        <h2>현장 조건</h2>
+        <span className="tag blue">연습용 사본</span>
+      </div>
+      <label className="delayRange">
+        벌크선 입항 지연 <strong>{s.slip}분</strong>
+        <input
+          type="range"
+          min="0"
+          max="180"
+          step="15"
+          value={s.slip}
+          onChange={(e) => patch({ slip: +e.target.value })}
+        />
+      </label>
+      <div className="flex">
+        <small>정시</small>
+        <small>+90분</small>
+        <small>+180분</small>
+      </div>
+      <div className="formGrid">
+        <label>
+          날씨
+          <select value={s.sky} onChange={(e) => patch({ sky: e.target.value as Weather })}>
+            <option value="clear">맑음</option>
+            <option value="wind">강풍</option>
+            <option value="rain">비</option>
+          </select>
+        </label>
+        <label>
+          첫 검수 시간
+          <select value={s.first} onChange={(e) => patch({ first: +e.target.value })}>
+            {Array.from({ length: 9 }, (_, i) => 240 + i * 15).map((m) => (
+              <option key={m} value={m}>
+                {compact(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="meteo row">
+        <CloudSun size={18} />
+        풍속 {r.sky.speed} m/s　·　강수 {r.sky.rain} mm/h
+      </div>
+      <label className="checkLine">
+        <input
+          type="checkbox"
+          checked={s.recheck}
+          onChange={(e) => patch({ recheck: e.target.checked })}
+        />
+        <span>
+          화물 표식 재확인 <b>강도 {r.grade}점</b>
+        </span>
+      </label>
+      <label className="checkLine">
+        <input
+          type="checkbox"
+          checked={s.shortage}
+          onChange={(e) => patch({ shortage: e.target.checked })}
+        />
+        <span>새벽 2시 교대 인원 부족</span>
+      </label>
+      <small>날씨는 현장 기록입니다. 실제로 재확인이 늘었을 때만 강도에 한 번 반영합니다.</small>
+    </section>
+  )
+}
+function Contact({ dirty, share }: { dirty: boolean; share: () => void }) {
+  const { live, send } = useLink()
+  const { go } = useBiz()
+  const [selected, choose] = useState(coverCrew[0].id)
+  return (
+    <section className="card panel dispatchPanel">
+      <div className="flex wrap">
+        <h2>A조 · 김민수</h2>
+        <span className={'tag ' + (dirty ? 'orange' : 'green')}>
+          {dirty ? '전달 전' : live.seen ? '근로자 확인 완료' : '전달 완료 · 확인 전'}
+        </span>
+      </div>
+      <small>4월 2일 야간 · 배정 {live.version}차 · 같은 브라우저</small>
+      {dirty ? (
+        <button className="primary" onClick={share}>
+          <Send /> 변경 배정 전달
+        </button>
+      ) : (
+        <button className="primary" onClick={() => go('me')}>
+          <HardHat /> 근로자 화면 보기 <ArrowRight />
+        </button>
+      )}
+      {dirty && <small>전달하면 근로자 화면의 검수·퇴근 시각이 갱신됩니다.</small>}
+      {live.cover ? (
+        <div className="callout">
+          <Check size={18} /> {person(live.cover).name} · 02:00–03:00 지원 확정
+        </div>
+      ) : (
+        (live.requested || live.conditions.shortage) && (
+          <div className="reliefBox">
+            <h3>
+              <Coffee />
+              {live.requested ? '근로자 휴게 지원 요청' : '새벽 2시 교대 공백'}
+            </h3>
+            <p>02:00–03:00 · 당일 미배정 A조 중 한 명을 선택하세요.</p>
+            <div className="row">
+              <select aria-label="휴게 지원자" value={selected} onChange={(e) => choose(e.target.value)}>
+                {coverCrew.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                disabled={dirty}
+                className="primary"
+                onClick={() =>
+                  send(
+                    { ...live, cover: selected, seen: false, version: live.version + 1 },
+                    '휴게 지원을 배정했습니다.',
+                  )
+                }
+              >
+                지원 확정
+              </button>
+            </div>
+          </div>
+        )
+      )}
+      <a href="#me" target="_blank" rel="noreferrer">
+        근로자 화면을 새 탭으로 열기 ↗
+      </a>
+    </section>
+  )
+}
+
+export function PortLab() {
+  const { go, show } = useBiz()
+  const { live, send } = useLink()
+  const [draft, setDraft] = useState<Scenario | null>(null)
+  const s = draft ?? live.conditions
+  const dirty = !sameConditions(s, live.conditions)
+  const r = simulate(s, live.cover)
+  function patch(v: Partial<Scenario>) {
+    setDraft({ ...s, ...v })
+  }
+  function share() {
+    send(
+      { ...live, conditions: s, version: live.version + 1, seen: false },
+      '근로자에게 배정을 전달했습니다.',
+    )
+    setDraft(null)
+  }
+  function clear() {
+    setDraft(null)
+    send(initialDispatch(), '입항과 배정을 기본 예시로 되돌렸습니다.')
+  }
+  return (
+    <div className="portLab gridFlow">
+      <div className="head flex wrap">
+        <div>
+          <h1>선박·근무 시뮬레이션</h1>
+          <p>4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다.</p>
+        </div>
+        <div className="row">
+          <button className="primary" onClick={() => go('stage')}>
+            <Presentation /> 발표 화면
+          </button>
+          <button className="outline" onClick={clear}>
+            <RotateCcw /> 처음부터
+          </button>
+          <button className="outline" onClick={() => go('data')}>
+            <FileSpreadsheet /> 가상 데이터
+          </button>
+        </div>
+      </div>
+      <Presets value={s} onChange={setDraft} />
+      <div className="dockGrid">
+        <div className="gridFlow labMain">
+          <section className="panel card timePanel">
+            <div className="flex wrap">
+              <h2>야간 근무 흐름</h2>
+              <small>
+                근무 {compact(r.duty)} · 익일 {time(r.end)} 퇴근
+              </small>
+            </div>
+            <div className="dockMetrics">
+              {[
+                [Hourglass, '실작업', compact(r.active)],
+                [Clock3, '현장 대기', compact(r.waiting)],
+                [Coffee, '실제 휴게', compact(r.rest)],
+              ].map(([Icon, title, value]) => {
+                const I = Icon as typeof Coffee
+                return (
+                  <div key={String(title)}>
+                    <small>
+                      <I size={15} />
+                      {String(title)}
+                    </small>
+                    <strong>{String(value)}</strong>
+                  </div>
+                )
+              })}
+            </div>
+            <Ribbon r={r} />
+            <div className={'callout ' + (!r.rest ? 'attention' : '')} aria-live="polite">
+              {!r.rest
+                ? '교대 공백으로 휴게 1시간이 현장 대기로 바뀝니다. 지원자 한 명을 배정해 보세요.'
+                : r.late
+                  ? '입항 ' + s.slip + '분 지연 → 대기 ' + r.late + '분 추가 → ' + time(r.end) + ' 퇴근'
+                  : live.cover
+                    ? '새벽 2시에 ' +
+                      person(live.cover).name +
+                      ' 검수원이 인수합니다. 1시간 휴게를 확보했습니다.'
+                    : s.recheck
+                      ? '표식 재확인으로 첫 검수 강도가 4점에서 5점으로 높아졌습니다.'
+                      : '03시 검수 전 한 시간의 휴게가 잡혀 있습니다.'}
+            </div>
+          </section>
+          <PortCalls r={r} />
+          <section className="panel card loadsPanel">
+            <div className="flex wrap">
+              <h2>업무 부담과 피로 요인</h2>
+              <button className="link" onClick={() => show({ kind: 'formula', r })}>
+                <HelpCircle /> 계산 기준
+              </button>
+            </div>
+            <div className="calcGrid">
+              <div>
+                <small>검수 시간 × 작업 강도</small>
+                <strong>
+                  {num(r.work)}
+                  <em> 점·시간</em>
+                </strong>
+                <small>
+                  예상 {plannedWork} 대비 {deltaText(r.work - plannedWork)}
+                </small>
+              </div>
+              <div>
+                <small>호출 대기 포함 · 가설</small>
+                <strong>
+                  {num(r.load)}
+                  <em> 점·시간</em>
+                </strong>
+                <small>
+                  정상 {plannedLoad} 대비 {deltaText(r.diff)}%
+                </small>
+              </div>
+            </div>
+            <Rule>
+              호출 대기에 시간당 0.5점을 적용한 시연값입니다. 개인 피로는 근로자 본인만 확인합니다.
+            </Rule>
+          </section>
+        </div>
+        <div className="gridFlow labTools">
+          <Controls s={s} patch={patch} />
+          <Contact dirty={dirty} share={share} />
+          <button className="link" onClick={() => go('home')}>
+            월간 피로·휴게 통계 <ChevronRight />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Presets({ value, onChange }: { value: Scenario; onChange: (s: Scenario) => void }) {
+  const icons = [Sun, Wind, Clock3, CloudRain]
+  return (
+    <div className="presets" role="group" aria-label="시연 조건">
+      {Object.entries(cases).map(([name, v], i) => {
+        const Icon = icons[i]
+        return (
+          <button key={name} aria-pressed={sameConditions(value, v)} onClick={() => onChange({ ...v })}>
+            <Icon />
+            {name}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
