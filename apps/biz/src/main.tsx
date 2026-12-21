@@ -19,7 +19,9 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
-import { empty, records, requests, type Month, type Store } from './model.ts'
+import { ScheduleBoard, Intensity } from './Monthly.tsx'
+import { ReviewExchange, pendingTotal } from './Exchange.tsx'
+import { empty, records, type Month, type Store } from './model.ts'
 import { Actions, Assign, Planner } from './Planning.tsx'
 import { Help, Dashboard, Analysis } from './Overview.tsx'
 import { Workers, Worker, Log, Inbox, Correction } from './Personnel.tsx'
@@ -37,6 +39,7 @@ import { HistoryPage } from './History.tsx'
 import { LinkState, useDispatchState } from './link.tsx'
 import { initialDispatch } from './operations.ts'
 import './portLab.css'
+import './monthly.css'
 
 const storage = 'swimpyo.biz.demo.v1'
 const links = [
@@ -46,7 +49,7 @@ const links = [
   { key: 'port', name: '선박·근무 연동', icon: Ship },
   { key: 'plan', name: '근무 편성', icon: CalendarDays },
   { key: 'staff', name: '근무 기록', icon: UsersRound },
-  { key: 'inbox', name: '정정 요청', icon: FilePenLine },
+  { key: 'inbox', name: '근무 조정·정정', icon: FilePenLine },
   { key: 'data', name: '가상 데이터', icon: Database },
 ] as const
 function initial() {
@@ -64,6 +67,10 @@ function Content({ page }: { page: Page }) {
       return <PortLab />
     case 'data':
       return <HistoryPage />
+    case 'intensity':
+      return <Intensity />
+    case 'schedule':
+      return <ScheduleBoard />
     case 'home':
       return <Dashboard />
     case 'analysis':
@@ -80,6 +87,8 @@ function Content({ page }: { page: Page }) {
 }
 function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   switch (m.kind) {
+    case 'exchange':
+      return <ReviewExchange id={m.id} />
     case 'formula':
       return <Formula r={m.r} />
     case 'export':
@@ -117,13 +126,17 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   }
 }
 const fromURL = (): Page =>
-  location.hash === '#stage'
-    ? 'stage'
-    : location.hash === '#me'
-      ? 'me'
-      : location.hash === '#demo'
-        ? 'demo'
-        : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
+  location.hash === '#intensity'
+    ? 'intensity'
+    : location.hash === '#schedule'
+      ? 'schedule'
+      : location.hash === '#stage'
+        ? 'stage'
+        : location.hash === '#me'
+          ? 'me'
+          : location.hash === '#demo'
+            ? 'demo'
+            : links.find((l) => l.key === location.hash.slice(1))?.key || 'home'
 function App() {
   const [month, change] = useState<Month>(() => {
       try {
@@ -132,6 +145,7 @@ function App() {
         return 4
       }
     }),
+    [night, setNight] = useState(() => (month === 4 ? 9 : 13)),
     [day, setDay] = useState(7),
     [page, setPage] = useState<Page>(fromURL)
   const [data, update] = useState<Store>(initial),
@@ -183,6 +197,7 @@ function App() {
   }, [msg])
   const changeMonth = (m: Month) => {
     change(m)
+    setNight(m === 4 ? 9 : 13)
     setDay(7)
     try {
       sessionStorage.setItem(storage + '.month', String(m))
@@ -202,7 +217,7 @@ function App() {
   }
   const active = page === 'demo' ? 4 : month
   const logs = records(active, data.edits)
-  const pending = requests(month, data).filter((q) => !data.decisions[q.requestId]).length
+  const pending = pendingTotal(month, data, link.live.requested && !link.live.cover)
   const next = active + 1
   return (
     <LinkState.Provider value={link}>
@@ -214,6 +229,8 @@ function App() {
           data,
           logs,
           day,
+          night,
+          setNight,
           setDay,
           selectedTeam,
           page,
@@ -254,7 +271,14 @@ function App() {
                   <div key={key}>
                     {i === 0 && <small>운영 분석</small>}
                     {i === 3 && <small>근무 관리</small>}
-                    <button aria-current={key === page ? 'page' : undefined} onClick={() => go(key)}>
+                    <button
+                      aria-current={
+                        key === page || (key === 'home' && (page === 'intensity' || page === 'schedule'))
+                          ? 'page'
+                          : undefined
+                      }
+                      onClick={() => go(key)}
+                    >
                       <Icon />
                       {name}
                       {key === 'inbox' && pending > 0 && <span>{pending}</span>}
@@ -318,7 +342,7 @@ function App() {
                   </span>
                   <button
                     className="icon bell"
-                    aria-label={'정정 요청 ' + pending + '건'}
+                    aria-label={'근무 조정·정정 요청 ' + pending + '건'}
                     onClick={() => go('inbox')}
                   >
                     <Bell size={20} />

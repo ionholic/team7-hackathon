@@ -70,17 +70,23 @@ function seed(month: Month) {
     const start = Math.floor((d - 1) / 5) * 3
     for (let k = 0; k < 6; k++) {
       const staff = team[(start + k) % 10].id
-      const high = k < (d > 30 ? 0 : d % 3 ? 3 : 2),
-        expected = high ? 4 : 3
+      // 이번 시연의 작업 지시서에서만 개별 번호·봉인 확인을 4점으로 놓는다.
+      const itemCheck = k < (d > 30 ? 0 : d % 3 ? 3 : 2)
+      const expected = itemCheck ? 4 : 3
+      const high = expected >= 4
       const anchor = d === 2 && k === 0
       // 조별 여건이 다른 가상 사례. A조는 재확인, D조는 물량 감소가 더 잦다.
       const variance = (d * 7 + k * 3 + month) % 10
       const crewIndex = teams.indexOf(groupAt(d))
       const delta =
         variance < [8, 4, 6, 1, 3][crewIndex] ? 1 : variance >= 10 - [0, 2, 1, 5, 1][crewIndex] ? -1 : 0
-      const actual = d === 4 && k === 1 ? 4 : anchor ? 5 : expected + delta
+      const verified = d === 4 && k === 1 ? 0 : anchor ? 1 : delta
+      // 가상 작업일지의 예외는 한 구간에 한 번만 반영한다. 횟수에 비례해 더하지 않는다.
+      const checks = verified === 1 ? 2 + ((month + d * 3 + k) % 5) : 0
+      const reduced = verified === -1
+      const actual = expected + Number(checks > 0) - Number(reduced)
       const first = anchor || crewIndex === 0 ? 300 : 300 - ((d + k * 3) % 4) * 15
-      const memo =
+      const note =
         actual === 5
           ? {
               wind: '강풍으로 화물 표식 재확인',
@@ -88,10 +94,11 @@ function seed(month: Month) {
               clear: '화물 번호 추가 대조',
             }[siteWeather(month, d)]
           : actual > expected
-            ? '추가 대조 작업'
+            ? ['목록과 수량 재대조', '화물 표기 재확인', '인수 전 수량 재집계'][(d + k) % 3]
             : actual < expected
-              ? '물량 감소'
+              ? '물량 감소로 일부 구간만 검수'
               : '일지 확인'
+      const memo = checks ? note + ' ' + checks + '회' : note
       rows.push({
         id: iso(month, d) + '_' + staff,
         month,
@@ -286,6 +293,7 @@ export type Walkthrough = {
   priorPlan?: { job: Sailing; action?: Action }
 }
 export type Store = {
+  exchanges?: import('./exchange.ts').Exchange[]
   edits: Record<string, Edit>
   decisions: Record<string, Decision>
   plans: Record<number, Sailing[]>
@@ -374,7 +382,7 @@ export function requests(month: Month, data?: Store): Ticket[] {
 
 export function decide(data: Store, q: Ticket, status: Decision['status'], reason: string): Store {
   if (data.decisions[q.requestId] || (status === '반려' && !reason.trim())) return data
-  const memo = reason.trim() || '현장 일지와 대조 완료'
+  const memo = reason.trim() || q.memo || '현장 일지와 대조 완료'
   const edits = status === '승인' ? { ...data.edits, [q.log.id]: { ...q.proposal, memo } } : data.edits
   return { ...data, edits, decisions: { ...data.decisions, [q.requestId]: { status, reason: memo } } }
 }

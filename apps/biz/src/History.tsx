@@ -111,7 +111,7 @@ export function HistoryPage() {
                       '출항',
                       '배정 보기',
                     ]
-                  : ['근무일', '검수원', '날씨', '실작업', '대기', '휴게', '실제 부담', '상세']
+                  : ['근무일', '검수원', '날씨', '퇴근', '실작업', '대기', '휴게', '실제 부담', '상세']
                 ).map((t) => (
                   <th key={t}>{t}</th>
                 ))}
@@ -148,7 +148,7 @@ export function HistoryPage() {
                       </td>
                     </tr>
                   ))
-                : shifts.slice(start, end).map(({ e, date, wait, rest, sky }) => (
+                : shifts.slice(start, end).map(({ e, date, wait, rest, sky, end: finish }) => (
                     <tr key={e.id}>
                       <td>{date.slice(5)}</td>
                       <td>
@@ -159,6 +159,7 @@ export function HistoryPage() {
                         {sky.name}
                         <small>풍속 {sky.speed} m/s</small>
                       </td>
+                      <td className={finish > 1800 ? 'warn' : ''}>익일 {time(finish)}</td>
                       <td>{compact(e.first + e.last)}</td>
                       <td>{compact(wait)}</td>
                       <td>

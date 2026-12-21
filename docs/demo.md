@@ -1,5 +1,7 @@
 # 쉼표 비즈 시연 자료
 
+[월별 비교와 근무 조정 점검표](monthly.md) · [입항·근무 시간표](https://ionholic.github.io/team7-hackathon/#schedule) · [작업 강도 근거](https://ionholic.github.io/team7-hackathon/#intensity) · [교체 요청 검토](https://ionholic.github.io/team7-hackathon/#inbox)
+
 [월간 대시보드](https://ionholic.github.io/team7-hackathon/) · [연결 시연 시작](https://ionholic.github.io/team7-hackathon/#demo) · [이 자료 편집](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) · [기능과 데이터 기준](../apps/biz/README.md)
 
 **발표에서 보여 줄 판단**은 새벽 2시에 휴게 지원 인력을 어디에 먼저 배치할지입니다. 광양항 제품부두와 아르고마린토탈㈜의 검수원 50명을 가정한 예시입니다.
@@ -38,7 +40,7 @@
 
 - **10명씩 5개 조인데 조별 피로 수치는 왜 비어 있나요?** 조에 배정된 인원과 전후 응답에 동의한 인원은 다릅니다. 참여자 10명 이상이 확인되지 않는 조의 피로 수치는 숨깁니다.
 - **작업 부담이 높으면 피로가 높다고 판단하나요?** 작업 부담은 실제 작업 시간에 작업 강도를 곱한 값의 합입니다. 개인 피로나 건강 상태를 판정하지 않습니다.
-- **다른 휴대폰으로 승인 결과가 전송되나요?** 이번 시연은 한 브라우저 탭 안에서 두 역할을 바꿉니다. 저장한 값은 본인 브라우저에만 남습니다.
+- **다른 휴대폰으로 승인 결과가 전송되나요?** 한 브라우저의 두 탭 또는 한 탭의 역할 전환으로 시연합니다. 저장한 값은 본인 브라우저에만 남습니다.
 
 ## 반복 시연과 편집
 

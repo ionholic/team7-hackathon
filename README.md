@@ -1,5 +1,7 @@
 # 7팀 해커톤 · 쉼표 × 쉼표 비즈
 
+[월별 비교와 근무 조정 점검표](docs/monthly.md) · [입항·근무 시간표](https://ionholic.github.io/team7-hackathon/#schedule) · [작업 강도 근거](https://ionholic.github.io/team7-hackathon/#intensity) · [교체 요청 검토](https://ionholic.github.io/team7-hackathon/#inbox)
+
 [**발표 화면 바로 열기**](https://ionholic.github.io/team7-hackathon/#stage) · [관리자 시뮬레이션](https://ionholic.github.io/team7-hackathon/#port) · [근로자 쉼표](https://ionholic.github.io/team7-hackathon/#me) · [가상 데이터](https://ionholic.github.io/team7-hackathon/#data)
 
 [**월간 대시보드**](https://ionholic.github.io/team7-hackathon/) · [**역할 전환 시연**](https://ionholic.github.io/team7-hackathon/#demo) · [시연 자료](docs/demo.md) · [자료 바로 편집](https://github.com/ionholic/team7-hackathon/edit/main/docs/demo.md) · [전체 파일 편집기](https://github.dev/ionholic/team7-hackathon)

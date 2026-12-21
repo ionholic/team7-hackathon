@@ -187,6 +187,9 @@ export const operationalHeaders = [
   '날씨',
   '평균 풍속(m/s)',
   '시간당 강수(mm)',
+  '예상 작업 근거',
+  '시연 원본 작업일지',
+  '06시 이후 추가 대기(분)',
 ]
 export const callHeaders = [
   '항차 키',
@@ -205,6 +208,21 @@ export const callHeaders = [
   '실제 출항',
   '검수원 수',
 ]
+// 두 번째 항차가 준비 여유를 넘긴 가상 사례. 검수 소요시간과 휴게는 고정한다.
+const longDelays: Record<string, number> = {
+  '2026-04-09': 90,
+  '2026-04-16': 45,
+  '2026-04-21': 60,
+  '2026-04-25': 75,
+  '2026-04-28': 45,
+  '2026-05-05': 45,
+  '2026-05-08': 60,
+  '2026-05-13': 90,
+  '2026-05-21': 45,
+}
+export function shiftEnd(e: Entry) {
+  return 1800 + Math.max(0, (longDelays[iso(e.month, e.day)] ?? 0) - 30)
+}
 export function buildHistory(rows: Entry[]) {
   const calls = new Map<string, Call & { count: number }>()
   const shifts = rows.map((e) => {
@@ -212,7 +230,8 @@ export function buildHistory(rows: Entry[]) {
     const fixed = e.day === 2 || e.day === 4
     const sky = weather[siteWeather(e.month, e.day)]
     function attach(n: number, leg: 'first' | 'second', kind: string, minutes: number) {
-      const lateness = fixed ? 0 : [-15, 0, 15, 30][(n + e.day + e.month) % 4]
+      const drift = fixed ? 0 : [-15, 0, 15, 30][(n + e.day + e.month) % 4]
+      const lateness = leg === 'second' ? (longDelays[date] ?? drift) : drift
       const c = callInfo(date, n, leg, kind, lateness, minutes)
       const prior = calls.get(c.id)
       calls.set(c.id, {
@@ -224,8 +243,9 @@ export function buildHistory(rows: Entry[]) {
     const first = attach(vesselNumber(e), 'first', cargo(e), e.first)
     const last = attach(handover(e), 'second', '벌크', e.last)
     const rest = shiftRest(e),
-      wait = 660 - e.first - e.last - rest
-    return { date, e, sky, first, last, rest, wait }
+      end = shiftEnd(e),
+      wait = end - onDuty - e.first - e.last - rest
+    return { date, e, sky, first, last, rest, wait, end }
   })
   return {
     shifts,
@@ -236,12 +256,12 @@ export type History = ReturnType<typeof buildHistory>
 export function shiftTable(h: History) {
   return [
     operationalHeaders,
-    ...h.shifts.map(({ date, e, sky, first, last, rest, wait }) => [
+    ...h.shifts.map(({ date, e, sky, first, last, rest, wait, end }) => [
       e.id,
       e.staff,
       person(e.staff).team,
       stamp(date, onDuty),
-      stamp(date, 1800),
+      stamp(date, end),
       first,
       last,
       e.first,
@@ -258,6 +278,9 @@ export function shiftTable(h: History) {
       sky.name,
       sky.speed,
       sky.rain,
+      e.expected === 4 ? '컨테이너 번호·봉인 대조' : '벌크 수량·외관 대조',
+      raw[e.month].find((r) => r.id === e.id)?.memo ?? '',
+      end - 1800,
     ]),
   ]
 }

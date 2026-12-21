@@ -83,13 +83,14 @@ let nights = 0,
   blocks = 0
 for (const p of people) {
   const rows = [['기준일', '잠든 시각', '깬 시각', '구간(분)', '가상 출처']]
-  const work = new Set(logs.filter((e) => e.staff === p.id).map((e) => e.id.slice(0, 10)))
+  const work = new Map(h.shifts.filter((s) => s.e.staff === p.id).map((s) => [s.date, s.end - 1440]))
   for (let date = '2026-04-01'; date <= '2026-05-31'; date = offsetDate(date, 1)) {
     const intervals = daySleep(p.id, date)
     const m = mergedSleep(intervals)
     assert(m.minutes > 0 && m.minutes <= 540)
     for (const b of intervals) {
-      if (work.has(offsetDate(date, -1))) assert(b.start >= 360)
+      const end = work.get(offsetDate(date, -1))
+      if (end) assert(b.start >= end)
       assert(b.end <= 1140)
       rows.push([
         date,

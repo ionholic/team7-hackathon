@@ -29,10 +29,11 @@ test('61개 야간조 날짜, 366개 근무와 182개 항차의 양방향 연결
     assert.equal(byId.get(first).date, date)
     assert.equal(byId.get(last).date, date)
     assert.notEqual(first, last)
-    assert.equal(e.first + e.last + wait + rest, 660)
+    const over = Math.max(0, byId.get(last).arrival - byId.get(last).eta - 30)
+    assert.equal(e.first + e.last + wait + rest, 660 + over)
     assert(wait >= 0 && rest >= 0)
     assert(byId.get(first).finish >= 1140 + e.first)
-    assert.equal(byId.get(last).finish, 1800)
+    assert.equal(byId.get(last).finish, 1800 + over)
   }
   for (const c of history.calls) {
     assert.equal(history.shifts.filter((x) => x.first === c.id || x.last === c.id).length, c.count)
@@ -104,7 +105,7 @@ test('교대자 배정은 휴게만 복원하고 퇴근과 실제 검수는 유�
   assert.deepEqual(sleepPlan(r.end), { start: 1950, end: 2370 })
 })
 test('기기 50개 · 3,050일 · 수면은 전날 실제 야간 근무와 겹치지 않고 월말을 넘김', () => {
-  const occupied = new Set(all.map((e) => e.id))
+  const occupied = new Map(history.shifts.map((s) => [s.e.id, s.end - 1440]))
   let total = 0
   for (const p of people)
     for (let d = '2026-04-01'; d <= '2026-05-31'; d = offsetDate(d, 1)) {
@@ -112,7 +113,8 @@ test('기기 50개 · 3,050일 · 수면은 전날 실제 야간 근무와 겹�
       const sum = mergedSleep(blocks)
       assert.equal(blocks.length, sum.blocks.length)
       assert(sum.minutes > 0 && sum.minutes <= 540)
-      if (occupied.has(offsetDate(d, -1) + '_' + p.id)) assert(blocks[0].start >= 360)
+      const end = occupied.get(offsetDate(d, -1) + '_' + p.id)
+      if (end) assert(blocks[0].start >= end)
       for (const b of blocks) {
         assert.equal(
           Date.parse(stamp(d, b.end)) - Date.parse(stamp(d, b.start)),

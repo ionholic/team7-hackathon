@@ -1,3 +1,5 @@
+import { gradeTasks } from './monthly.ts'
+import { waiting, sameShift } from './exchange.ts'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -99,6 +101,7 @@ export function Planner() {
             <span className="tag blue">선박 {shift.length}건</span>
           </div>
           {shift.map((s) => {
+            const change = waiting(data).find((x) => sameShift(x, s))
             const a = actions.find((a) => a.key === keyOf(s))
             return (
               <article className="job" key={keyOf(s)}>
@@ -113,19 +116,29 @@ export function Planner() {
                   {s.code} · {s.voyage}항차 · {s.berth}
                 </small>
                 <dl>
-                  <dt>검수 시간</dt>
+                  <dt>배정 시간</dt>
                   <dd>{span(s)}</dd>
                   <dt>화물</dt>
                   <dd>
                     {s.cargo} · {s.team}조
                   </dd>
                   <dt>예상 강도</dt>
-                  <dd>{s.grade} / 5</dd>
+                  <dd>
+                    {s.grade} / 5 · {gradeTasks[s.grade]}
+                  </dd>
                   <dt>배정 / 필요</dt>
                   <dd>
                     {s.crew.length} / {s.need}명
                   </dd>
                 </dl>
+                {change && (
+                  <button
+                    className="switchNotice"
+                    onClick={() => show({ kind: 'exchange', id: change.id })}
+                  >
+                    {person(change.staff).name} · 교체 요청 검토 <ArrowRight size={15} />
+                  </button>
+                )}
                 {s.confirmed && (
                   <p className="names">{s.crew.map((id) => person(id).name).join(' · ')}</p>
                 )}
@@ -383,6 +396,9 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
                 </select>
               </label>
             </div>
+            <small>
+              예상 {grade}점 · {gradeTasks[grade]} (가상 기준)
+            </small>
             <div className="flex wrap">
               <h3>
                 선택 {crew.length} / {need}명
