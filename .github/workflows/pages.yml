@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths: ['apps/biz/**', '.github/workflows/pages.yml']
   workflow_dispatch:
+  schedule:
+    - cron: '17 */2 * * *'
 
 permissions:
   contents: read
@@ -28,6 +30,9 @@ jobs:
           cache-dependency-path: apps/biz/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: 공개 선석표와 광양시 기상 관측 갱신
+        if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
+        run: node --experimental-strip-types scripts/refresh-port.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

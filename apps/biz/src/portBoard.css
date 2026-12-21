@@ -1,0 +1,596 @@
+.pw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.pwBetween,
+.pwLabel,
+.pwWx,
+.pwTicks,
+.pwStation,
+.pwNumbers,
+.pwStation > span,
+.pwDate,
+.pwSources,
+.pwSearch,
+.pwToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pwBetween,
+.pwTicks {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pwHeader small,
+.pwLine small,
+.pwList > small {
+  display: block;
+  margin-top: 4px;
+}
+.pwStation {
+  position: relative;
+  background: linear-gradient(110deg, #0b293f, #12495d 65%, #21666b);
+  color: #fff;
+  padding: 20px 24px;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  gap: 3%;
+  min-height: 105px;
+}
+.pwStation .port {
+  width: 32%;
+  max-height: 100%;
+  opacity: 0.9;
+}
+.pwStationName {
+  display: grid;
+  gap: 3px;
+  font-size: 16px;
+}
+.pwStationName span {
+  font-size: 13px;
+  color: #cae6ec;
+}
+.pwStation strong {
+  font-size: 36px;
+  letter-spacing: -0.05em;
+}
+.pwStation > span {
+  color: #dcf2f5;
+  gap: 6px;
+  font-size: 14px;
+}
+.pwStation > span svg {
+  width: 18px;
+  color: #89e4db;
+}
+.pwStation > span b {
+  color: white;
+  font-size: 17px;
+}
+.pwWarning {
+  background: #fff0d9;
+  color: #8c431a;
+  border-radius: 10px;
+  padding: 12px;
+}
+.pwDate,
+.pwToggle,
+.pwSearch {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 10px;
+  gap: 2px;
+  padding: 3px;
+}
+.pwDate button,
+.pwToggle button {
+  min-height: 31px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.pwDate button:hover,
+.pwToggle button:hover {
+  background: var(--wash);
+}
+.pwPeriod {
+  margin-top: 3px;
+}
+.pwToggle button[aria-pressed='true'] {
+  background: #11344a;
+  color: white;
+}
+.pwPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.pwShift {
+  --bar: #0b9588;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  text-align: left;
+  justify-content: flex-start;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: white;
+  gap: 10px;
+  padding: 19px 22px;
+  min-width: 0;
+}
+.pwShift.N {
+  --bar: #4668c8;
+}
+.pwShift[aria-pressed='true'],
+.pwShift:hover {
+  border-color: var(--bar);
+  box-shadow: inset 0 0 0 1px var(--bar);
+}
+.pwLabel {
+  font-size: 19px;
+  font-weight: 750;
+  gap: 7px;
+}
+.pwLabel small {
+  font-weight: 510;
+}
+.pwLabel svg {
+  color: #e39b24;
+  width: 21px;
+}
+.N .pwLabel svg {
+  color: var(--bar);
+}
+.pwGrade {
+  border-radius: 7px;
+  color: var(--teal);
+  padding: 6px 12px;
+  background: #e2f5f1;
+  font-size: 15px;
+  font-weight: 750;
+}
+.pwGrade[data-grade='높음'],
+.pwFlag {
+  background: #fff0e2;
+  color: #ab4318;
+}
+.pwGrade[data-grade='확인 필요'] {
+  background: #f1f4f7;
+  color: #475e71;
+}
+.pwNumbers {
+  gap: 14px;
+  flex-wrap: wrap;
+  color: #4b6779;
+  font-weight: 500;
+  font-size: 14px;
+}
+.pwNumbers strong {
+  font-size: 30px;
+  color: var(--ink);
+  font-weight: 750;
+  line-height: 1.1;
+}
+.pwNumbers em {
+  font-size: 16px;
+  font-style: normal;
+  margin-left: 3px;
+}
+.pwBars {
+  display: flex;
+  gap: 4px;
+  height: 56px;
+  margin-top: 6px;
+}
+.pwBars > span {
+  position: relative;
+  display: flex;
+  align-items: end;
+  flex: 1;
+  background: #eff4f8;
+  border-radius: 4px;
+}
+.pwBars i {
+  width: 100%;
+  background: var(--bar);
+  border-radius: 4px;
+}
+.pwBars u,
+.pwLegend i {
+  display: inline-block;
+  background: #ff9b36;
+  border: 1px solid white;
+  border-radius: 50%;
+  height: 10px;
+  width: 10px;
+}
+.pwBars u {
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 5px);
+}
+.pwTicks,
+.pwWx {
+  color: #52687c;
+  font-weight: 500;
+  font-size: 13px;
+}
+.pwTicks {
+  margin-top: -6px;
+}
+.pwWx {
+  border-top: 1px solid #e4ecf2;
+  padding-top: 10px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+}
+.pwWx svg {
+  margin-right: 2px;
+}
+.pwLegend {
+  margin-top: -6px;
+  align-items: start;
+}
+.pw details summary {
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 660;
+  cursor: pointer;
+}
+.pwLegend details[open] {
+  width: 100%;
+  padding: 15px;
+  background: white;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.pwLegend p {
+  margin-top: 8px;
+}
+.pwFocus {
+  background: #e4f4f1;
+  border-radius: 14px;
+  padding: 15px 21px;
+}
+.pwFocus h3 {
+  color: #005d58;
+  font-size: 17px;
+}
+.pwFocus p {
+  font-size: 14px;
+  margin-top: 3px;
+}
+.pwFocus .pwFlag {
+  width: fit-content;
+  background: none;
+  color: #944018;
+  font-weight: 600;
+  max-width: 70ch;
+}
+.pwHourly {
+  margin-top: -5px;
+}
+.pwHourly > div {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+}
+.pwHourly > div > div {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr) 1.45fr 1fr;
+  gap: 6px;
+  padding: 9px 14px;
+  border-bottom: 1px solid #e4edf3;
+  font-size: 14px;
+}
+.pwHourly b:last-child {
+  color: #a83c14;
+}
+.pwList {
+  padding: 20px 23px;
+}
+.pwList h2 span {
+  color: var(--teal);
+}
+.pwList .pwBetween {
+  margin-bottom: 16px;
+}
+.pwSearch {
+  padding: 0 9px;
+  color: #567084;
+  max-width: 100%;
+}
+.pwSearch input {
+  border: 0;
+  padding: 7px 0;
+  width: 135px;
+  min-height: 35px;
+  height: 37px;
+  font-size: 14px;
+}
+.pwLine {
+  display: grid;
+  grid-template-columns: 1.55fr 0.55fr 1fr 1fr 0.8fr 0.8fr;
+  align-items: center;
+  padding: 13px 12px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.pwLine em {
+  display: none;
+}
+.pwLine span:first-child {
+  display: grid;
+}
+.pwLine small {
+  font-size: 12px;
+}
+.pwLabels {
+  border: 0;
+  background: var(--wash);
+  font-weight: 650;
+  color: #536979;
+  border-radius: 8px;
+  padding-block: 10px;
+}
+.pwLine b[data-state='접안 중'] {
+  color: #007268;
+}
+.pwLine b[data-state='예정'] {
+  color: #4262b1;
+}
+.pwList > small {
+  margin-top: 17px;
+}
+.pwEmpty {
+  text-align: center;
+  padding: 25px;
+}
+.pwEmpty button {
+  margin-left: 9px;
+}
+.pwSources {
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #526779;
+  gap: 8px 16px;
+}
+.pw a {
+  color: var(--teal);
+}
+@media (max-width: 1250px) {
+  .pwStation .port {
+    width: 25%;
+  }
+  .pwStation {
+    gap: 2%;
+  }
+  .pwShift {
+    padding: 16px;
+  }
+  .pwNumbers {
+    gap: 8px;
+  }
+  .pwWx {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1100px) {
+  .pwStation .port {
+    display: none;
+  }
+  .pwStation {
+    justify-content: space-between;
+  }
+  .pwLine {
+    grid-template-columns: 1.3fr 0.55fr 1fr 1fr 0.68fr 0.75fr;
+    gap: 7px;
+  }
+  .pwLabel {
+    font-size: 17px;
+  }
+  .pwNumbers > span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 810px) {
+  .pwPair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .pwBars {
+    height: 43px;
+  }
+  .pwHourly > div > div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pwLine {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 7px;
+    padding: 15px 0;
+  }
+  .pwLabels {
+    display: none;
+  }
+  .pwLine em {
+    display: inline;
+    font-style: normal;
+    color: #5b7488;
+    font-size: 12px;
+  }
+  .pwLine > span:nth-child(even) {
+    text-align: right;
+  }
+  .pwLine > span:first-child {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pwLine > span:nth-child(2) {
+    grid-row: 3;
+    text-align: left;
+  }
+  .pwLine > span:nth-child(3) {
+    grid-column: 1;
+  }
+  .pwLine > span:nth-child(5) {
+    text-align: right;
+  }
+  .pwLine > span:last-child {
+    text-align: left;
+  }
+  .pwList {
+    padding: 16px;
+  }
+  .pwStation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 18px;
+  }
+  .pwStation strong {
+    justify-self: end;
+    font-size: 29px;
+  }
+  .pwStation > span b {
+    font-size: 15px;
+  }
+  .pwStation > span {
+    font-size: 13px;
+  }
+  .pwList .row {
+    flex-basis: 100%;
+  }
+  .pwList .pwSearch {
+    flex: 1;
+  }
+  .pwSearch input {
+    min-width: 0;
+    width: 100%;
+  }
+  .pwList .pwToggle {
+    flex-shrink: 0;
+  }
+  .pwShift {
+    gap: 8px;
+  }
+  .pwFocus {
+    padding: 16px;
+  }
+}
+@media (max-width: 530px) {
+  .pw {
+    gap: 13px;
+  }
+  .pwHeader .row {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pwBetween.pwPeriod h2 {
+    font-size: 18px;
+  }
+  .pwDate {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pwStationName {
+    font-size: 14px;
+  }
+  .pwStationName span {
+    font-size: 12px;
+  }
+  .pwStation > span {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px;
+  }
+  .pwStation > span b {
+    grid-column: 2;
+  }
+  .pwStation {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .pwLine {
+    font-size: 13px;
+  }
+  .pwLine em {
+    display: block;
+  }
+  .pwList .pwSearch,
+  .pwList .pwToggle {
+    flex-basis: 100%;
+  }
+  .pwToggle button {
+    flex: 1;
+  }
+  .pwGrade {
+    font-size: 13px;
+    padding: 5px 9px;
+  }
+  .pwLabel small {
+    font-size: 12px;
+  }
+  .pwNumbers strong {
+    font-size: 24px;
+  }
+  .pwShift {
+    padding: 14px;
+  }
+  .pwFocus .outline {
+    width: 100%;
+  }
+  .pwHourly > div > div {
+    font-size: 12.5px;
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+  .pwHourly > div > div b:last-child {
+    grid-column: span 3;
+  }
+  .pwWx {
+    gap: 5px 10px;
+  }
+  .pwSources {
+    line-height: 1.8;
+  }
+}
+
+.labFold > summary {
+  cursor: pointer;
+  padding: 13px 16px;
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--teal);
+  font-weight: 650;
+  border-radius: 12px;
+}
+.labFold[open] > summary,
+.labFold[open] > .card {
+  margin-bottom: 14px;
+}
+
+.portLab .presets.trialPresets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.portLab .presets.trialPresets select {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+}
+@media (max-width: 610px) {
+  .portLab .presets.trialPresets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portLab .presets.trialPresets select {
+    grid-column: 1/-1;
+  }
+}

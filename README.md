@@ -2,7 +2,7 @@
 
 같은 야간조라도 재확인 작업이 늘거나 배가 늦으면 검수 강도와 퇴근 시각이 달라집니다. **쉼표**에서 검수원은 실제 작업과 본인이 기록한 수면·피로를 함께 돌아보고 다음 잠을 계획합니다. **쉼표 비즈**에서 관리자는 동의 집단의 피로 변화와 개인별 업무 배정을 비교해 다음 근무를 조정합니다.
 
-광양항 제품부두를 배경으로 만든 2026년 가상 사례입니다. 선박, 검수원 50명, 현장 기록, 설문 수치는 시연용입니다.
+광양항 제품부두를 배경으로 만든 2026년 가상 사례입니다. [선박과 날씨](docs/port-board.md)는 별도로 KIT 공개 일정, 기상청 광양시 관측과 Open-Meteo 예보를 사용합니다. 그 밖의 선박, 검수원 50명, 현장 기록, 설문 수치는 시연용입니다.
 
 ## 공개 시연
 
@@ -17,7 +17,7 @@
 3. **월간 분석**에서 4월의 작업 부담과 전후 피로를 확인합니다. **5월 편성안 비교**를 열어 원안과 개선안을 검토하고 확정합니다.
 4. 확정한 뒤 **근로자 배정 보기**에서 본인 배정을 확인합니다. **확정 일정으로 쉼표 열기**를 누르면 옆에 둔 `쉼표.html`이 열립니다. 기상 대표 조건은 **쉼표에서 이 조건 보기**로 이어 볼 수 있습니다.
 
-기존 [관리자 시뮬레이션](https://ionholic.github.io/team7-hackathon/#port), [근로자 배정 확인](https://ionholic.github.io/team7-hackathon/#me), [기록 정정과 휴게 실습](https://ionholic.github.io/team7-hackathon/#demo), [가상 데이터](https://ionholic.github.io/team7-hackathon/#data)도 열 수 있습니다. 개인 앱의 소스는 `apps/biz/public/쉼표.html`입니다. GitHub Pages와 개인 앱용 Vercel 사이트는 별도로 배포합니다.
+[선박과 날씨](https://ionholic.github.io/team7-hackathon/#port), [관리자 매뉴얼](https://ionholic.github.io/team7-hackathon/#guide), [야간 교대 실습](https://ionholic.github.io/team7-hackathon/#lab), [근로자 배정 확인](https://ionholic.github.io/team7-hackathon/#me), [기록 정정과 휴게 실습](https://ionholic.github.io/team7-hackathon/#demo), [가상 데이터](https://ionholic.github.io/team7-hackathon/#data)도 열 수 있습니다. 개인 앱의 소스는 `apps/biz/public/쉼표.html`입니다. GitHub Pages와 개인 앱용 Vercel 사이트는 별도로 배포합니다.
 
 ## 작업 자료
 
@@ -40,4 +40,4 @@ npm run build
 
 개발 서버는 같은 위치에서 `npm run dev`로 엽니다. 관리자 산출물은 `apps/biz/dist/index.html`입니다. 오프라인 통합 시연에서는 이를 `쉼표비즈.html`로 이름을 맞추고 별도 개인용 산출물 `쉼표.html`과 같은 폴더에 둡니다.
 
-가상 시연에는 실시간 항만 조회나 다른 기기로의 전송이 없습니다. 실제 근무표, 개인 수면·피로 원자료, 인증 정보는 저장소와 시연 화면에 올리지 않습니다.
+공개 조회는 HTTP로 제공되는 선박과 날씨 화면에서 이용합니다. 개인용 가상 시연의 배정은 같은 브라우저에서만 공유됩니다. 실제 근무표, 개인 수면·피로 원자료, 인증 정보는 저장소와 시연 화면에 올리지 않습니다.

@@ -1,0 +1,495 @@
+import { useEffect, useState } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  CloudRain,
+  Eye,
+  MoonStar,
+  RefreshCw,
+  Search,
+  Sun,
+  Wind,
+  ExternalLink,
+} from 'lucide-react'
+import { useBiz } from './ui.tsx'
+import { dayName, rosterMonths, duty, workers } from './roster.ts'
+import { openWatchRoster } from './RosterView.tsx'
+import { offsetDate } from './operations.ts'
+import { Port } from './Port.tsx'
+import {
+  clockAt,
+  estimate,
+  hr,
+  kitURL,
+  kmaURL,
+  graphURL,
+  kst,
+  meteoURL,
+  parseHourly,
+  parseSnapshot,
+  stampLabel,
+  workDate,
+  type DutyKind,
+  type Estimate,
+  type Forecast,
+  type Snapshot,
+} from './portBoard.ts'
+import './portBoard.css'
+
+function readCache(): Snapshot | null {
+  try {
+    return parseSnapshot(JSON.parse(localStorage.getItem('kit.public.1') || 'null'))
+  } catch {
+    return null
+  }
+}
+function useBoard() {
+  const [revision, reload] = useState(0),
+    [pending, busy] = useState(true)
+  const [snapshot, save] = useState(readCache),
+    [hours, forecast] = useState<Forecast[]>([])
+  const [error, warn] = useState(''),
+    [now, tick] = useState(Date.now)
+  useEffect(() => {
+    const job = new AbortController()
+    const get = async (path: string) => {
+      const r = await fetch(path, {
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: AbortSignal.any([job.signal, AbortSignal.timeout(12000)]),
+      })
+      if (!r.ok) throw Error(String(r.status))
+      return r.json()
+    }
+    busy(true)
+    warn('')
+    const data = get('./port.json')
+      .then(parseSnapshot)
+      .then((next) => {
+        if (job.signal.aborted) return
+        save(next)
+        try {
+          localStorage.setItem('kit.public.1', JSON.stringify(next))
+        } catch {
+          /* optional */
+        }
+      })
+      .catch(() => {
+        if (!job.signal.aborted) warn('선석표를 갱신하지 못했습니다. 저장된 내역과 원문을 확인하세요.')
+      })
+    const wx = get(meteoURL)
+      .then(parseHourly)
+      .then((h) => {
+        if (!job.signal.aborted) forecast(h)
+      })
+      .catch(() => {
+        if (!job.signal.aborted) forecast([])
+      })
+    Promise.all([data, wx]).then(() => {
+      if (!job.signal.aborted) {
+        busy(false)
+        tick(Date.now())
+      }
+    })
+    const id = setInterval(() => reload((i) => i + 1), 15 * 60000)
+    return () => {
+      job.abort()
+      clearInterval(id)
+    }
+  }, [revision])
+  return { pending, snapshot, hours, error, now, refresh: () => reload((x) => x + 1) }
+}
+
+const label = (type: DutyKind) => (type === 'D' ? '주간' : '야간')
+const display = (n: number | null | undefined, u: string) => (n == null ? '미제공' : n + u)
+function ShiftCard({
+  s,
+  selected,
+  max,
+  select,
+}: {
+  s: Estimate
+  selected: boolean
+  max: number
+  select: () => void
+}) {
+  const night = s.type === 'N',
+    wx = s.forecast
+  return (
+    <button
+      type="button"
+      className={'pwShift ' + s.type}
+      onClick={select}
+      aria-pressed={selected}
+      aria-label={label(s.type) + ' 근무 보기'}
+    >
+      <span className="pwBetween">
+        <span className="pwLabel">
+          {night ? <MoonStar /> : <Sun />} {label(s.type)}{' '}
+          <small>{night ? '20:00 – 익일 08:00' : '08:00 – 20:00'}</small>
+        </span>
+        <span className="pwGrade" data-grade={s.grade}>
+          {s.grade}
+        </span>
+      </span>
+      <span className="pwNumbers">
+        <strong>
+          {s.calls.length}
+          <em>척</em>
+        </strong>
+        <span>
+          평균 동시 접안 <b>{s.grade === '확인 필요' ? '미확정' : s.avg.toFixed(1) + '척'}</b>
+        </span>
+        <span>{s.perHour === null ? '물량 미확정' : '시간당 약 ' + Math.round(s.perHour) + '개'}</span>
+      </span>
+      <span className="pwBars" aria-hidden="true">
+        {s.grid.map((h) => (
+          <span
+            key={h.at}
+            title={clockAt(h.at) + ' · 평균 ' + h.value.toFixed(1) + '척 ' + h.flags.join(' ')}
+          >
+            <i style={{ height: h.value ? Math.max(4, (h.value / max) * 100) + '%' : '0%' }} />
+            {!!h.flags.length && <u />}
+          </span>
+        ))}
+      </span>
+      <span className="pwTicks">
+        {[0, 3, 6, 9, 12].map((h) => (
+          <span key={h}>{clockAt(s.start + hr * h).slice(0, 2)}시</span>
+        ))}
+      </span>
+      <span className="pwWx">
+        {wx.length === 12 ? (
+          <>
+            <span>
+              {Math.min(...wx.map((p) => p.temp))}~{Math.max(...wx.map((p) => p.temp))}°C
+            </span>
+            <span>
+              <Wind size={15} /> 최대 {Math.max(...wx.map((p) => p.wind))} m/s
+            </span>
+            <span>
+              <CloudRain size={15} /> {wx.reduce((n, p) => n + p.rain, 0).toFixed(1)} mm
+            </span>
+          </>
+        ) : (
+          <span>시간별 예보 {wx.length}/12시간 제공</span>
+        )}
+      </span>
+    </button>
+  )
+}
+export function PortBoard() {
+  const { go } = useBiz()
+  const { snapshot, pending, hours, refresh, error, now } = useBoard()
+  const [choice, choose] = useState(''),
+    [kind, pick] = useState<DutyKind>(() => {
+      const h = Number(kst(Date.now()).slice(11, 13))
+      return h >= 8 && h < 20 ? 'D' : 'N'
+    })
+  const [query, search] = useState(''),
+    [all, showAll] = useState(false)
+  const base = workDate(now),
+    date = choice || base
+  const feed = snapshot?.feed,
+    station = snapshot?.station
+  const stale =
+    !!feed && (now - Date.parse(feed.fetchedAt) > 6 * hr || Date.parse(feed.fetchedAt) > now + hr)
+  const old = station && now - Date.parse(station.time) > 6 * hr
+  const calls = feed?.vessels || []
+  const day = estimate(calls, hours, date, 'D'),
+    night = estimate(calls, hours, date, 'N'),
+    s = kind === 'D' ? day : night
+  const max = Math.max(3, ...day.grid.concat(night.grid).map((h) => h.value))
+  const rows = (all ? calls : s.calls).filter((v) =>
+    [v.name, v.voyage, v.berth].some((x) => x?.toLowerCase().includes(query.trim().toLowerCase())),
+  )
+  const person = rosterMonths.includes(date.slice(0, 7))
+    ? workers.find((p) => duty(date, p.group) === kind)
+    : undefined
+  const change = (d: string) => {
+    choose(d)
+    showAll(false)
+    search('')
+  }
+  const select = (t: DutyKind) => {
+    pick(t)
+    showAll(false)
+    search('')
+  }
+  const peak = s.peak
+  const peakEnd = s.grid.find((h) => h.at > peak.at && h.value < peak.value)?.at ?? s.end
+  return (
+    <div className="pw">
+      <div className="pwBetween pwHeader">
+        <div>
+          <h1>선박과 날씨</h1>
+          <small>허치슨포트광양(KIT) · 한국 시각 기준</small>
+        </div>
+        <div className="row wrap">
+          <button className="outline" onClick={() => go('guide')}>
+            <BookOpen /> 관리자 매뉴얼
+          </button>
+          <button className="primary" onClick={refresh} disabled={pending}>
+            <RefreshCw />
+            {pending ? '조회 중' : '새로고침'}
+          </button>
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="pwWarning">
+          {error}
+        </p>
+      )}
+      {stale && (
+        <p className="pwWarning">
+          선석표 수집 후 6시간이 지났거나 시각이 맞지 않습니다. 저장된 계획이므로{' '}
+          <a href={kitURL} target="_blank" rel="noreferrer">
+            터미널 원문
+          </a>
+          에서 변동을 확인하세요.
+        </p>
+      )}
+      <section className="pwStation">
+        <div className="pwStationName">
+          <b>광양시 {old ? '이전 관측' : '기상 관측'}</b>
+          <span>
+            {station
+              ? stampLabel(station.time) + ' · 기상청'
+              : pending
+                ? '관측 조회 중'
+                : '관측 자료 미제공'}
+          </span>
+        </div>
+        {station && (
+          <>
+            <strong>{station.temp}°C</strong>
+            <span>
+              <Wind /> 풍속 <b>{display(station.wind, ' m/s')}</b>
+            </span>
+            <span>
+              <Eye /> 시정 <b>{display(station.visibility, ' km')}</b>
+            </span>
+          </>
+        )}
+        <Port sky={station?.visibility != null && station.visibility < 1 ? 'fog' : 'clear'} />
+      </section>
+      <div className="pwBetween pwPeriod">
+        <h2>주야간 예상 업무 강도</h2>
+        <div className="pwDate">
+          <button
+            aria-label="이전 근무일"
+            disabled={date <= offsetDate(base, -1)}
+            onClick={() => change(offsetDate(date, -1))}
+          >
+            <ChevronLeft />
+          </button>
+          <button title="현재 근무일로 이동" onClick={() => change('')}>
+            {dayName(date)}
+            {base === date ? ' · 당일' : ''}
+          </button>
+          <button
+            aria-label="다음 근무일"
+            disabled={date >= offsetDate(base, 4)}
+            onClick={() => change(offsetDate(date, 1))}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
+      <div className="pwPair">
+        {[day, night].map((x) => (
+          <ShiftCard
+            key={x.type}
+            s={x}
+            max={max}
+            selected={x.type === kind}
+            select={() => select(x.type)}
+          />
+        ))}
+      </div>
+      <div className="pwBetween pwLegend">
+        <small>
+          막대는 1시간 평균 접안 척수 · <i /> 기상 확인 구간 · 막대 아래는 근무 중 예보
+        </small>
+        <details>
+          <summary>추정 기준</summary>
+          <p>
+            12시간 동안 선박별 접안 예정 시간이 겹친 만큼 더해 12로 나눕니다. 평균 2척 이상은 높음, 1척
+            이상은 보통입니다. 모든 항차의 물량이 있으면 각 선박의 물량을 접안 시간에 비례해 나눕니다.
+            시간당 90개 초과는 높음, 50개 초과는 최소 보통입니다. 물량 0은 미확정으로 보고 시간만
+            사용합니다.
+          </p>
+          <p>
+            선박이 없거나 출항 시각이 빠지면 확인 필요로 표시합니다. 접안 중 시간당 비 1mm 이상, 바람
+            10m/s 이상, 기온 33°C 이상, 시정 1km 미만은 재확인 표시만 합니다. 모두 MVP 가정입니다. 개인
+            피로와 작업 중지 여부는 판단하지 않습니다.
+          </p>
+        </details>
+      </div>
+      <section className="pwFocus pwBetween" aria-live="polite">
+        <div>
+          <h3>
+            {label(kind)} ·{' '}
+            {s.grade !== '확인 필요'
+              ? clockAt(peak.at) + '–' + clockAt(peakEnd) + ' 접안 집중'
+              : '접안 일정을 확인하세요'}
+          </h3>
+          <p>
+            {s.grade !== '확인 필요'
+              ? '평균 ' + peak.value.toFixed(1) + '척이 겹칩니다. 호출을 대신 받을 인원을 확인하세요.'
+              : '조회 가능한 접안 시간이 부족합니다.'}
+          </p>
+          {s.flags.length > 0 && (
+            <p className="pwFlag">
+              {s.attention.map((h) => clockAt(h.at) + ' ' + h.flags.join('·')).join(' / ')} 예보 · 현장
+              재확인
+            </p>
+          )}
+          {!pending && s.forecast.length < 12 && (
+            <small>일부 예보를 불러오지 못했습니다. 기상 확인 표시가 제한됩니다.</small>
+          )}
+        </div>
+        <button
+          className="outline"
+          onClick={() => (person ? openWatchRoster(go, date, person.id) : go('guide'))}
+        >
+          {person ? person.group + '조 휴게 편성 보기 · 예시' : '교대 방법 보기'}
+          <ArrowRight />
+        </button>
+      </section>
+      <details className="pwHourly">
+        <summary>{label(kind)} 시간별 접안·날씨 보기</summary>
+        <div>
+          {s.grid.map((h) => (
+            <div key={h.at}>
+              <b>{clockAt(h.at)}</b>
+              <span>{h.value.toFixed(1)}척</span>
+              {h.wx ? (
+                <>
+                  <span>{h.wx.temp}°C</span>
+                  <span>{h.wx.wind} m/s</span>
+                  <span>{h.wx.rain} mm</span>
+                  <span>시정 {h.wx.vis === null ? '미제공' : (h.wx.vis / 1000).toFixed(2) + ' km'}</span>
+                  <b>{h.flags.join(' · ')}</b>
+                </>
+              ) : (
+                <span>예보 미제공</span>
+              )}
+            </div>
+          ))}
+        </div>
+      </details>
+      <section className="pwList card">
+        <div className="pwBetween">
+          <div>
+            <h2>
+              입출항 일정 <span>{rows.length}척</span>
+            </h2>
+            <small>
+              {feed
+                ? 'KIT 수집 ' + stampLabel(feed.fetchedAt) + ' · 접안·출항 예정 시각'
+                : pending
+                  ? '공개 일정 조회 중'
+                  : '공개 일정 미수신'}
+            </small>
+          </div>
+          <div className="row wrap">
+            <div className="pwToggle">
+              {(['D', 'N', 'all'] as const).map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={t === 'all' ? all : !all && t === kind}
+                  onClick={() => (t === 'all' ? showAll(true) : select(t))}
+                >
+                  {t === 'all' ? '전체 일정' : label(t)}
+                </button>
+              ))}
+            </div>
+            <label className="pwSearch">
+              <Search size={16} />
+              <input
+                type="search"
+                aria-label="선박명·항차·선석 검색"
+                placeholder="선박명·항차·선석"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+        <div className="pwLine pwLabels">
+          <span>선박명 / 항차</span>
+          <span>선석</span>
+          <span>접안 예정</span>
+          <span>출항 예정</span>
+          <span>총물량</span>
+          <span>수집 시 상태</span>
+        </div>
+        {rows.map((v) => (
+          <div className="pwLine" key={v.id}>
+            <span>
+              <b>{v.name}</b>
+              <small>{v.voyage}</small>
+            </span>
+            <span>
+              <em>선석 </em>
+              {v.berth}
+            </span>
+            <span>
+              <em>접안 예정 </em>
+              {stampLabel(v.eta)}
+            </span>
+            <span>
+              <em>출항 예정 </em>
+              {v.etd ? stampLabel(v.etd) : '미정'}
+            </span>
+            <span>
+              <em>총물량 </em>
+              {v.boxes ? v.boxes.toLocaleString() + '개' : '미확정'}
+            </span>
+            <span>
+              <b data-state={v.status}>{v.status || '미확인'}</b>
+            </span>
+          </div>
+        ))}
+        {!rows.length && (
+          <p className="pwEmpty">
+            {pending
+              ? '조회 중…'
+              : query
+                ? '검색 결과가 없습니다. 선박명이나 항차를 확인하세요.'
+                : '이 구간의 공개 일정이 없습니다.'}
+            <button
+              className="link"
+              onClick={() => {
+                search('')
+                showAll(true)
+              }}
+            >
+              전체 일정 보기
+            </button>
+          </p>
+        )}
+        <small>
+          접안은 배가 부두에 닿는 시점입니다. 총물량은 항차 전체의 반입·반출 합계입니다. 상태는 터미널
+          게시 기준이며 선박 위치를 실시간 추적하지 않습니다.
+        </small>
+      </section>
+      <div className="pwSources">
+        <span>선석·관측 수집 주기 약 2시간 · 예보는 조회 시 갱신</span>
+        {[
+          [kitURL, 'KIT 선석표'],
+          [graphURL, '선박 상태'],
+          [kmaURL, '기상청 광양시'],
+          ['https://open-meteo.com/', 'Open-Meteo 예보 · CC BY 4.0'],
+        ].map(([url, title]) => (
+          <a key={url} href={url} rel="noreferrer" target="_blank">
+            {title} <ExternalLink size={12} />
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}

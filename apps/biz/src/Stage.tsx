@@ -76,7 +76,7 @@ export function Stage() {
           <button onClick={() => setCase('정상 입항')}>
             <RotateCcw /> 맑음으로
           </button>
-          <button onClick={() => go('port')}>
+          <button onClick={() => go('lab')}>
             <SlidersHorizontal /> 조건 조정
           </button>
         </div>

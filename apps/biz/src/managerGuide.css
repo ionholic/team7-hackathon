@@ -1,0 +1,559 @@
+.mg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1200px;
+  margin: auto;
+  width: 100%;
+}
+.mg a {
+  color: #006b61;
+  text-underline-offset: 3px;
+}
+.mgTop,
+.mgBottom,
+.mgMeta,
+.mgAction,
+.mgResult,
+.mgFacts strong,
+.mgChart > div:first-child,
+.mgTimes,
+.mgSample,
+.mgRefs,
+.mgJump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mgTop a.primary,
+.mgJump {
+  display: inline-flex;
+  text-decoration: none;
+  color: white;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+}
+.mgTop .primary {
+  padding: 0 15px;
+  border-radius: 9px;
+  font-weight: 650;
+  min-height: 40px;
+}
+.mgTabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #e4ecf2;
+  border-radius: 14px;
+  padding: 5px;
+  gap: 4px;
+}
+.mgTabs button {
+  padding: 12px 5px;
+  color: #456174;
+  font-size: 15px;
+  border-radius: 10px;
+}
+.mgTabs button[aria-pressed='true'] {
+  background: white;
+  color: #006c61;
+  box-shadow: 0 2px 5px #0e324115;
+}
+.mgPage {
+  display: none;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  padding: 26px 34px;
+  gap: 20px;
+  flex-direction: column;
+}
+.mgShow1 #guide-1,
+.mgShow2 #guide-2,
+.mgShow3 #guide-3,
+.mgShow4 #guide-4,
+.mgShow5 #guide-5 {
+  display: flex;
+}
+.mgMeta {
+  display: none;
+}
+.mgPage header small {
+  font-size: 14px;
+  color: #007568;
+  font-weight: 720;
+}
+.mgPage h2 {
+  font-size: clamp(23px, 2.35vw, 34px);
+  margin: 5px 0;
+}
+.mgPage p {
+  color: #435f71;
+  font-size: 16px;
+}
+.mgBody {
+  display: grid;
+  gap: 16px;
+}
+.mgTwo,
+.mgPicture {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+.mgChart,
+.mgStat > div,
+.mgLast > div,
+.mgFactors > div {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: #f2f6f9;
+}
+.mgChart {
+  --mgColor: #058879;
+  gap: 13px;
+}
+.mgBlue {
+  --mgColor: #506aca;
+}
+.mgChart > div:first-child {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+.mgChart > div:first-child strong {
+  color: #ba461a;
+}
+.mgBlue > div:first-child strong {
+  color: #3b5db2;
+}
+.mgShip,
+.mgRate {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 30px 1fr 46px;
+  gap: 10px;
+  font-weight: 570;
+  font-size: 14px;
+}
+.mgShip span:last-child,
+.mgRate > b {
+  text-align: right;
+}
+.mgShip > div,
+.mgRate > div {
+  border-radius: 4px;
+  overflow: hidden;
+  background: #dfe8ef;
+}
+.mgShip i,
+.mgRate i {
+  display: block;
+  background: var(--mgColor);
+  height: 21px;
+  border-radius: 4px;
+}
+.mgResult {
+  border-top: 1px solid #d7e3ec;
+  padding-top: 13px;
+  color: #435f71;
+}
+.mgResult b {
+  font-size: 19px;
+  color: var(--mgColor);
+}
+.mgNote {
+  border-left: 4px solid #e7923a;
+  padding: 10px 15px;
+  background: #fff6e8;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.mgFine.mgFine {
+  font-size: 14px;
+  color: #51697b;
+}
+.mgAction {
+  background: #0d3448;
+  color: #fff;
+  padding: 17px 20px;
+  line-height: 1.65;
+  border-radius: 13px;
+  font-size: 16px;
+}
+.mgAction > div {
+  flex: 1 1 58%;
+}
+.mgAction b {
+  color: #87ead7;
+}
+.mgAction a {
+  background: #e3fbf5;
+  color: #07564f;
+  font-weight: 680;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.mgBottom span {
+  font-weight: 600;
+  color: #657989;
+}
+.mgPicture {
+  grid-template-columns: 1.17fr 1fr;
+  align-items: center;
+  gap: 25px;
+}
+.mgPicture img {
+  width: 100%;
+  border-radius: 14px;
+}
+.mgFacts,
+.mgSwap {
+  display: grid;
+  gap: 10px;
+}
+.mgFacts > b,
+.mgSwap > b {
+  font-size: 18px;
+  color: #007468;
+}
+.mgFacts > div {
+  border-bottom: 1px solid #dfe9ef;
+  padding-bottom: 8px;
+}
+.mgFacts strong {
+  font-size: 16px;
+}
+.mgFacts em {
+  color: #007365;
+  font-size: 18px;
+  font-style: normal;
+}
+.mgFacts span {
+  font-size: 14px;
+  color: #5b7387;
+}
+.mgTrack {
+  display: grid;
+  grid-template-columns: 3fr 2fr 2fr;
+  gap: 2px;
+  color: white;
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: center;
+}
+.mgTrack > * {
+  padding: 12px 2px;
+  background: #15455e;
+  font-weight: 650;
+}
+.mgTrack strong {
+  background: #75dfc7;
+  color: #093f3a;
+}
+.mgTimes {
+  position: relative;
+  display: block;
+  height: 22px;
+  font-size: 13px;
+  color: #556b7c;
+  margin-top: -6px;
+}
+.mgTimes span {
+  position: absolute;
+  top: 0;
+}
+.mgTimes span:nth-child(2) {
+  left: 42.857%;
+  transform: translateX(-50%);
+}
+.mgTimes span:nth-child(3) {
+  left: 71.428%;
+  transform: translateX(-50%);
+}
+.mgTimes span:last-child {
+  right: 0;
+}
+.mgSwap p {
+  font-size: 15px;
+}
+.mgSample {
+  background: #def4f1;
+  color: #175f5c;
+  padding: 13px 17px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.mgRate {
+  grid-template-columns: 38px 62px 1fr 48px;
+  gap: 7px;
+}
+.mgRate > span:nth-child(2) {
+  font-size: 13px;
+  color: #485d71;
+}
+.mgRate b {
+  font-size: 18px;
+}
+.mgRate i {
+  height: 15px;
+}
+.mgFactors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.mgFactors > div {
+  padding: 11px 14px;
+  gap: 5px;
+  font-size: 14px;
+}
+.mgFactors b {
+  color: #00685c;
+}
+.mgFactors span {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  font-size: 13px;
+  color: #39566b;
+}
+.mgFactors small {
+  font-size: 12px;
+  grid-column: 1/-1;
+}
+.mgFactors strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.mgList {
+  display: grid;
+  gap: 10px;
+}
+.mgList label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+}
+.mgList input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.mgList label span {
+  display: grid;
+  place-items: center;
+  height: 21px;
+  width: 21px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid #a8c2cd;
+  background: white;
+  color: transparent;
+}
+.mgList input:checked + span {
+  color: white;
+  background: #047869;
+}
+.mgList input:focus-visible + span {
+  outline: 3px solid #6599ed;
+}
+.mgLast h3,
+.mgStat h3 {
+  font-size: 18px;
+}
+.mgLast p {
+  font-size: 15px;
+}
+.mgRefs {
+  font-size: 14px;
+  justify-content: start;
+  gap: 8px 19px;
+}
+@media screen and (max-width: 1050px) {
+  .mgFactors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mgPage {
+    padding: 22px;
+  }
+  .mgPicture {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mgLast > div,
+  .mgStat > div,
+  .mgChart {
+    padding: 15px;
+  }
+}
+@media screen and (max-width: 780px) {
+  .mgTwo,
+  .mgPicture {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .mgTabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .mgTabs button {
+    font-size: 13px;
+  }
+  .mgPage {
+    padding: 18px;
+    gap: 15px;
+  }
+  .mgHeader p,
+  .mgAction,
+  .mgPage p,
+  .mgNote {
+    font-size: 14px;
+  }
+  .mgAction {
+    padding: 13px;
+  }
+  .mgPage h2 {
+    font-size: 22px;
+  }
+  .mgAction > div {
+    flex-basis: 100%;
+  }
+  .mgAction a {
+    width: 100%;
+  }
+  .mgSample {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 13px;
+  }
+  .mgSample > b {
+    grid-column: 1/-1;
+  }
+  .mgFactors {
+    grid-template-columns: 1fr;
+  }
+  .mgRate {
+    grid-template-columns: 33px 51px 1fr 42px;
+  }
+  .mgRate b {
+    font-size: 15px;
+  }
+  .mgFacts strong,
+  .mgFacts em,
+  .mgChart > div:first-child {
+    font-size: 15px;
+  }
+  .mgBottom {
+    font-size: 13px;
+  }
+  .mgJump {
+    font-size: 14px;
+  }
+}
+@media print {
+  @page {
+    size: 297mm 210mm;
+    margin: 0;
+  }
+  body:has(.mg) {
+    background: white;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body:has(.mg) aside,
+  body:has(.mg) .top,
+  body:has(.mg) .toast,
+  .mgTabs,
+  .mgTop,
+  .mgBottom {
+    display: none !important;
+  }
+  body:has(.mg) main,
+  body:has(.mg) .content,
+  body:has(.mg) #root,
+  body:has(.mg) .shell,
+  .mg,
+  .mgSheets {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+  }
+  .mgPage {
+    display: flex !important;
+    break-after: page;
+    break-inside: avoid;
+    border: none;
+    border-radius: 0;
+    padding: 12mm 14mm;
+    height: 209mm;
+    gap: 20px;
+    justify-content: space-between;
+  }
+  .mgPage:last-child {
+    break-after: auto;
+  }
+  .mgMeta {
+    display: flex;
+    padding-bottom: 13px;
+    border-bottom: 2px solid #dbe9e9;
+    color: #285368;
+    font-size: 15px;
+  }
+  .mgPage h2 {
+    font-size: 34px;
+  }
+  .mgPage header p,
+  .mgAction {
+    font-size: 18px;
+  }
+  .mgPage .mgFine {
+    font-size: 16px;
+  }
+  .mgBody {
+    gap: 20px;
+  }
+  .mgChart {
+    padding: 25px;
+  }
+  .mgShip i {
+    height: 29px;
+  }
+  .mgPage .mgAction {
+    padding: 22px;
+  }
+  .mgLast > div,
+  .mgStat > div {
+    gap: 18px;
+  }
+  .mgList small {
+    display: none;
+  }
+}
+
+@media print {
+  #guide-4 {
+    gap: 12px;
+  }
+  #guide-4 .mgBody {
+    gap: 12px;
+  }
+  #guide-4 .mgStat > div {
+    padding: 14px 20px;
+    gap: 12px;
+  }
+  #guide-2 {
+    gap: 12px;
+  }
+  #guide-2 .mgBody {
+    gap: 12px;
+  }
+}

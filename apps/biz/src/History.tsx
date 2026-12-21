@@ -206,7 +206,7 @@ export function HistoryPage() {
         </Rule>
       </section>
       <div className="flex wrap historyLinks">
-        <button className="link" onClick={() => go('port')}>
+        <button className="link" onClick={() => go('lab')}>
           <Ship /> 입항 지연 시뮬레이션
         </button>
         <a
