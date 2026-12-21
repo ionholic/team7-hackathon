@@ -1,6 +1,7 @@
 import { unzipSync, strFromU8 } from 'fflate'
 import Papa from 'papaparse'
 import { groupAt, iso, keyOf, minute, monthDays, pad, suggested, teams, type Sailing } from './model.ts'
+import { fromTerminal } from './terminal.ts'
 export const headings = [
   '선박 코드',
   '항차',
@@ -75,37 +76,69 @@ function xlsx(bytes: Uint8Array) {
   const strings = shared ? [...xml(shared).querySelectorAll('si')].map((n) => n.textContent || '') : []
   const sheet = files['xl/worksheets/sheet1.xml']
   if (!sheet) throw Error('첫 번째 시트를 확인하세요.')
+  // 터미널 선석배정 파일은 열이 15개 안팎이라 A부터 Z까지 읽는다.
   return [...xml(sheet).querySelectorAll('row')].map((row) => {
-    const fields = headings.map(() => '')
+    const fields: string[] = []
     for (const c of row.querySelectorAll('c')) {
       const col = c.getAttribute('r')?.match(/^[A-Z]+/)?.[0] || ''
-      if (col.length !== 1 || col > 'J') continue
-      const i = col.charCodeAt(0) - 65
+      if (col.length !== 1) continue
       const type = c.getAttribute('t')
       let v = c.querySelector('v')?.textContent || ''
       if (type === 's') v = strings[+v] || ''
       else if (type === 'inlineStr') v = c.querySelector('is')?.textContent || ''
-      else if (i === 5 && /^\d{5}$/.test(v))
-        v = new Date((+v - 25569) * 86400000).toISOString().slice(0, 10)
-      else if ((i === 6 || i === 7) && v !== '' && +v >= 0 && +v < 1) {
-        const mins = Math.round(+v * 1440) % 1440
-        v = pad(Math.floor(mins / 60)) + ':' + pad(mins % 60)
-      }
-      fields[i] = v
+      fields[col.charCodeAt(0) - 65] = v
     }
-    return fields
+    return Array.from({ length: Math.max(fields.length, headings.length) }, (_, i) => fields[i] || '')
   })
 }
-export async function readSheet(file: File) {
+// 앱 양식에서 날짜·시각 셀이 엑셀 서식이면 텍스트로 바꾼다.
+function appCells(row: string[]) {
+  return headings.map((_, i) => {
+    let v = row[i] || ''
+    if (i === 5 && /^\d{5}$/.test(v)) v = new Date((+v - 25569) * 86400000).toISOString().slice(0, 10)
+    else if ((i === 6 || i === 7) && v !== '' && +v >= 0 && +v < 1) {
+      const mins = Math.round(+v * 1440) % 1440
+      v = pad(Math.floor(mins / 60)) + ':' + pad(mins % 60)
+    }
+    return v
+  })
+}
+export type Sheet = { rows: string[][]; note: string }
+// 파일 읽기와 나눠 두어 테스트에서 표만으로 확인한다.
+export function toSchedule(table: string[][], excel = false): Sheet {
+  const filled = table.filter((r) => r.some((v) => (v || '').trim()))
+  const at = filled.slice(0, 10).findIndex((r) => headings.every((h, i) => h === (r[i] || '').trim()))
+  if (at >= 0) {
+    const rows = filled
+      .slice(at + 1)
+      .map((row) => (excel ? appCells(row) : headings.map((_, i) => row[i] || '')))
+    if (!rows.length) throw Error('예시와 같은 순서의 열 제목과 한 행 이상의 일정을 넣으세요.')
+    if (rows.length > 100) throw Error('100건 이하로 나누어 주세요.')
+    return { rows, note: '' }
+  }
+  const terminal = fromTerminal(filled)
+  if (!terminal) throw Error('쉼표 비즈 양식이나 터미널 선석배정 파일의 열 제목을 확인하세요.')
+  if (!terminal.rows.length) throw Error('야간조(19:00–06:00)에 걸친 작업이 없습니다.')
+  if (terminal.rows.length > 100) throw Error('100건 이하로 나누어 주세요.')
+  const { nights, skipped, estimated } = terminal
+  return {
+    rows: terminal.rows,
+    note:
+      `터미널 선석배정 형식에서 야간 검수 ${nights}건을 만들었습니다. ` +
+      (skipped.length
+        ? `제외한 ${skipped.length}건은 ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? ' 외' : ''}입니다. `
+        : '') +
+      '근무조는 날짜별 야간조, 예상 강도는 시간당 물량으로 정한 추정값입니다. ' +
+      (estimated ? `물량이 비어 있는 ${estimated}척은 보통(3)으로 두었습니다. ` : '') +
+      '등록 전에 확인하세요.',
+  }
+}
+export async function readSheet(file: File): Promise<Sheet> {
   if (file.size > 2_000_000) throw Error('2MB 이하 파일을 사용하세요.')
   if (!/\.(csv|xlsx)$/i.test(file.name)) throw Error('CSV 또는 XLSX만 읽을 수 있습니다.')
-  const rows = (
-    /\.xlsx$/i.test(file.name)
-      ? xlsx(new Uint8Array(await file.arrayBuffer()))
-      : Papa.parse<string[]>(await file.text(), { skipEmptyLines: true }).data
-  ).filter((r) => r.some((v) => v.trim()))
-  if (rows.length < 2 || headings.some((h, i) => h !== rows[0][i]?.trim()))
-    throw Error('예시와 같은 순서의 열 제목과 한 행 이상의 일정을 넣으세요.')
-  if (rows.length > 101) throw Error('100건 이하로 나누어 주세요.')
-  return rows.slice(1).map((row) => headings.map((_, i) => row[i] || ''))
+  const excel = /\.xlsx$/i.test(file.name)
+  const table = excel
+    ? xlsx(new Uint8Array(await file.arrayBuffer()))
+    : Papa.parse<string[]>(await file.text(), { skipEmptyLines: true }).data
+  return toSchedule(table, excel)
 }
