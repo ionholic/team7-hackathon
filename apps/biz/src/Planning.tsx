@@ -20,6 +20,9 @@ import {
   monthDays,
   num,
   person,
+  records,
+  report,
+  trainingPlan,
   suggested,
   type Sailing,
 } from './model.ts'
@@ -221,10 +224,21 @@ function MonthSelectPlan() {
   )
 }
 export function Assign({ id, support }: { id: string; support: boolean }) {
-  const { logs, next, data, month, save, go } = useBiz()
-  const list = data.plans[next],
-    actions = data.actions[next],
-    job = list.find((s) => keyOf(s) === id)!
+  const { next, data } = useBiz()
+  const job = data.plans[next].find((s) => keyOf(s) === id)
+  if (!job)
+    return (
+      <Dialog title="선박 일정 확인">
+        <div className="body">항차를 찾을 수 없습니다. 근무 편성에서 일정을 다시 선택하세요.</div>
+      </Dialog>
+    )
+  return <AssignmentForm job={job} support={support} />
+}
+function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
+  const { logs, next, data, month, save, go, page } = useBiz()
+  const id = keyOf(job),
+    list = data.plans[next],
+    actions = data.actions[next]
   const prior = actions.find((a) => a.key === id)
   const options = candidates(job, logs, list, actions)
   const [grade, setGrade] = useState(job.grade)
@@ -238,7 +252,9 @@ export function Assign({ id, support }: { id: string; support: boolean }) {
   )
   const [need, setNeed] = useState(job.need)
   const eligible = coverOptions({ ...job, crew }, logs, list, actions)
-  const [selected, setSelected] = useState(prior?.cover || eligible[0]?.id || '')
+  const [selected, setSelected] = useState(
+    eligible.find((p) => p.id === prior?.cover)?.id || eligible[0]?.id || '',
+  )
   const [due, setDue] = useState(prior?.due || job.date)
   const [owner, setOwner] = useState(prior?.owner || '야간조 반장')
   const [note, setNote] = useState(prior?.note || '새벽 2시 인수 시각과 실제 휴게 시작을 확인합니다.')
@@ -255,12 +271,20 @@ export function Assign({ id, support }: { id: string; support: boolean }) {
     save(
       {
         ...data,
+        demo:
+          id === trainingPlan && data.demo
+            ? {
+                ...data.demo,
+                priorPlan:
+                  page === 'demo' && support ? data.demo.priorPlan || { job, action: prior } : undefined,
+              }
+            : data.demo,
         plans: { ...data.plans, [next]: plans },
         actions: { ...data.actions, [next]: changes },
       },
       support ? '배정과 개선 기록을 함께 저장했습니다.' : '검수 인원 배정을 확정했습니다.',
     )
-    if (support) go('record')
+    if (support && page !== 'demo') go('record')
   }
   return (
     <Dialog title={support ? '휴게 지원 편성' : '검수 인원 편성'} wide>
@@ -416,7 +440,10 @@ export function Assign({ id, support }: { id: string; support: boolean }) {
           disabled={
             !valid ||
             (support &&
-              (!selected || !note.trim() || due < iso(next, 1) || due > iso(next, monthDays(next))))
+              (!eligible.some((p) => p.id === selected) ||
+                !note.trim() ||
+                due < iso(next, 1) ||
+                due > iso(next, monthDays(next))))
           }
           onClick={submit}
         >
@@ -429,6 +456,11 @@ export function Assign({ id, support }: { id: string; support: boolean }) {
 export function Actions() {
   const { month, next, data, go, show, save, setDay } = useBiz()
   const actions = data.actions[next]
+  const comparison = ([4, 5] as const).map((m) => ({
+    month: m,
+    ...report(m, records(m, data.edits)).groups[0],
+  }))
+  const delta = comparison[1].rate - comparison[0].rate
   const plan = () => {
     setDay(7)
     go('plan')
@@ -464,7 +496,26 @@ export function Actions() {
           </div>
         ) : (
           actions.map((a) => {
-            const job = data.plans[next].find((s) => keyOf(s) === a.key)!
+            const job = data.plans[next].find((s) => keyOf(s) === a.key)
+            if (!job)
+              return (
+                <article key={a.key} className="todo">
+                  <h3>{a.date} 야간 · 선박 일정 확인 필요</h3>
+                  <p>{a.note}</p>
+                  <small>
+                    {a.owner} · 확인 예정 {a.due} · 기존 항차 {a.key}
+                  </small>
+                  <button
+                    className="outline"
+                    onClick={() => {
+                      setDay(dayNum(a.date))
+                      go('plan')
+                    }}
+                  >
+                    해당일 편성 확인
+                  </button>
+                </article>
+              )
             return (
               <article key={a.key} className="todo">
                 <div className="flex wrap">
@@ -514,23 +565,25 @@ export function Actions() {
         <h2>고강도 근무의 휴게 누락률</h2>
         <p className="muted">별도 가상 표본 · 확정 기록 비교</p>
         <div className="twins">
-          {[
-            [4, 16],
-            [5, 8],
-          ].map(([m, n]) => (
+          {comparison.map(({ month: m, lost, size, rate }) => (
             <div key={m}>
               <b>{m}월</b>
-              <strong>{(n / 80) * 100}%</strong>
-              <small>80건 중 {n}건</small>
+              <strong>{num(rate)}%</strong>
+              <small>
+                {size}건 중 {lost}건
+              </small>
               <div className="track">
-                <div style={{ width: (n / 80) * 100 + '%' }} />
+                <div style={{ width: rate + '%' }} />
               </div>
             </div>
           ))}
         </div>
         <Rule>
-          5월 표본의 누락률은 4월보다 10%p 낮습니다. 방금 저장한 편성의 효과로 해석할 수 없습니다. 투입
-          인원과 물량, 휴게 지연을 함께 확인하세요.
+          5월 표본의 누락률은{' '}
+          {delta === 0
+            ? '4월과 같습니다.'
+            : `4월보다 ${num(Math.abs(delta))}%p ${delta > 0 ? '높습니다' : '낮습니다'}.`}{' '}
+          방금 저장한 편성의 효과로 해석할 수 없습니다. 투입 인원과 물량, 휴게 지연을 함께 확인하세요.
         </Rule>
       </section>
     </>

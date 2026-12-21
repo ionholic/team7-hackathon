@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ArrowRight, Check, ChevronRight, History, Search } from 'lucide-react'
 import {
   type Decision,
+  type Ticket,
+  decide,
   type Entry,
   burden,
   cargo,
@@ -138,7 +140,7 @@ export function Worker({ id }: { id: string }) {
           <button key={e.id} className="workerDay" onClick={() => show({ kind: 'log', id: e.id })}>
             <span>
               <b>
-                {month}월 {e.day}일 · {cargo(e)} / 벌크
+                {month}월 {e.day}일 · {e.level === '높음' ? '컨테이너 / 벌크' : '벌크 2회'}
               </b>
               <small>19:00 – 익일 06:00 · 실작업 {duration(e.first + e.last)}</small>
             </span>
@@ -157,10 +159,10 @@ export function Worker({ id }: { id: string }) {
 function TimeTrack({ e }: { e: Entry }) {
   const rest = e.rest === '누락' ? 0 : 60 - e.delay
   const parts = [
-    { title: cargo(e), m: e.first },
+    { title: e.level === '높음' ? cargo(e) : '벌크 1차', m: e.first },
     { title: '대기', m: 480 - e.first - rest },
     { title: '휴게', m: rest },
-    { title: '벌크', m: e.last },
+    { title: e.level === '높음' ? '벌크' : '벌크 2차', m: e.last },
   ]
   return (
     <div className="timeChart">
@@ -191,7 +193,7 @@ export function Log({ id }: { id: string }) {
     [memo, setMemo] = useState(e.memo)
   const draft = { ...e, first, actual },
     diff = burden(draft) - burden(e, true)
-  const pending = requests(month).find((q) => q.log.id === id && !data.decisions[q.requestId])
+  const pending = requests(month, data).find((q) => q.log.id === id && !data.decisions[q.requestId])
   return (
     <Dialog
       title={person(e.staff).name + ' · ' + month + '월 ' + e.day + '일 야간'}
@@ -277,11 +279,24 @@ export function Log({ id }: { id: string }) {
     </Dialog>
   )
 }
-const changes = (e: Entry, mins: number, grade: number) =>
-  mins === e.first ? grade + ' / 5점' : duration(mins)
+export function ChangeText({ ticket }: { ticket: Ticket }) {
+  const { log, proposal } = ticket
+  const values = (v: Pick<Entry, 'first' | 'actual'>) =>
+    [
+      log.first !== proposal.first && duration(v.first),
+      log.actual !== proposal.actual && v.actual + '점',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  return (
+    <>
+      {values(log)} → {values(proposal)}
+    </>
+  )
+}
 export function Inbox() {
   const { month, data, show } = useBiz()
-  const list = requests(month)
+  const list = requests(month, data)
   return (
     <>
       <Head title="정정 요청" caption="현장 기록과 대조해 실작업 시간 또는 강도를 바로잡습니다.">
@@ -298,9 +313,7 @@ export function Inbox() {
                 <Status kind={d?.status || '검토 중'} />
               </div>
               <h3>
-                {month}월 {q.log.day}일　{q.field} ·{' '}
-                {q.field === '실작업 시간' ? duration(q.log.first) : q.log.actual + ' / 5점'} →{' '}
-                {changes(q.log, q.proposal.first, q.proposal.actual)}
+                {month}월 {q.log.day}일　{q.field} · <ChangeText ticket={q} />
               </h3>
               <p>{q.memo}</p>
               {d && <p className="muted">처리 사유　{d.reason}</p>}
@@ -317,16 +330,13 @@ export function Inbox() {
 }
 export function Correction({ id }: { id: string }) {
   const { month, data, save, close } = useBiz()
-  const q = requests(month).find((q) => q.requestId === id)!,
+  const q = requests(month, data).find((q) => q.requestId === id)!,
     e = q.log
   const [reason, setReason] = useState(''),
     d = data.decisions[id]
   function process(status: Decision['status']) {
-    const msg = reason.trim() || '현장 일지와 대조 완료'
-    const edits =
-      status === '승인' ? { ...data.edits, [e.id]: { ...q.proposal, memo: msg } } : data.edits
     save(
-      { ...data, edits, decisions: { ...data.decisions, [id]: { status, reason: msg } } },
+      decide(data, q, status, reason),
       status === '승인' ? '기존 근무 1건을 수정했습니다.' : '정정 요청을 반려했습니다.',
     )
   }
@@ -343,8 +353,7 @@ export function Correction({ id }: { id: string }) {
         <p>{q.memo}</p>
         <div className="notice">
           <b>
-            {q.field}　{q.field === '실작업 시간' ? duration(e.first) : e.actual + ' / 5점'} →{' '}
-            {changes(e, q.proposal.first, q.proposal.actual)}
+            {q.field}　<ChangeText ticket={q} />
           </b>
           <p>
             업무 부담　{num(burden(e))} → {num(burden({ ...e, ...q.proposal }))}점·시간

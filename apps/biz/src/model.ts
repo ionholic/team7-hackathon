@@ -43,8 +43,8 @@ export type Entry = {
 export type Edit = Pick<Entry, 'actual' | 'first' | 'memo'>
 export const burden = (e: Entry, planned = false) =>
   ((planned ? 300 : e.first) * (planned ? e.expected : e.actual) + 3 * e.last) / 60
-export const shipName = (e: Entry) => (e.level === '높음' ? '가상해운01호' : '한빛03호')
-export const cargo = (e: Entry) => (e.level === '높음' ? '컨테이너' : '철재')
+export const shipName = (e: Entry) => (e.level === '높음' ? '가상해운01호' : '가상해운02호')
+export const cargo = (e: Entry) => (e.level === '높음' ? '컨테이너' : '벌크')
 export const groupAt = (day: number) => teams[(day + 3) % 5]
 export const isLate = (e: Entry) => e.rest === '지연'
 export const missed = (e: Entry) => e.rest === '누락'
@@ -220,7 +220,7 @@ export function schedule(month: number): Sailing[] {
   for (let d = 1; d <= monthDays(month); d++) {
     const team = groupAt(d),
       first = d % 3 !== 0
-    const type = first ? '컨테이너' : '철재'
+    const type = first ? '컨테이너' : '벌크'
     const confirmed = d <= 5
     const need = suggested(type)
     const crew = people
@@ -228,9 +228,9 @@ export function schedule(month: number): Sailing[] {
       .slice(0, need)
       .map((p) => p.id)
     list.push({
-      code: first ? 'AR01' : 'HB03',
+      code: first ? 'AR01' : 'AR02',
       voyage: pad(month) + pad(d),
-      vessel: first ? '가상해운01호' : '한빛03호',
+      vessel: first ? '가상해운01호' : '가상해운02호',
       date: iso(month, d),
       cargo: type,
       berth: first ? '1선석' : '3선석',
@@ -255,11 +255,25 @@ export type Action = {
   done: boolean
 }
 export type Decision = { status: '승인' | '반려'; reason: string }
+export type Ticket = {
+  requestId: string
+  log: Entry
+  field: string
+  proposal: Pick<Edit, 'first' | 'actual'>
+  memo: string
+}
+export type Walkthrough = {
+  job: Sailing
+  ticket?: Ticket
+  priorEdit?: Edit
+  priorPlan?: { job: Sailing; action?: Action }
+}
 export type Store = {
   edits: Record<string, Edit>
   decisions: Record<string, Decision>
   plans: Record<number, Sailing[]>
   actions: Record<number, Action[]>
+  demo?: Walkthrough
 }
 export const empty = (): Store => ({
   edits: {},
@@ -321,9 +335,9 @@ export function coverOptions(s: Sailing, logs: Entry[], plans: Sailing[], action
     actions.filter((a) => a.key !== keyOf(s)),
   ).filter((x) => !x.blocked && !s.crew.includes(x.id))
 }
-export function requests(month: Month) {
+export function requests(month: Month, data?: Store): Ticket[] {
   const [a, b, c] = [raw[month][7], raw[month][19], raw[month][43]]
-  return [a, b, c].map((e, i) => ({
+  const seeded = [a, b, c].map((e, i) => ({
     log: e,
     requestId: 'Q' + e.id,
     field: i === 1 ? '실제 강도' : '실작업 시간',
@@ -337,4 +351,86 @@ export function requests(month: Month) {
         ? { actual: Math.min(5, e.actual + 1), first: e.first }
         : { actual: e.actual, first: e.first - 30 },
   }))
+  const ticket = data?.demo?.ticket
+  return ticket?.log.month === month ? [ticket, ...seeded] : seeded
+}
+
+export function decide(data: Store, q: Ticket, status: Decision['status'], reason: string): Store {
+  if (data.decisions[q.requestId] || (status === '반려' && !reason.trim())) return data
+  const memo = reason.trim() || '현장 일지와 대조 완료'
+  const edits = status === '승인' ? { ...data.edits, [q.log.id]: { ...q.proposal, memo } } : data.edits
+  return { ...data, edits, decisions: { ...data.decisions, [q.requestId]: { status, reason: memo } } }
+}
+
+export const trainingLog = '2026-04-04_GM023'
+export const trainingPlan = 'AR01-0507'
+export function aprilAssignment(): Sailing {
+  const shift = raw[4].filter((e) => e.day === 4 && e.level === '높음')
+  return {
+    ...schedule(4)[3],
+    end: '00:00',
+    crew: shift.map((e) => e.staff),
+    need: shift.length,
+    confirmed: true,
+  }
+}
+
+export function sendCorrection(data: Store, first: number, actual: number, memo: string): Store {
+  const demo = data.demo
+  const log = records(4, data.edits).find((e) => e.id === trainingLog)!
+  if (
+    !demo?.job.crew.includes(log.staff) ||
+    demo.ticket ||
+    !memo.trim() ||
+    !Number.isInteger(first) ||
+    first < 195 ||
+    first > 300 ||
+    first % 15 ||
+    !Number.isInteger(actual) ||
+    actual < 1 ||
+    actual > 5 ||
+    (first === log.first && actual === log.actual)
+  )
+    return data
+  const ticket = {
+    requestId: 'D' + log.id,
+    log,
+    proposal: { first, actual },
+    memo: memo.trim(),
+    field: first === log.first ? '실제 강도' : actual === log.actual ? '실작업 시간' : '시간·강도',
+  }
+  return { ...data, demo: { ...demo, ticket, priorEdit: data.edits[log.id] } }
+}
+
+// 이 네 장면에서 바꾼 근무 한 건과 휴게 편성 한 건만 돌린다.
+export function restartDemo(data: Store): Store {
+  const { demo, ...rest } = data
+  if (!demo) return data
+  const { ticket, priorEdit, priorPlan } = demo
+  if (ticket) {
+    const decision = data.decisions[ticket.requestId]
+    const current = data.edits[ticket.log.id]
+    if (
+      decision?.status === '승인' &&
+      current?.memo === decision.reason &&
+      current.first === ticket.proposal.first &&
+      current.actual === ticket.proposal.actual
+    ) {
+      rest.edits = { ...data.edits }
+      if (priorEdit) rest.edits[ticket.log.id] = priorEdit
+      else delete rest.edits[ticket.log.id]
+    }
+    rest.decisions = { ...data.decisions }
+    delete rest.decisions[ticket.requestId]
+  }
+  if (priorPlan) {
+    rest.plans = {
+      ...data.plans,
+      5: data.plans[5].map((s) => (keyOf(s) === trainingPlan ? priorPlan.job : s)),
+    }
+    const actions = data.actions[5].filter((a) => a.key !== trainingPlan)
+    if (priorPlan.action) actions.push(priorPlan.action)
+    rest.actions = { ...data.actions, 5: actions }
+  }
+  return rest
 }
