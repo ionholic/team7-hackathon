@@ -9,12 +9,11 @@ import {
   HardHat,
   LockKeyhole,
   RotateCcw,
-  Ship,
   UserRoundCog,
 } from 'lucide-react'
 import { useLink } from './link.tsx'
 import { useBiz } from './ui.tsx'
-import { num, person, time } from './model.ts'
+import { person, time } from './model.ts'
 import {
   cases,
   compact,
@@ -25,8 +24,8 @@ import {
   type Scenario,
 } from './operations.ts'
 import { sleepPlan } from './sleep.ts'
-import { Presets, Ribbon } from './PortLab.tsx'
-import { Port } from './Port.tsx'
+import { NightBoard, StackRows, StorySteps } from './PortBoard.tsx'
+import { factors } from './fatigueFactors.ts'
 
 // 발표 중에만 두 역할을 병치한다. 개인 기기의 수면·자가응답 저장소는 읽지 않는다.
 export function Stage() {
@@ -34,7 +33,6 @@ export function Stage() {
   const { go, show } = useBiz()
   const s = live.conditions
   const r = simulate(s, live.cover)
-  const last = r.calls[1]
   const plan = sleepPlan(r.end)
   function play(conditions: Scenario) {
     send({ ...initialDispatch(), version: live.version + 1, conditions: { ...conditions } }, '')
@@ -71,7 +69,8 @@ export function Stage() {
           <small>광양항 제품부두　/　4월 2일 야간　/　A조</small>
           <h1 aria-live="polite">{headline}</h1>
         </div>
-        <Presets value={s} onChange={play} />
+        <StorySteps value={s} onChange={play} cover={live.cover && person(live.cover).name} />
+        <NightBoard s={s} r={r} forecast={null} cover={live.cover && person(live.cover).name} lead />
         <div className="stagePair">
           <section className="panel card stageBusiness">
             <div className="flex">
@@ -83,53 +82,22 @@ export function Stage() {
                 조건 조정 <ArrowUpRight />
               </button>
             </div>
-            <div className="stageCall">
-              <div className="flex wrap">
-                <b>
-                  <Ship size={18} /> 가상해운02호 · 벌크
-                </b>
-                <span className={'tag ' + (s.slip ? 'orange' : 'green')}>
-                  {s.slip ? '입항 +' + s.slip + '분' : '정시 입항'}
-                </span>
-              </div>
-              <div className="stageTicks">
-                {(
-                  [
-                    ['입항', last.arrival],
-                    ['접안', last.berth],
-                    ['검수 시작', last.start],
-                    ['출항', last.departure],
-                  ] as const
-                ).map(([label, n]) => (
-                  <div key={label}>
-                    <small>{label}</small>
-                    <strong>{time(n)}</strong>
-                  </div>
-                ))}
+            <div className="stageLoad">
+              <small>업무 부담 (점·시간 · 시연용 가설)</small>
+              <StackRows s={s} r={r} />
+              <div className="loadChips">
+                {factors(s, r)
+                  .filter((f) => f.value)
+                  .map((f) => (
+                    <span key={f.key} className={f.value > 0 ? 'up' : 'down'}>
+                      {f.label} {deltaText(f.value)}
+                    </span>
+                  ))}
+                <button className="link stageWhy" onClick={() => show({ kind: 'formula', r })}>
+                  계산 기준 <ArrowRight />
+                </button>
               </div>
             </div>
-            <Ribbon r={r} />
-            <div className="stageCompare">
-              <div>
-                <small>
-                  {r.sky.name} · 첫 검수 강도 {r.grade}점
-                </small>
-                <b>
-                  작업 부담 {num(r.work)}
-                  <em> 점·시간</em>
-                </b>
-              </div>
-              <div>
-                <small>대기 포함 · 정상 대비 {deltaText(r.diff)}%</small>
-                <b>
-                  비교값 {num(r.load)}
-                  <em> 점·시간</em>
-                </b>
-              </div>
-            </div>
-            <button className="link stageWhy" onClick={() => show({ kind: 'formula', r })}>
-              업무 부담 계산 기준 <ArrowRight />
-            </button>
             {live.requested && !live.cover ? (
               <button
                 className="primary stageAction"
@@ -160,22 +128,26 @@ export function Stage() {
                 개인 화면 <ArrowUpRight />
               </button>
             </div>
-            <div className="stageSea">
-              <small>
-                <Clock3 size={15} /> 4월 3일 퇴근 예정
-              </small>
-              <strong>{time(r.end)}</strong>
-              <span>19:00 출근 · {compact(r.duty)} 근무</span>
-              <Port />
-            </div>
-            <div className="restPlan">
-              <BedDouble />
-              <div>
-                <small>퇴근 후 수면 계획 예시</small>
-                <b>
-                  {time(plan.start)} – {time(plan.end)}
-                </b>
-                <small>이동·준비 90분 후 7시간</small>
+            <div className="stageWorkerRow">
+              <div className={'stageSea' + (r.end > 1800 ? ' late' : '')}>
+                <small>
+                  <Clock3 size={15} /> 4월 3일 퇴근 예정
+                </small>
+                <strong>{time(r.end)}</strong>
+                <span>
+                  {compact(r.duty)} 근무
+                  {r.end > 1800 ? ' · 예정보다 +' + compact(r.end - 1800) : ' · 예정대로'}
+                </span>
+              </div>
+              <div className="restPlan">
+                <BedDouble />
+                <div>
+                  <small>퇴근 후 수면 계획 예시</small>
+                  <b>
+                    {time(plan.start)} – {time(plan.end)}
+                  </b>
+                  <small>이동·준비 90분 후 7시간</small>
+                </div>
               </div>
             </div>
             <div className="stageNotice">

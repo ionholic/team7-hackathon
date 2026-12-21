@@ -10,18 +10,30 @@ import {
   RefreshCw,
   Ship,
   HelpCircle,
+  Check,
 } from 'lucide-react'
 import { num, time } from './model.ts'
 import {
+  cases,
   compact,
   deltaText,
   plannedLoad,
+  sameConditions,
   standByWeight,
   type Scenario,
   type Simulation,
   type Weather,
 } from './operations.ts'
-import { chains, factors, normal, normalRun, offDuty, slices } from './fatigueFactors.ts'
+import {
+  chains,
+  factors,
+  leadChain,
+  normal,
+  normalRun,
+  offDuty,
+  slices,
+  stepChanges,
+} from './fatigueFactors.ts'
 import {
   loadForecast,
   peak,
@@ -303,11 +315,13 @@ export function NightBoard({
   r,
   forecast,
   cover,
+  lead,
 }: {
   s: Scenario
   r: Simulation
   forecast: Forecast | null
   cover?: string
+  lead?: boolean
 }) {
   const hours = skyHours(r, forecast)
   const duty = peak(hours, 1140, r.end)
@@ -322,15 +336,17 @@ export function NightBoard({
       el.scrollLeft = (lane.clientWidth * pos(23 * 60)) / 100
   }, [])
   return (
-    <section className="panel card nightBoard">
-      <div className="flex wrap">
-        <h2>오늘 밤 근무 한눈에</h2>
-        <small>
-          근무 {compact(r.duty)} · 익일 {time(r.end)} 퇴근
-        </small>
-      </div>
+    <section className={'panel card nightBoard' + (lead ? ' leadOnly' : '')}>
+      {!lead && (
+        <div className="flex wrap">
+          <h2>오늘 밤 근무 한눈에</h2>
+          <small>
+            근무 {compact(r.duty)} · 익일 {time(r.end)} 퇴근
+          </small>
+        </div>
+      )}
       <div className="causeChains" aria-live="polite">
-        {chains(s, r, { weather, cover }).map((c) => (
+        {(lead ? [leadChain(s, r, { weather, cover })] : chains(s, r, { weather, cover })).map((c) => (
           <p key={c.join()}>
             {c.map((step, i) => (
               <span key={step}>
@@ -443,12 +459,49 @@ export function NightBoard({
   )
 }
 
-export function LoadBreakdown({ s, r, explain }: { s: Scenario; r: Simulation; explain: () => void }) {
+export function StackRows({ s, r }: { s: Scenario; r: Simulation }) {
   const scale = Math.max(45, Math.ceil(r.load / 5) * 5)
   const rows = [
     ['정상 기준', slices(normal, normalRun), normalRun.load],
     ['이번 조건', slices(s, r), r.load],
   ] as const
+  return (
+    <div className="stackRows">
+      {rows.map(([name, parts, total]) => (
+        <div className="stackRow" key={name}>
+          <b>{name}</b>
+          <span className="stackBar">
+            {parts.map((x) => (
+              <i
+                key={x.key}
+                className={x.key + (x.key === 'first' ? ' g' + x.rate : '')}
+                style={{ width: (100 * x.value) / scale + '%' }}
+                title={x.label + ' ' + num(x.hours) + '시간 × ' + x.rate + ' = ' + num(x.value)}
+              >
+                {x.value >= 3 ? num(x.value) : ''}
+              </i>
+            ))}
+          </span>
+          <strong>
+            {num(total)}
+            {total !== normalRun.load && (
+              <small> {deltaText(Math.round((total / plannedLoad - 1) * 100))}%</small>
+            )}
+          </strong>
+        </div>
+      ))}
+      <div className="stackKey">
+        <span className="first g5">고강도 5점</span>
+        <span className="first">4점</span>
+        <span className="bulk">3점</span>
+        <span className="wait">호출 대기 × {standByWeight}</span>
+        <span className="plain">각 칸 = 시간 × 강도</span>
+      </div>
+    </div>
+  )
+}
+
+export function LoadBreakdown({ s, r, explain }: { s: Scenario; r: Simulation; explain: () => void }) {
   const list = factors(s, r)
   const most = Math.max(1, ...list.map((f) => Math.abs(f.value)))
   return (
@@ -462,38 +515,7 @@ export function LoadBreakdown({ s, r, explain }: { s: Scenario; r: Simulation; e
       <small className="loadLead">
         검수 시간 × 강도 + 호출 대기 × {standByWeight} · 단위 점·시간 · 시연용 가설
       </small>
-      <div className="stackRows">
-        {rows.map(([name, parts, total]) => (
-          <div className="stackRow" key={name}>
-            <b>{name}</b>
-            <span className="stackBar">
-              {parts.map((x) => (
-                <i
-                  key={x.key}
-                  className={x.key + (x.key === 'first' ? ' g' + x.rate : '')}
-                  style={{ width: (100 * x.value) / scale + '%' }}
-                  title={x.label + ' ' + num(x.hours) + '시간 × ' + x.rate + ' = ' + num(x.value)}
-                >
-                  {x.value >= 3 ? num(x.value) : ''}
-                </i>
-              ))}
-            </span>
-            <strong>
-              {num(total)}
-              {total !== normalRun.load && (
-                <small> {deltaText(Math.round((total / plannedLoad - 1) * 100))}%</small>
-              )}
-            </strong>
-          </div>
-        ))}
-        <div className="stackKey">
-          <span className="first g5">고강도 5점</span>
-          <span className="first">4점</span>
-          <span className="bulk">3점</span>
-          <span className="wait">호출 대기 × {standByWeight}</span>
-          <span className="plain">각 칸 = 시간 × 강도</span>
-        </div>
-      </div>
+      <StackRows s={s} r={r} />
       <h3 className="factorTitle">무엇이 얼마나 바꿨나요?</h3>
       <ul className="factorList">
         {list.map((f) => (
@@ -577,5 +599,48 @@ export function WeatherFeed({
         {state === 'error' ? '불러오지 못함 · 다시 시도' : '오늘 밤 실제 예보 불러오기'}
       </button>
     </div>
+  )
+}
+
+// 시연 단계. 앞 단계 조건 위에 한 가지씩 더해지는 누적 구조를 번호와 변경 칩으로 보여 준다.
+export function StorySteps({
+  value,
+  onChange,
+  cover,
+}: {
+  value: Scenario
+  onChange: (s: Scenario) => void
+  cover?: string
+}) {
+  const list = Object.entries(cases)
+  const at = list.findIndex(([, v]) => sameConditions(value, v))
+  return (
+    <ol className="storySteps" aria-label="시연 단계">
+      {list.map(([name, v], i) => (
+        <li key={name} className={i < at ? 'past' : ''}>
+          <button aria-pressed={i === at} onClick={() => onChange({ ...v })}>
+            <span className="stepNo">{i + 1}</span>
+            <b>{name}</b>
+            <small>
+              {stepChanges(i ? list[i - 1][1] : null, v).map((c) => (
+                <em key={c}>
+                  {i ? '+ ' : ''}
+                  {c}
+                </em>
+              ))}
+            </small>
+          </button>
+        </li>
+      ))}
+      <li className={'resolve' + (cover ? ' done' : '')}>
+        <div>
+          <span className="stepNo">{cover ? <Check size={14} /> : list.length + 1}</span>
+          <b>지원 배정</b>
+          <small>
+            <em>{cover ? cover + ' 교대 · 휴게 회복' : '근로자 요청 → 관리자 배정'}</em>
+          </small>
+        </div>
+      </li>
+    </ol>
   )
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cases, simulate, coverCrew } from '../src/operations.ts'
-import { chains, factors, normalRun, slices } from '../src/fatigueFactors.ts'
+import { chains, factors, leadChain, normalRun, slices, stepChanges } from '../src/fatigueFactors.ts'
 import { forecastUrl, nightOf, parseForecast, peak, skyFrom } from '../src/liveWeather.ts'
 
 const close = (a, b) => Math.abs(a - b) < 1e-9
@@ -103,4 +103,25 @@ test('오전 9시 전에는 전날 시작한 야간 근무의 16시~다음 날 1
   assert.equal(url.searchParams.get('end_hour'), '2027-01-01T10:00')
   assert.equal(url.searchParams.get('wind_speed_unit'), 'ms')
   assert.ok(!/key|token/i.test(url.search))
+})
+
+test('발표 화면은 가장 나중에 더해진 요인 한 줄을 보여 준다', () => {
+  const lead = (k, cover) =>
+    leadChain(cases[k], simulate(cases[k], cover), { cover: cover && '서민재' }).at(-1)
+  assert.equal(lead('정상 입항'), '06:00 퇴근')
+  assert.equal(lead('강풍·재확인'), '첫 검수 4→5점')
+  assert.equal(lead('입항 90분 지연'), '07:00 퇴근')
+  assert.equal(lead('휴게 공백'), '지원자 배정 필요')
+  assert.equal(lead('휴게 공백', coverCrew[0].id), '휴게 1시간 확보')
+})
+
+test('시연 단계마다 앞 단계에서 바뀐 조건을 모두 드러낸다', () => {
+  const steps = Object.values(cases)
+  const changes = steps.map((v, i) => stepChanges(i ? steps[i - 1] : null, v))
+  assert.deepEqual(changes, [
+    ['기준 근무'],
+    ['날씨 강풍', '표식 재확인'],
+    ['입항 +90분'],
+    ['날씨 비', '첫 검수 5시간 30분', '02시 교대 공백'],
+  ])
 })

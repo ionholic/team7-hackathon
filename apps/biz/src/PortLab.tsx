@@ -19,7 +19,7 @@ import {
 import { num, person, time } from './model.ts'
 import { Dialog, Rule, useBiz } from './ui.tsx'
 import { useLink } from './link.tsx'
-import { FactorControls, LoadBreakdown, NightBoard } from './PortBoard.tsx'
+import { FactorControls, LoadBreakdown, NightBoard, StorySteps } from './PortBoard.tsx'
 import type { Forecast } from './liveWeather.ts'
 import {
   cases,
@@ -352,7 +352,7 @@ export function PortLab() {
           </button>
         </div>
       </div>
-      <Presets value={s} onChange={choose} />
+      <StorySteps value={s} onChange={choose} cover={cover && person(cover).name} />
       <div className="dispatchSummary">
         <div role="status">
           <strong>

@@ -656,3 +656,268 @@
     padding: 7px 10px;
   }
 }
+
+/* 시연 단계: 앞 단계 위에 조건이 하나씩 더해지는 누적 구조 */
+.storySteps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.storySteps li {
+  position: relative;
+  min-width: 0;
+}
+.storySteps li:not(:last-child):after {
+  content: '›';
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  z-index: 1;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: #90a1b1;
+}
+.storySteps button,
+.storySteps .resolve > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 3px 9px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  text-align: left;
+  color: #385167;
+}
+.storySteps button:hover {
+  border-color: var(--teal);
+}
+.stepNo {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #e8eef3;
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #4b6476;
+}
+.storySteps b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.storySteps small {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 7px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.storySteps em {
+  font-style: normal;
+  white-space: nowrap;
+}
+.storySteps li.past button {
+  border-color: #bfd9d4;
+  background: #f3faf8;
+}
+.storySteps li.past .stepNo {
+  background: #cfeee6;
+  color: #0b6a60;
+}
+.storySteps button[aria-pressed='true'] {
+  border-color: #12374d;
+  background: #12374d;
+}
+.storySteps button[aria-pressed='true'] b {
+  color: white;
+}
+.storySteps button[aria-pressed='true'] small {
+  color: #b9d3e0;
+}
+.storySteps button[aria-pressed='true'] .stepNo {
+  background: #82e5ce;
+  color: #0b3a3c;
+}
+.storySteps .resolve > div {
+  border-style: dashed;
+  background: #fafcfd;
+}
+.storySteps .resolve.done > div {
+  border: 1px solid #9fd8c6;
+  background: #e9f7f1;
+}
+.storySteps .resolve.done .stepNo {
+  background: #1f9d7a;
+  color: white;
+}
+
+/* 발표 화면: 원인 → 결과 한 줄과 같은 시간축, 아래에 두 역할 */
+.stage .storySteps {
+  margin-bottom: 14px;
+}
+.stage .nightBoard {
+  padding-top: 14px;
+  padding-bottom: 8px;
+}
+.leadOnly .causeChains {
+  margin-top: 0;
+}
+.stage .causeChains p {
+  padding: 10px 14px;
+  background: #e3f3ef;
+  font-size: 16.5px;
+}
+.stage .causeChains b {
+  color: #08574f;
+}
+.stage .pvKey {
+  margin: 10px 0 6px;
+  font-size: 12px;
+}
+.stage .pvLine {
+  min-height: 41px;
+}
+.stage .stagePair {
+  margin: 14px 0;
+}
+.stage .stagePair .panel {
+  gap: 13px;
+}
+.stageLoad {
+  display: grid;
+  gap: 4px;
+}
+.stageLoad > small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.stageLoad .stackRows {
+  margin: 8px 0 2px;
+}
+.loadChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 26px;
+}
+.loadChips span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.loadChips .up {
+  background: #fff1e4;
+  color: #a4480f;
+}
+.loadChips .down {
+  background: #e6f5f1;
+  color: #0b6a60;
+}
+.stageSea.late {
+  background: linear-gradient(155deg, #fff2e6, #fde0cb);
+  color: #8a3c12;
+}
+.stageSea.late small {
+  color: #a4480f;
+}
+@media (max-width: 1100px) {
+  .storySteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .storySteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .storySteps li:not(:last-child):after {
+    display: none;
+  }
+  .storySteps .resolve {
+    grid-column: span 2;
+  }
+  .storySteps button,
+  .storySteps .resolve > div {
+    padding: 9px 10px;
+  }
+  .stage .causeChains p {
+    font-size: 14px;
+  }
+}
+.stageWorkerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.stage .stageSea {
+  padding: 14px 16px;
+}
+.stage .stageSea strong {
+  font-size: 34px;
+}
+.stage .stageWorker .restPlan {
+  align-items: center;
+  padding: 14px 16px;
+  gap: 12px;
+}
+.stage .stageWorker .restPlan b {
+  font-size: 20px;
+}
+.stage .stageWorker .restPlan svg {
+  width: 24px;
+  height: 24px;
+}
+.stage .stageLoad .stackKey {
+  display: none;
+}
+.stage .stageTitle {
+  margin: 16px 0 14px;
+}
+.stage .storySteps button,
+.stage .storySteps .resolve > div {
+  padding: 8px 11px;
+}
+.stage .pvScale {
+  min-height: 26px;
+}
+.stage .pvLine {
+  min-height: 38px;
+}
+.stage .skyLane {
+  min-height: 36px;
+}
+@media (max-width: 520px) {
+  .stageWorkerRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.stage .stagePair .panel {
+  padding: 16px 20px;
+}
+.stage .loadChips {
+  align-items: center;
+}
+.stage .loadChips .stageWhy {
+  margin: 0 0 0 auto;
+  padding: 0;
+  min-height: 0;
+  font-size: 13px;
+}
+.stage .pvLine {
+  min-height: 36px;
+}
+.stage .skyLane {
+  min-height: 34px;
+}
