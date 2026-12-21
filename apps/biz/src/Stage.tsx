@@ -40,7 +40,9 @@ export function Stage() {
     send({ ...initialDispatch(), version: live.version + 1, conditions: { ...conditions } }, '')
   }
   const headline = live.cover
-    ? '교대자를 배정해 새벽 2시 휴게를 확보했습니다'
+    ? s.shortage
+      ? '교대자를 배정해 새벽 2시 휴게를 확보했습니다'
+      : '예정된 새벽 2시 휴게에 교대자를 배정했습니다'
     : live.requested
       ? '새벽 2시, 교대를 맡을 검수원이 필요합니다'
       : !r.rest
@@ -203,7 +205,7 @@ export function Stage() {
                 <button
                   className="primary"
                   disabled={live.requested}
-                  onClick={() => send({ ...live, requested: true, seen: true }, '')}
+                  onClick={() => send({ ...live, requested: true }, '')}
                 >
                   <Coffee />
                   {live.requested ? '지원 요청 완료' : '휴게 지원 요청'}

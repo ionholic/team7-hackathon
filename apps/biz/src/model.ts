@@ -293,6 +293,7 @@ export type Walkthrough = {
   priorPlan?: { job: Sailing; action?: Action }
 }
 export type Store = {
+  roster?: import('./roster.ts').Roster
   exchanges?: import('./exchange.ts').Exchange[]
   edits: Record<string, Edit>
   decisions: Record<string, Decision>
@@ -306,18 +307,26 @@ export const empty = (): Store => ({
   plans: { 5: schedule(5), 6: schedule(6) },
   actions: { 5: [], 6: [] },
 })
-export function candidates(sailing: Sailing, logs: Entry[], plans: Sailing[], actions: Action[]) {
+// 충돌은 인접 월까지, 추천 횟수는 편성한 달에만 적용한다.
+export function candidates(
+  sailing: Sailing,
+  logs: Entry[],
+  plans: Sailing[],
+  actions: Action[],
+  basis = sailing.date,
+) {
+  const month = basis.slice(0, 7)
+  const other = (s: Sailing) => s.date !== sailing.date || keyOf(sailing) !== keyOf(s)
   return people
     .filter((p) => p.team === sailing.team)
     .map((p) => {
-      const busy = plans.some(
-        (s) => keyOf(sailing) !== keyOf(s) && s.crew.includes(p.id) && overlap(s, sailing),
-      )
+      const busy = plans.some((s) => other(s) && s.crew.includes(p.id) && overlap(s, sailing))
       const cover = actions.some((a) => a.cover === p.id && overlap(sailing, relief(a.date)))
       const assigned = plans.filter(
-        (s) => keyOf(sailing) !== keyOf(s) && s.confirmed && s.crew.includes(p.id),
+        (s) => other(s) && s.date.startsWith(month) && s.confirmed && s.crew.includes(p.id),
       )
-      const shifts = assigned.length + actions.filter((a) => a.cover === p.id).length
+      const shifts =
+        assigned.length + actions.filter((a) => a.date.startsWith(month) && a.cover === p.id).length
       const heavy = assigned.filter((s) => s.grade >= 4).length
       return {
         ...p,
@@ -357,7 +366,8 @@ export function coverOptions(s: Sailing, logs: Entry[], plans: Sailing[], action
     support,
     logs,
     plans,
-    actions.filter((a) => a.key !== keyOf(s)),
+    actions.filter((a) => a.key !== keyOf(s) || a.date !== s.date),
+    s.date,
   ).filter((x) => !x.blocked && !s.crew.includes(x.id))
 }
 export function requests(month: Month, data?: Store): Ticket[] {
@@ -380,8 +390,17 @@ export function requests(month: Month, data?: Store): Ticket[] {
   return ticket?.log.month === month ? [ticket, ...seeded] : seeded
 }
 
+// 연결 시연에만 있는 대조 일지. 요청값이나 승인 후 기록으로 덮어쓰지 않는다.
+export const demoEvidence = { first: 300, actual: 5 }
+export function differsFromLog(q: Ticket) {
+  return (
+    q.log.id === trainingLog &&
+    (q.proposal.first !== demoEvidence.first || q.proposal.actual !== demoEvidence.actual)
+  )
+}
 export function decide(data: Store, q: Ticket, status: Decision['status'], reason: string): Store {
-  if (data.decisions[q.requestId] || (status === '반려' && !reason.trim())) return data
+  if (data.decisions[q.requestId] || ((status === '반려' || differsFromLog(q)) && !reason.trim()))
+    return data
   const memo = reason.trim() || q.memo || '현장 일지와 대조 완료'
   const edits = status === '승인' ? { ...data.edits, [q.log.id]: { ...q.proposal, memo } } : data.edits
   return { ...data, edits, decisions: { ...data.decisions, [q.requestId]: { status, reason: memo } } }

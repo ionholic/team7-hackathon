@@ -1,5 +1,7 @@
 # 7팀 해커톤 · 쉼표 × 쉼표 비즈
 
+[3조 2교대 근무표와 근로자 앱 연동 계획](docs/roster-link.md) · 로컬 실행 후 `#roster`와 `#my-roster`로 확인하세요.
+
 [월별 비교와 근무 조정 점검표](docs/monthly.md) · [입항·근무 시간표](https://ionholic.github.io/team7-hackathon/#schedule) · [작업 강도 근거](https://ionholic.github.io/team7-hackathon/#intensity) · [교체 요청 검토](https://ionholic.github.io/team7-hackathon/#inbox)
 
 [**발표 화면 바로 열기**](https://ionholic.github.io/team7-hackathon/#stage) · [관리자 시뮬레이션](https://ionholic.github.io/team7-hackathon/#port) · [근로자 쉼표](https://ionholic.github.io/team7-hackathon/#me) · [가상 데이터](https://ionholic.github.io/team7-hackathon/#data)

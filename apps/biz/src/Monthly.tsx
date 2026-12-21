@@ -48,7 +48,7 @@ export function MonthlyNumbers() {
     {
       label: '야간 근무',
       v: (s: Summary) => s.r.size,
-      detail: (s: Summary) => '고강도 ' + s.flow.after + '건',
+      detail: (s: Summary) => '실제 고강도 ' + s.flow.after + '건',
       unit: '건',
       color: 'violet',
     },

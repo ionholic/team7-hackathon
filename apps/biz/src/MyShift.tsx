@@ -31,6 +31,7 @@ import { workerShiftFacts } from './workerFacts.ts'
 import { Ribbon } from './PortLab.tsx'
 import { MyChanges } from './Exchange.tsx'
 import { Port } from './Port.tsx'
+import { openRoster } from './RosterView.tsx'
 
 function getDiary(): Personal {
   try {
@@ -225,6 +226,7 @@ export function MyShift() {
             <MoonStar size={22} />
             <b>쉼표</b> <span>근로자 · 예시</span>
           </div>
+          <button onClick={() => openRoster(go)}>내 근무표</button>
           <button onClick={() => go('port')}>
             <ArrowLeft /> 관리자 화면
           </button>
