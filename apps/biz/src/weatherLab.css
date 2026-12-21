@@ -1,0 +1,730 @@
+.wxStage {
+  margin: 0;
+  min-height: 100dvh;
+  background: #eff4f7;
+  --wx-ink: #102e44;
+  --wx-sea: #007767;
+  --wx-ash: #526a7a;
+}
+.wxStage > header {
+  background: #0c293d;
+  color: white;
+}
+.wxStage > header > div,
+.wxBody {
+  max-width: 1280px;
+  padding-inline: 36px;
+  margin-inline: auto;
+}
+.wxStage > header > div {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  min-height: 54px;
+}
+.wxStage > header button,
+.wxHeading button,
+.wxSteps button,
+.wxFoot button {
+  font-size: 14px;
+}
+.wxStage > header button:first-child {
+  font-size: 17px;
+}
+.wxStage > header button:nth-last-child(2) {
+  margin-left: auto;
+}
+.wxStage > header span {
+  color: #b1cfd8;
+  font-size: 13px;
+}
+.wxStage > header svg {
+  color: #84e6d2;
+}
+.wxBody {
+  padding-block: 27px 22px;
+  display: grid;
+  gap: 16px;
+}
+.wxHeading,
+.wxSec,
+.wxStory,
+.wxFoot,
+.wxScale,
+.wxTimes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wxHeading h1 {
+  font-size: clamp(26px, 2.45vw, 36px);
+  font-weight: 790;
+  margin-top: 4px;
+}
+.wxHeading button,
+.wxSteps button {
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: inset 0 0 0 1px #c7d7df;
+}
+.wxHeading small,
+.wxStudy > div > small {
+  font-size: 13px;
+  color: var(--wx-sea);
+  font-weight: 740;
+}
+.wxChoices {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+.wxChoices button {
+  border: 1px solid #cfdee5;
+  background: #fff;
+  border-radius: 13px;
+  min-height: 76px;
+  padding: 12px 15px;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+.wxChoices button svg {
+  color: #257b80;
+  width: 25px;
+  height: 25px;
+}
+.wxChoices button strong {
+  font-size: 17px;
+  display: block;
+}
+.wxChoices button small,
+.trialPresets small {
+  font-size: 13px;
+  display: block;
+  margin-top: 4px;
+  font-weight: 500;
+  color: #566f82;
+}
+.wxChoices button[aria-pressed='true'] {
+  background: #103d50;
+  border-color: #103d50;
+  color: #fff;
+  box-shadow: 0 3px 8px #123d4d20;
+}
+.wxChoices button[aria-pressed='true'] svg {
+  color: #89edd4;
+}
+.wxChoices button[aria-pressed='true'] small,
+.trialPresets button[aria-pressed='true'] small {
+  color: #c1ede8;
+}
+.wxChoices button:hover,
+.wxHeading button:hover {
+  border-color: #008473;
+  box-shadow: 0 0 0 1.5px #008473;
+}
+.wxStory {
+  background: #d7efe9;
+  border-radius: 13px;
+  padding: 15px 23px;
+  color: #164d4b;
+}
+.wxStory strong {
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.wxStory p {
+  font-size: 14px;
+  color: #376565;
+  margin-top: 3px;
+}
+.wxObs {
+  text-align: right;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.wxObs span {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.wxPair {
+  display: grid;
+  grid-template-columns: 1.36fr 1fr;
+  gap: 16px;
+}
+.wxPair > section,
+.wxStudy {
+  background: #fff;
+  border: 1px solid #dce5e8;
+  padding: 22px 25px;
+  border-radius: 18px;
+  min-width: 0;
+}
+.wxSec h2,
+.wxStudy h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.wxSec h2 svg {
+  width: 21px;
+  color: var(--wx-sea);
+}
+.wxSec button,
+.wxFoot button,
+.openPersonal {
+  color: #006f68;
+  font-size: 14px;
+  font-weight: 650;
+}
+.wxMetrics {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1.22fr;
+  margin: 22px 0;
+}
+.wxMetrics > div {
+  display: grid;
+  align-content: space-between;
+}
+.wxMetrics > div + div {
+  border-left: 1px solid #e0e8ec;
+  padding-left: 22px;
+}
+.wxStage .wxMetrics small,
+.wxStage .wxTimes small,
+.wxPort small,
+.wxScale {
+  color: var(--wx-ash);
+  font-size: 14px;
+  font-weight: 550;
+}
+.wxMetrics strong,
+.wxTimes b,
+.wxPort strong {
+  font-size: clamp(23px, 2.1vw, 31px);
+  letter-spacing: -0.04em;
+  line-height: 1.4;
+  display: block;
+}
+.wxMetrics em,
+.mineInsight em {
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 500;
+  color: #587388;
+}
+.wxMetrics b {
+  font-size: 13px;
+  font-weight: 600;
+  color: #466274;
+}
+.meter5 {
+  display: flex;
+  gap: 4px;
+  width: 90%;
+  max-width: 116px;
+  height: 9px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 4px;
+  margin-top: 4px;
+}
+.meter5 i {
+  flex: 1;
+  background: #e0e7ea;
+}
+.meter5 i.on {
+  background: #107f7d;
+}
+.meter5.tired i.on {
+  background: #d86e30;
+}
+.wxScale {
+  padding-top: 14px;
+  border-top: 1px solid #e5ecef;
+  font-size: 13px;
+}
+.wxStrip {
+  display: grid;
+  grid-template-columns: 30px 1fr 45px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  font-size: 14px;
+}
+.wxStrip b {
+  font-size: 13px;
+  color: #4e6777;
+}
+.wxTrack {
+  background: #f0f3f5;
+  display: flex;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.wxTrack span {
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  height: 30px;
+  transition: width 0.32s ease;
+}
+.wxStrip strong {
+  text-align: right;
+}
+.wxLegend {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 14px;
+  color: #4c6474;
+  font-size: 13px;
+}
+.wxLegend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+.wxStage .work {
+  background: #197e80;
+}
+.wxStage .pause {
+  background: #76cfb5;
+  color: #143a39;
+}
+.wxStage .bulk {
+  background: #4563a8;
+}
+.wxStage .wait {
+  background: repeating-linear-gradient(125deg, #ffdda6 0 5px, #fbd497 5px 10px);
+  color: #66410c;
+}
+.wxPort {
+  background: #dff3ee;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  padding: 17px 20px;
+  margin-top: 17px;
+  min-height: 108px;
+}
+.wxPort strong {
+  color: #084c4b;
+  font-size: 33px;
+}
+.wxPort .port {
+  position: absolute;
+  width: 76%;
+  height: auto;
+  bottom: 0;
+  right: -2%;
+  z-index: -1;
+}
+.wxPort > div {
+  display: inline-block;
+  background: linear-gradient(90deg, #dff3ee 65%, transparent);
+  padding-right: 30px;
+  border-radius: 5px;
+}
+.wxTimes {
+  padding: 15px 0 12px;
+}
+.wxTimes b {
+  font-size: 22px;
+}
+.wxTimes > div:nth-of-type(2) {
+  color: var(--wx-sea);
+}
+.wxTimes svg {
+  width: 18px;
+  color: #87a5ac;
+}
+.wxSleep p,
+.wxStudy p,
+.wxFoot {
+  font-size: 13px;
+  color: #50697c;
+}
+.openPersonal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  margin-top: 7px;
+}
+.wxStudy {
+  display: grid;
+  grid-template-columns: 1.1fr 1.38fr auto;
+  align-items: center;
+  gap: 26px;
+}
+.wxStudy h2 {
+  margin: 4px 0 2px;
+}
+.wxBars {
+  display: grid;
+  gap: 10px;
+}
+.wxBars > div {
+  display: grid;
+  grid-template-columns: 42px 1fr 44px 68px;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+}
+.wxBars i,
+.wxBars u {
+  display: block;
+  height: 14px;
+  background: #ecf1f5;
+  border-radius: 4px;
+}
+.wxBars u {
+  background: #248983;
+}
+.wxBars > div:first-child u {
+  background: #d86835;
+}
+.wxBars strong {
+  font-size: 18px;
+  text-align: right;
+}
+.wxBars small {
+  font-size: 12.5px;
+  text-align: right;
+  color: #536b7b;
+}
+.wxSteps {
+  display: flex;
+  gap: 9px;
+}
+.wxSteps button:last-child {
+  background: #006e63;
+  color: white;
+  box-shadow: none;
+}
+.wxFoot {
+  padding-inline: 2px;
+}
+.presets.trialPresets {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.presets.trialPresets button {
+  padding: 13px 2px;
+}
+.trialPresets small {
+  font-size: 11.5px;
+}
+.mineInsight {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: white;
+  border: 1px solid #dfebef;
+  border-radius: 16px;
+  padding: 22px;
+}
+.mineInsight > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.mineInsight > div + div {
+  padding-left: 18px;
+  border-left: 1px solid #dae6e9;
+}
+.mineInsight span {
+  font-size: 14px;
+  color: #4a6477;
+  font-weight: 570;
+}
+.mineInsight b {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+.mineInsight .link {
+  justify-content: flex-start;
+}
+@media (max-width: 1199px) {
+  .presets.trialPresets {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .wxSteps {
+    flex-direction: column;
+  }
+  .wxStudy {
+    gap: 16px;
+  }
+  .wxChoices button {
+    gap: 8px;
+    padding: 12px 8px;
+  }
+  .wxChoices button svg {
+    width: 20px;
+  }
+  .wxPair {
+    grid-template-columns: 1.3fr 1fr;
+  }
+  .wxPair > section {
+    padding: 20px;
+  }
+}
+@media (max-width: 1000px) {
+  .wxPair,
+  .wxStudy {
+    grid-template-columns: 1fr;
+  }
+  .wxSteps {
+    flex-direction: row;
+  }
+  .wxChoices {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .wxChoices button {
+    justify-content: center;
+  }
+  .wxBody,
+  .wxStage > header > div {
+    padding-inline: 20px;
+  }
+  .wxPort .port {
+    width: 55%;
+  }
+  .wxStage > header > div {
+    gap: 15px;
+  }
+  .wxStory {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .wxObs {
+    text-align: left;
+  }
+  .wxObs span {
+    display: inline;
+    margin-left: 12px;
+  }
+  .mineInsight {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .mineInsight > div:nth-child(3) {
+    border: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 690px) {
+  .wxStage > header span {
+    display: none;
+  }
+  .wxStage > header button {
+    font-size: 12px;
+  }
+  .wxStage > header button:first-child {
+    font-size: 14px;
+  }
+  .wxHeading button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .wxHeading h1 {
+    font-size: 22px;
+  }
+  .wxHeading {
+    align-items: start;
+  }
+  .wxHeading button {
+    flex-shrink: 0;
+    width: 78px;
+  }
+  .wxBody,
+  .wxStage > header > div {
+    padding-inline: 12px;
+  }
+  .wxBody {
+    padding-block: 18px;
+    gap: 12px;
+  }
+  .wxStage > header > div {
+    gap: 10px;
+  }
+  .wxStage > header button {
+    gap: 4px;
+  }
+  .wxChoices {
+    gap: 6px;
+  }
+  .wxChoices button {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 85px;
+    padding: 8px 3px;
+    text-align: center;
+  }
+  .wxChoices button strong {
+    font-size: 14px;
+  }
+  .wxChoices button small {
+    font-size: 11px;
+  }
+  .wxStory,
+  .wxPair > section,
+  .wxStudy {
+    padding: 16px;
+  }
+  .wxStory strong {
+    font-size: 17px;
+  }
+  .wxStory p,
+  .wxObs span {
+    font-size: 12px;
+  }
+  .wxObs span {
+    display: block;
+    margin-left: 0;
+  }
+  .wxMetrics > div + div {
+    padding-left: 11px;
+  }
+  .wxMetrics {
+    grid-template-columns: 0.86fr 1fr 1.24fr;
+    gap: 7px;
+  }
+  .wxMetrics strong {
+    font-size: 20px;
+  }
+  .wxMetrics em {
+    font-size: 11px;
+  }
+  .wxMetrics b,
+  .wxStage .wxMetrics small {
+    font-size: 12px;
+  }
+  .wxScale,
+  .wxStrip b,
+  .wxLegend {
+    font-size: 12px;
+  }
+  .wxSec h2,
+  .wxStudy h2 {
+    font-size: 17px;
+  }
+  .wxSec button,
+  .wxFoot button {
+    font-size: 12px;
+  }
+  .wxFoot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .wxTimes small {
+    font-size: 12px;
+  }
+  .wxPort .port {
+    width: 70%;
+  }
+  .wxSteps {
+    flex-direction: row;
+  }
+  .wxSteps button {
+    flex: 1;
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+  .presets.trialPresets {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mineInsight {
+    padding: 15px;
+  }
+  .mineInsight > div + div {
+    padding-left: 10px;
+  }
+  .mineInsight > div:nth-child(3) {
+    padding-left: 0;
+  }
+  .mineInsight b {
+    font-size: 19px;
+  }
+  .mineInsight span {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wxTrack span {
+    transition: none;
+  }
+}
+
+.wxPort[data-sky='rain'],
+.wxPort[data-sky='fog'] {
+  background: #dbe9f1;
+}
+.wxPort[data-sky='heat'] {
+  background: #ffebc9;
+}
+.wxPort > div {
+  background: none;
+}
+@media (max-width: 690px) {
+  .wxPort > div {
+    background: none;
+  }
+  .wxHeading small {
+    font-size: 12px;
+  }
+  .wxPort .port {
+    width: 66%;
+  }
+}
+@media (min-width: 1001px) and (max-height: 860px) {
+  .wxBody {
+    padding-block: 16px;
+    gap: 12px;
+  }
+  .wxStory {
+    padding: 12px 20px;
+  }
+  .wxChoices button {
+    min-height: 66px;
+    padding-block: 8px;
+  }
+  .wxPair > section,
+  .wxStudy {
+    padding-block: 16px;
+  }
+  .wxMetrics {
+    margin: 14px 0;
+  }
+  .wxLegend {
+    margin-top: 8px;
+  }
+  .wxPort {
+    margin-top: 12px;
+    min-height: 94px;
+    padding: 13px 16px;
+  }
+  .wxTimes {
+    padding: 12px 0 7px;
+  }
+  .wxScale {
+    padding-top: 10px;
+  }
+  .wxHeading h1 {
+    font-size: 29px;
+  }
+}

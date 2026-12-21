@@ -23,7 +23,9 @@ import {
   num,
   person,
   records,
+  relief,
   report,
+  staffingGap,
   trainingPlan,
   suggested,
   type Sailing,
@@ -46,6 +48,10 @@ export function Planner() {
         caption={month + '월 업무 기록을 참고해 야간 검수 인원과 휴게 지원을 배정합니다.'}
       >
         <MonthSelectPlan />
+        <button className="outline" onClick={() => go('roster')}>
+          <CalendarCheck2 />
+          교대 근무표 보기
+        </button>
         <button className="primary" onClick={() => show({ kind: 'import' })}>
           <FileUp />
           선박 일정 등록
@@ -103,6 +109,7 @@ export function Planner() {
           {shift.map((s) => {
             const change = waiting(data).find((x) => sameShift(x, s))
             const a = actions.find((a) => a.key === keyOf(s))
+            const gap = staffingGap(s, data)
             return (
               <article className="job" key={keyOf(s)}>
                 <div className="flex">
@@ -138,6 +145,15 @@ export function Planner() {
                   >
                     {person(change.staff).name} · 교체 요청 검토 <ArrowRight size={15} />
                   </button>
+                )}
+                {gap && (
+                  <div className="shipShortage">
+                    <b>
+                      {gap.at} {s.team}조 {gap.required - gap.capacity}명 부족
+                    </b>
+                    검수와 확정된 휴게 지원에 동시에 {gap.required}명이 필요합니다. 조원 {gap.capacity}
+                    명의 배정을 검토하세요.
+                  </div>
                 )}
                 {s.confirmed && (
                   <p className="names">{s.crew.map((id) => person(id).name).join(' · ')}</p>
@@ -253,7 +269,9 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
     list = data.plans[next],
     actions = data.actions[next]
   const prior = actions.find((a) => a.key === id)
-  const options = candidates(job, logs, list, actions)
+  const allJobs = Object.values(data.plans).flat()
+  const allActions = Object.values(data.actions).flat()
+  const options = candidates(job, logs, allJobs, allActions)
   const [grade, setGrade] = useState(job.grade)
   const [crew, setCrew] = useState(
     job.confirmed
@@ -264,11 +282,13 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
           .map((p) => p.id),
   )
   const [need, setNeed] = useState(job.need)
-  const eligible = coverOptions({ ...job, crew }, logs, list, actions)
+  const eligible = coverOptions({ ...job, crew }, logs, allJobs, allActions)
   const [selected, setSelected] = useState(
     eligible.find((p) => p.id === prior?.cover)?.id || eligible[0]?.id || '',
   )
-  const [due, setDue] = useState(prior?.due || job.date)
+  const checkDate = relief(job.date).date
+  const lastCheckDate = relief(iso(next, monthDays(next))).date
+  const [due, setDue] = useState(prior?.due && prior.due >= checkDate ? prior.due : checkDate)
   const [owner, setOwner] = useState(prior?.owner || '야간조 반장')
   const [note, setNote] = useState(prior?.note || '새벽 2시 인수 시각과 실제 휴게 시작을 확인합니다.')
   const recommended = suggested(job.cargo)
@@ -289,7 +309,8 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
             ? {
                 ...data.demo,
                 priorPlan:
-                  page === 'demo' && support ? data.demo.priorPlan || { job, action: prior } : undefined,
+                  data.demo.priorPlan ??
+                  (page === 'demo' && support ? { job, action: prior } : undefined),
               }
             : data.demo,
         plans: { ...data.plans, [next]: plans },
@@ -360,8 +381,8 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
                 확인 예정일
                 <input
                   type="date"
-                  min={iso(next, 1)}
-                  max={iso(next, monthDays(next))}
+                  min={checkDate}
+                  max={lastCheckDate}
                   value={due}
                   onChange={(e) => setDue(e.target.value)}
                 />
@@ -430,7 +451,7 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
                   <input
                     type="checkbox"
                     checked={crew.includes(p.id)}
-                    disabled={!!p.blocked}
+                    disabled={!!p.blocked && !crew.includes(p.id)}
                     onChange={(e) =>
                       setCrew(e.target.checked ? [...crew, p.id] : crew.filter((x) => x !== p.id))
                     }
@@ -458,8 +479,8 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
             (support &&
               (!eligible.some((p) => p.id === selected) ||
                 !note.trim() ||
-                due < iso(next, 1) ||
-                due > iso(next, monthDays(next))))
+                due < checkDate ||
+                due > lastCheckDate))
           }
           onClick={submit}
         >
@@ -578,7 +599,7 @@ export function Actions() {
         )}
       </section>
       <section className="card panel">
-        <h2>고강도 근무의 휴게 누락률</h2>
+        <h2>예상 고강도 근무의 휴게 누락률</h2>
         <p className="muted">별도 가상 표본 · 확정 기록 비교</p>
         <div className="twins">
           {comparison.map(({ month: m, lost, size, rate }) => (

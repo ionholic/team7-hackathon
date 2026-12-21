@@ -157,7 +157,7 @@ export function HistoryPage() {
                       </td>
                       <td>
                         {sky.name}
-                        <small>풍속 {sky.speed} m/s</small>
+                        <small>{sky.temp}°C · 시정 {sky.visibility} km</small>
                       </td>
                       <td className={finish > 1800 ? 'warn' : ''}>익일 {time(finish)}</td>
                       <td>{compact(e.first + e.last)}</td>

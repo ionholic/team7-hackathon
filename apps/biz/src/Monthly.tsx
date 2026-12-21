@@ -48,7 +48,7 @@ export function MonthlyNumbers() {
     {
       label: '야간 근무',
       v: (s: Summary) => s.r.size,
-      detail: (s: Summary) => '고강도 ' + s.flow.after + '건',
+      detail: (s: Summary) => '실제 고강도 ' + s.flow.after + '건',
       unit: '건',
       color: 'violet',
     },
@@ -431,7 +431,8 @@ export function ScheduleBoard() {
             {expanded ? '월간 분포 닫기' : '월간 분포 보기'}
           </button>
           <small className="row">
-            <CloudSun size={17} /> {sky.name}　풍속 {sky.speed} m/s · 강수 {sky.rain} mm/h
+            <CloudSun size={17} /> {sky.name}　{sky.temp}°C · 시정 {sky.visibility} km · 풍속 {sky.speed}{' '}
+            m/s · 강수 {sky.rain} mm/h
           </small>
         </div>
         <div className="delayFinding">

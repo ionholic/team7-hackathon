@@ -1,0 +1,592 @@
+.rColumns,
+.rStack,
+.rBoard,
+.rDetail,
+.rControls,
+.rMineBody,
+.rMineAction {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.rColumns {
+  grid-template-columns: minmax(0, 1.5fr) minmax(355px, 1fr);
+  align-items: start;
+  gap: var(--gap);
+}
+.rSummaries,
+.rGroupTabs,
+.rComposition,
+.rStaffing,
+.rNames,
+.rChoice,
+.rTools {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rSummaries > button {
+  padding: 17px 19px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.rSummaries > button b {
+  font-size: 19px;
+}
+.rSummaries button[aria-pressed='true'],
+.rGroupTabs button[aria-pressed='true'] {
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+  background: #f7fffd;
+}
+.rCounts,
+.rCounts > span,
+.rType,
+.rTeams > span,
+.rLegend,
+.rLegend > span,
+.rFooter,
+.rPrivate,
+.rQueue,
+.rPerson p,
+.rStatus {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rCounts {
+  gap: 14px;
+  font-weight: 700;
+}
+.rCounts > span {
+  gap: 4px;
+}
+.rCounts small {
+  margin-left: -3px;
+}
+.rCounts .rType {
+  font-size: 12px;
+  border-radius: 7px;
+  padding: 4px 6px;
+}
+.rType,
+.rTeams > span {
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 720;
+  padding: 4px 9px;
+  border-radius: 8px;
+  line-height: 1.17;
+}
+:is(.rType, .rTeams span).D {
+  background: #ffebbd;
+  color: #62450d;
+}
+:is(.rType, .rTeams span).N {
+  background: #e3dffb;
+  color: #3a357c;
+}
+:is(.rType, .rTeams span).OFF {
+  background: #edf3f7;
+  color: #48637b;
+}
+.rCalendar,
+.rBoard,
+.rDetail,
+.rMineAction {
+  padding: 19px;
+}
+.rBar h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.rLegend {
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 560;
+  color: #4a6479;
+  margin: 12px 0;
+}
+.rLegend svg,
+.rPerson svg {
+  width: 16px;
+  height: 16px;
+}
+.rLegend > span:first-child svg {
+  color: #b0640c;
+}
+.rLegend > span:nth-child(2) svg {
+  color: #605ca1;
+}
+.rDates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+}
+.rDates small {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+}
+.rDates button {
+  border-radius: 10px;
+  border: 1px solid #e5edf3;
+  padding: 7px 6px;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+}
+.rDates button:hover,
+.rNames button:hover {
+  background: #f2f8f8;
+}
+.rDates button[aria-pressed='true'] {
+  background: #edfaf7;
+  box-shadow: inset 0 0 0 1px var(--teal);
+  border-color: var(--teal);
+}
+.rNumber {
+  font-size: 14px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px;
+  line-height: 20px;
+}
+.rDates > :nth-child(7n + 1) .rNumber,
+.rDates small:first-child {
+  color: #ba483b;
+}
+.rDates > :nth-child(7n + 7) .rNumber,
+.rDates small:nth-child(7) {
+  color: #385ac2;
+}
+.rTeams {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
+.rTeams > span {
+  font-size: 12px;
+  justify-content: space-around;
+  padding: 3px 6px;
+  min-width: 0;
+}
+.rTeams > span b {
+  font-weight: 600;
+}
+.rDot,
+.rNumber i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #de591c;
+  flex-shrink: 0;
+}
+.rCalendar > small {
+  display: block;
+  font-size: 13px;
+}
+.rGroupTabs button {
+  flex-direction: column;
+  padding: 10px 6px;
+  border-radius: 11px;
+  gap: 6px;
+  border: 1px solid var(--line);
+}
+.rGroupTabs b {
+  font-size: 14px;
+}
+.rComposition {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+.rComposition b {
+  display: inline-block;
+  color: var(--ink);
+}
+.rStaffing {
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  font-size: 13px;
+  background: #f3f7fa;
+  border-radius: 11px;
+  padding: 9px 12px;
+}
+.rStaffing > div > div {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0;
+}
+.rStaffing i {
+  height: 7px;
+  background: #d6e4ed;
+  border-radius: 3px;
+  flex: 1;
+}
+.rStaffing .used {
+  background: #13867f;
+}
+.rBoard > small {
+  font-size: 12.5px;
+}
+.rNames {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.rNames button {
+  padding: 9px 2px;
+  font-size: 13px;
+  border-radius: 8px;
+  color: #344e66;
+  background: #f3f6fa;
+  gap: 3px;
+}
+.rNames button[aria-pressed='true'] {
+  color: white;
+  background: var(--nav);
+}
+.rPerson {
+  border-radius: 13px;
+  padding: 16px 18px;
+  background: #eff7f6;
+}
+.rPerson.N {
+  background: linear-gradient(125deg, #14364e, #1a4254);
+  color: white;
+}
+.rPerson.OFF {
+  background: #eff4f7;
+}
+.rPerson > .flex {
+  font-weight: 610;
+}
+.rPerson strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 770;
+  letter-spacing: -0.03em;
+  margin: 6px 0;
+}
+.rPerson p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.rPerson.N svg {
+  color: #7ae4d4;
+}
+.rStatus {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.rPerson.N .rStatus {
+  color: #b9d7e4;
+}
+.rNext {
+  padding-top: 11px;
+  margin-top: 13px;
+  border-top: 1px solid #809eae66;
+  font-size: 14px;
+}
+.rControls {
+  gap: 10px;
+}
+.rChoice,
+.rTools {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.rChoice select {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  padding-left: 9px;
+  padding-right: 29px;
+}
+.rChoice .primary,
+.rChoice .outline {
+  font-size: 14px;
+  padding: 10px 12px;
+}
+.rControls > .flex button {
+  font-size: 14px;
+  min-height: 38px;
+}
+.rQueue,
+.rRequest,
+.rAlert {
+  border-radius: 10px;
+  font-size: 14px;
+  padding: 13px 15px;
+  text-align: left;
+  background: #fff2e5;
+  color: #884724;
+  font-weight: 650;
+}
+.rQueue {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.rRequest small {
+  display: block;
+  color: #705438;
+  font-size: 13px;
+}
+.rFooter {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rMine {
+  background: var(--wash);
+}
+.rMine .mineNav > .flex {
+  max-width: 650px;
+}
+.rMineBody {
+  width: min(600px, calc(100% - 32px));
+  margin: auto;
+  padding: 24px 0 45px;
+}
+.rMineBody h1 {
+  font-size: 25px;
+}
+.rMineBody > .flex > svg {
+  color: var(--teal);
+}
+.rMineBody .rCounts {
+  justify-content: center;
+  margin-top: 9px;
+}
+.rMineBody .rDates {
+  gap: 5px;
+}
+.rMineBody .rDates button {
+  gap: 7px;
+  padding: 7px 5px;
+  border-radius: 9px;
+}
+.rMineBody .rType {
+  padding: 5px 8px;
+}
+.rMineBody .rDates .rNumber {
+  padding: 0 2px;
+}
+.rTools {
+  grid-template-columns: 1fr 1fr;
+}
+.rTools button {
+  font-size: 14px;
+  padding-inline: 5px;
+}
+.rCheckOpen {
+  padding: 14px 12px;
+  background: #eff8f6;
+  border-radius: 10px;
+  color: #046d64;
+}
+.rCheckOpen svg:last-child {
+  margin-left: auto;
+}
+.rPrivate {
+  font-size: 13px;
+  color: #10655e;
+}
+.rQuestion {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.rQuestion > div {
+  display: flex;
+  gap: 6px;
+}
+.rQuestion button {
+  background: #edf2f7;
+  font-size: 14px;
+  flex: 1;
+  min-height: 40px;
+  border-radius: 9px;
+}
+.rQuestion button[aria-pressed='true'] {
+  background: var(--nav);
+  color: white;
+}
+@media (min-width: 1380px) {
+  .rTeams > span {
+    font-size: 13px;
+    padding: 3px 8px;
+  }
+}
+@media (max-width: 1230px) {
+  .rDates {
+    gap: 3px;
+  }
+  .rCalendar,
+  .rBoard,
+  .rDetail {
+    padding: 15px;
+  }
+  .rDates button {
+    padding: 6px 4px;
+  }
+  .rSummaries > button {
+    padding: 13px 15px;
+  }
+  .rCounts {
+    gap: 9px;
+  }
+  .rTeams > span {
+    padding: 3px 1px;
+  }
+}
+@media (max-width: 900px) {
+  .rColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rTeams > span {
+    padding: 3px 5px;
+  }
+  .rSummaries > button {
+    padding: 11px;
+  }
+  .rSummaries .rCounts {
+    gap: 5px;
+  }
+  .rStaffing > div {
+    padding-inline: 6px;
+  }
+  .rNames {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 630px) {
+  .rSummaries {
+    gap: 6px;
+  }
+  .rSummaries > button {
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 3px;
+  }
+  .rSummaries .rCounts small {
+    display: none;
+  }
+  .rSummaries .rCounts {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .rSummaries .rCounts > span {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .rSummaries .rCounts .rType {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  .rSummaries > button b {
+    font-size: 16px;
+  }
+  .rCalendar {
+    padding: 12px 9px;
+  }
+  .rNames {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .rBoard,
+  .rDetail,
+  .rMineAction {
+    padding: 14px;
+  }
+  .rBar > .row {
+    gap: 3px;
+  }
+  .rBar h2 {
+    font-size: 18px;
+  }
+  .rDates button {
+    padding: 5px 2px;
+    border-radius: 7px;
+  }
+  .rDates .rNumber {
+    font-size: 13px;
+  }
+  .rTeams > span {
+    padding: 3px 1px;
+    font-size: 11px;
+    gap: 2px;
+    border-radius: 5px;
+  }
+  .rLegend {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .rLegend > span {
+    gap: 4px;
+  }
+  .rCalendar > small {
+    font-size: 12px;
+  }
+  .rMineBody .rDates {
+    gap: 3px;
+  }
+  .rMineBody .rDates button {
+    gap: 4px;
+    padding: 5px 3px;
+  }
+  .rMineBody .rType {
+    font-size: 12px;
+  }
+  .rMineBody .rPerson {
+    padding: 15px 16px;
+  }
+  .rPerson strong {
+    font-size: 22px;
+  }
+  .rPerson p,
+  .rNext {
+    font-size: 13px;
+  }
+  .rChoice .primary {
+    padding-inline: 9px;
+  }
+  .rTools .outline {
+    font-size: 13px;
+  }
+  .rComposition {
+    font-size: 12px;
+  }
+  .rGroupTabs b {
+    font-size: 13px;
+  }
+  .rQueue {
+    gap: 5px;
+  }
+  .rQuestion button {
+    font-size: 14px;
+    min-height: 39px;
+  }
+}
+.rShortcut {
+  width: 100%;
+  background: #e0f3ee;
+  border-radius: 0 0 13px 13px;
+  color: #00685f;
+  font-size: 14px;
+  padding: 11px;
+}
+.rMineBody .rPerson:has(+ .rShortcut) {
+  border-radius: 13px 13px 0 0;
+}

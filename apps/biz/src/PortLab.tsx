@@ -1,8 +1,11 @@
+import { cause, fromSky, recovery, trials } from './weatherLab.ts'
 import { useState } from 'react'
 import {
   ArrowRight,
   Check,
   CloudRain,
+  CloudFog,
+  ThermometerSun,
   Coffee,
   FileSpreadsheet,
   Presentation,
@@ -50,7 +53,7 @@ export function LabEntrance() {
           <Radio />
         </span>
         <div>
-          <b>선박 입항이 늦어지면 언제 퇴근할까요?</b>
+          <b>날씨에 따라 작업 강도와 회복 시간은 어떻게 달라질까요?</b>
           <small>
             {live.requested && !live.cover
               ? 'A조 김민수 · 새벽 2시 휴게 지원 요청이 도착했습니다.'
@@ -147,7 +150,7 @@ export function Ribbon({ r }: { r: Simulation }) {
       </div>
       <div className="ribbonLabels">
         {[
-          ['work', '컨테이너', r.calls[0].finish - r.calls[0].start],
+          ['work', '컨테이너', r.active - 180],
           ['wait', '대기', r.waiting],
           ['pause', '휴게', r.rest],
           ['bulk', '벌크', 180],
@@ -225,11 +228,13 @@ function Controls({ s, patch }: { s: Scenario; patch: (v: Partial<Scenario>) => 
       </div>
       <div className="formGrid">
         <label>
-          날씨
-          <select value={s.sky} onChange={(e) => patch({ sky: e.target.value as Weather })}>
+          기상 사례
+          <select value={s.sky} onChange={(e) => patch(fromSky(e.target.value as Weather))}>
             <option value="clear">맑음</option>
             <option value="wind">강풍</option>
             <option value="rain">비</option>
+            <option value="fog">안개</option>
+            <option value="heat">고온</option>
           </select>
         </label>
         <label>
@@ -245,7 +250,11 @@ function Controls({ s, patch }: { s: Scenario; patch: (v: Partial<Scenario>) => 
       </div>
       <div className="meteo row">
         <CloudSun size={18} />
-        풍속 {r.sky.speed} m/s　·　강수 {r.sky.rain} mm/h
+        <span>
+          기온 {r.sky.temp}°C · 시정 {r.sky.visibility} km
+          <br />
+          풍속 {r.sky.speed} m/s · 강수 {r.sky.rain} mm/h
+        </span>
       </div>
       <label className="checkLine">
         <input
@@ -260,12 +269,23 @@ function Controls({ s, patch }: { s: Scenario; patch: (v: Partial<Scenario>) => 
       <label className="checkLine">
         <input
           type="checkbox"
+          checked={!!s.split}
+          onChange={(e) => patch({ split: e.target.checked })}
+        />
+        <span>검수 중 30분 추가 휴식</span>
+      </label>
+      <label className="checkLine">
+        <input
+          type="checkbox"
           checked={s.shortage}
           onChange={(e) => patch({ shortage: e.target.checked })}
         />
         <span>새벽 2시 교대 인원 부족</span>
       </label>
-      <small>날씨는 현장 기록입니다. 실제로 재확인이 늘었을 때만 강도에 한 번 반영합니다.</small>
+      <small>
+        기상 사례를 바꾸면 예시 작업 조건을 함께 불러옵니다. 시간과 재확인, 휴식은 각각 조절할 수
+        있습니다. 날씨 자체에는 점수를 매기지 않습니다.
+      </small>
     </section>
   )
 }
@@ -392,7 +412,7 @@ export function PortLab() {
   }
   function clear() {
     setDraft(null)
-    send(initialDispatch(), '강풍·재확인 예시와 1차 배정으로 되돌렸습니다.')
+    send(initialDispatch(), '맑은 날의 정상 입항과 1차 배정으로 되돌렸습니다.')
   }
   return (
     <div className="portLab gridFlow">
@@ -400,13 +420,13 @@ export function PortLab() {
         <div>
           <h1>선박·근무 시뮬레이션</h1>
           <p>
-            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 강풍·재확인
-            예시로 돌아갑니다.
+            4월 2일 (목) 야간 · A조 · 김민수　/　월간 확정 기록은 유지됩니다. ‘처음부터’는 맑은 날의
+            정상 입항으로 돌아갑니다.
           </p>
         </div>
         <div className="row">
           <button className="primary" onClick={() => go('stage')}>
-            <Presentation /> 발표 화면
+            <Presentation /> 한눈에 비교
           </button>
           <button className="outline" onClick={clear}>
             <RotateCcw /> 처음부터
@@ -471,29 +491,19 @@ export function PortLab() {
               })}
             </div>
             <Ribbon r={r} />
-            <div className={'callout ' + (!r.rest ? 'attention' : '')} aria-live="polite">
+            <div className={'callout ' + (!r.scheduledRest ? 'attention' : '')} aria-live="polite">
               {cover
                 ? person(cover).name +
                   ' · 02:00–03:00 교대 예정입니다. 실제 인계와 휴게 시작은 현장에서 확인하세요.'
-                : !r.rest
+                : !r.scheduledRest
                   ? '교대 공백으로 휴게 1시간이 현장 대기로 바뀝니다. 지원자 한 명을 배정해 보세요.'
-                  : r.late
-                    ? '입항 ' +
-                      s.slip +
-                      '분 지연 → 대기 ' +
-                      r.late +
-                      '분 추가 → ' +
-                      time(r.end) +
-                      ' 퇴근'
-                    : s.recheck
-                      ? '표식 재확인으로 첫 검수 강도가 4점에서 5점으로 높아졌습니다.'
-                      : '03시 검수 전 한 시간의 휴게가 잡혀 있습니다.'}
+                  : cause(s)}
             </div>
           </section>
           <PortCalls r={r} />
           <section className="panel card loadsPanel">
             <div className="flex wrap">
-              <h2>업무 부담과 피로 요인</h2>
+              <h2>업무 부담과 퇴근 후 여유</h2>
               <button className="link" onClick={() => show({ kind: 'formula', r })}>
                 <HelpCircle /> 계산 기준
               </button>
@@ -510,18 +520,14 @@ export function PortLab() {
                 </small>
               </div>
               <div>
-                <small>호출 대기 포함 · 가설</small>
-                <strong>
-                  {num(r.load)}
-                  <em> 점·시간</em>
-                </strong>
-                <small>
-                  정상 {plannedLoad} 대비 {deltaText(r.diff)}%
-                </small>
+                <small>준비 전 수면 가능 구간</small>
+                <strong>{recovery(s).usable}</strong>
+                <small>{recovery(s).label}</small>
               </div>
             </div>
             <Rule>
-              호출 대기에 시간당 0.5점을 적용한 시연값입니다. 개인 피로는 근로자 본인만 확인합니다.
+              다음 출근은 19시, 귀가와 출근 준비에 각각 90분을 가정했습니다. 가능한 시간과 실제 수면
+              기록은 구분합니다.
             </Rule>
           </section>
         </div>
@@ -529,7 +535,7 @@ export function PortLab() {
           <Controls s={s} patch={patch} />
           <Contact dirty={dirty} share={share} />
           <button className="link" onClick={() => go('home')}>
-            월간 피로·휴게 통계 <ChevronRight />
+            월간 업무 강도와 피로 <ChevronRight />
           </button>
         </div>
       </div>
@@ -538,18 +544,28 @@ export function PortLab() {
 }
 
 export function Presets({ value, onChange }: { value: Scenario; onChange: (s: Scenario) => void }) {
-  const icons = [Sun, Wind, Clock3, CloudRain]
+  const icons = [Sun, Wind, CloudRain, CloudFog, ThermometerSun, Clock3, Coffee]
   return (
-    <div className="presets" role="group" aria-label="시연 조건">
-      {Object.entries(cases).map(([name, v], i) => {
-        const Icon = icons[i]
-        return (
-          <button key={name} aria-pressed={sameConditions(value, v)} onClick={() => onChange({ ...v })}>
-            <Icon />
-            {name}
-          </button>
-        )
-      })}
+    <div className="presets trialPresets" role="group" aria-label="시연 조건">
+      {[...trials, { key: '휴게 공백', label: '휴게 공백', id: 'shortage', note: '교대 실습' }].map(
+        ({ key, label, id, note }, i) => {
+          const Icon = icons[i]
+          return (
+            <button
+              key={key}
+              data-case={id}
+              aria-pressed={sameConditions(value, cases[key])}
+              onClick={() => onChange({ ...cases[key] })}
+            >
+              <Icon />
+              <span>
+                {label}
+                <small>{note}</small>
+              </span>
+            </button>
+          )
+        },
+      )}
     </div>
   )
 }

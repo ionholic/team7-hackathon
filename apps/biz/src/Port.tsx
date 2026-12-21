@@ -1,5 +1,6 @@
 // 광양항의 선석, 안벽 크레인과 컨테이너선을 단순화한 배경 그림
-export function Port() {
+import type { Weather } from './operations.ts'
+export function Port({ sky = 'clear' }: { sky?: Weather }) {
   const crane = (x: number, y: number, k: number) => (
     <g transform={`translate(${x} ${y}) scale(${k})`} fill="#398684">
       <path d="M3 86 21 7h4l16 79h-7L23 25 9 86ZM0 84h15v4H0zm30 0h15v4H30Z" />
@@ -15,7 +16,30 @@ export function Port() {
   )
   return (
     <svg className="port" aria-hidden="true" viewBox="0 0 400 118" preserveAspectRatio="xMaxYMax meet">
-      <circle cx="280" cy="46" r="30" fill="#ffe3a3" />
+      <circle
+        cx="280"
+        cy="46"
+        r={sky === 'heat' ? 38 : 30}
+        fill={sky === 'heat' ? '#ffac63' : sky === 'rain' || sky === 'fog' ? '#d7e4ec' : '#ffe3a3'}
+      />
+      {sky === 'heat' && (
+        <path
+          d="M218 22q-9 8 0 15t0 15m-13-30q-9 8 0 15t0 15m-13-30q-9 8 0 15t0 15"
+          stroke="#d1652d"
+          strokeWidth="3"
+          fill="none"
+          strokeLinecap="round"
+        />
+      )}
+      {sky === 'wind' && (
+        <path
+          d="M120 15h73a6 6 0 1 0-6-7m-23 16h81a7 7 0 1 0-7-7m-53 18h30a5 5 0 1 1-5 6"
+          stroke="#398b98"
+          strokeWidth="3"
+          fill="none"
+          strokeLinecap="round"
+        />
+      )}
       <path
         fill="#b7e4dd"
         d="M0 68q19-19 38-12t43-3q33-21 61-3t41 10q29-12 47-4t65-2q18-9 44 0t61-6v54H0z"
@@ -60,6 +84,19 @@ export function Port() {
         fill="none"
         strokeWidth="1.6"
       />
+      {sky === 'rain' && (
+        <g stroke="#2d738e" opacity=".66" strokeWidth="2.2" strokeLinecap="round">
+          {Array.from({ length: 42 }, (_, i) => (
+            <path key={i} d={'M' + ((i * 73 + 38) % 415) + ' ' + ((i * 43) % 84) + 'l-6 12'} />
+          ))}
+        </g>
+      )}
+      {sky === 'fog' && (
+        <g stroke="#e3eef2" opacity=".81" strokeLinecap="round" fill="none">
+          <path strokeWidth="12" d="M10 30h279M179 49h212M12 70h225M294 75h90" />
+          <path strokeWidth="5" d="M139 12h220M45 51h79M110 89h143" />
+        </g>
+      )}
     </svg>
   )
 }
