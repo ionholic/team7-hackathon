@@ -1,0 +1,150 @@
+.sc-ui .sp-mode {
+  margin: 16px 0;
+  max-width: 420px;
+}
+.sp-panel {
+  display: grid;
+  gap: 14px;
+  font-size: 14px;
+}
+.sp-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+}
+.sp-panel .sp-card > strong,
+.sp-heading strong {
+  font-size: 18px;
+}
+.sp-heading,
+.sp-controls,
+.sp-controls label,
+.sp-split {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sp-heading {
+  justify-content: space-between;
+}
+.sp-heading button {
+  color: var(--teal);
+  font-size: 13px;
+}
+.sp-totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 14px 0 20px;
+}
+.sp-totals div {
+  padding: 12px;
+  background: var(--paper);
+  border-radius: 10px;
+}
+.sp-totals i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+.sp-totals strong {
+  display: block;
+  font-size: 21px;
+  margin-top: 4px;
+}
+.sp-panel select {
+  font: inherit;
+  color: var(--deep);
+  border: 1px solid #bfd1d9;
+  border-radius: 8px;
+  padding: 7px;
+  background: white;
+  min-height: 38px;
+}
+.sp-controls label {
+  font-weight: 650;
+  gap: 8px;
+}
+.sp-controls {
+  column-gap: 32px;
+}
+.sp-alert,
+.sp-clear {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--pale);
+  color: var(--teal);
+}
+.sp-alert {
+  background: #fff2dd;
+  color: #854207;
+}
+.sp-panel p {
+  color: var(--sub);
+  margin: 6px 0 12px;
+}
+.sp-row {
+  display: grid;
+  grid-template-columns: 160px 95px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.sp-header {
+  font-size: 13px;
+  color: var(--sub);
+  border: none;
+}
+.sp-bar {
+  display: flex;
+  flex: 1;
+  min-width: 80px;
+  border-radius: 5px;
+  overflow: hidden;
+  height: 12px;
+}
+.sp-split span {
+  width: 230px;
+}
+.sp-split b {
+  color: #914606;
+}
+@container screenArea (max-width:740px) {
+  .sp-totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sp-card {
+    padding: 12px;
+  }
+  .sp-row {
+    grid-template-columns: minmax(82px, 1fr) 65px 1.2fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .sp-panel select {
+    padding: 5px;
+  }
+  .sp-split {
+    display: grid;
+    gap: 4px;
+  }
+  .sp-split span {
+    width: auto;
+  }
+  .sp-controls label {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .sp-heading strong {
+    font-size: 16px;
+  }
+  .sp-panel .sc-options button {
+    font-size: 13px;
+  }
+}

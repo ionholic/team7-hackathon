@@ -1,3 +1,4 @@
+import { ShiftPlanner } from './ShiftPlanner.tsx'
 import { WeatherCalendar } from './WeatherCalendar.tsx'
 import { useRef, useState, type ReactNode } from 'react'
 import {
@@ -160,7 +161,7 @@ function History({ a, set }: { a: AssignmentInput; set: (d: Partial<AssignmentIn
     <>
       <div className="sc-hint">
         20:00부터 01:40까지 340분입니다. 입항 전 목록 확인과 배정된 서류 대조도 실작업에 포함하세요. 호출
-        대기는 별도입니다.
+        대기는 별도입니다. 01:40–04:00은 입력 범위에서 제외됩니다.
       </div>
       <div className="sc-line">
         <span style={{ flex: a.work, background: '#167c76' }} />
@@ -244,7 +245,7 @@ function DutyInputs({ a, set }: { a: AssignmentInput; set: (d: Partial<Assignmen
         </div>
         <Climate a={a} />
       </Part>
-      <Part label="담당 시간" note={'04:00 시작 · ' + endAt(a.hours) + ' 종료'}>
+      <Part label="새벽 업무 구간" note={'익일 04:00–' + endAt(a.hours)}>
         <div className="sc-options sc-times">
           {[1, 2, 3, 4].map((h) => (
             <button key={h} aria-pressed={a.hours === h} onClick={() => set({ hours: h })}>
@@ -256,10 +257,10 @@ function DutyInputs({ a, set }: { a: AssignmentInput; set: (d: Partial<Assignmen
       {a.task === 3 ? (
         <div className="sc-guidance">
           <Info size={17} />
-          호출에 응하는 지원 근무입니다. 쉬는 시간이 아니며, 실작업은 0분으로 가정합니다.
+          구간 전체 {a.hours}시간은 호출 대기입니다. 실작업 0분이며 휴게에 포함되지 않습니다.
         </div>
       ) : (
-        <Part label="시간당 실작업" note={'총 ' + minutes(a.hours * a.pace) + ' 작업'}>
+        <Part label="1시간 중 실작업" note="구간 평균">
           <div className="sc-options">
             {[30, 45, 60].map((p) => (
               <button key={p} aria-pressed={a.pace === p} onClick={() => set({ pace: p })}>
@@ -267,12 +268,17 @@ function DutyInputs({ a, set }: { a: AssignmentInput; set: (d: Partial<Assignmen
               </button>
             ))}
           </div>
+          <div className="sc-hint">
+            구간 합계 · 실작업 {minutes(a.hours * a.pace)} · 나머지 {minutes(a.hours * (60 - a.pace))}
+            <br />
+            나머지 시간은 대기 등을 포함하며 휴게로 확정되지 않습니다.
+          </div>
         </Part>
       )}
       <details className="sc-more">
         <summary>
           <SlidersHorizontal size={16} />
-          이전 근무 조정{' '}
+          20:00–익일 01:40 조정{' '}
           <small>
             실작업 {a.work}분 · 대기 {a.wait}분
           </small>
@@ -533,8 +539,9 @@ function diffRows(x: Case) {
       a.forecast ? a.forecast.date + (a.forecast.saved ? ' 저장본' : ' 예보') : wxNames[a.weather],
     ],
     ['업무', tasks[a.task]],
-    ['종료', endAt(a.hours)],
-    ['시간당 실작업', (a.task === 3 ? 0 : a.pace) + '분'],
+    ['업무 종료', endAt(a.hours)],
+    ['1시간 중 실작업', (a.task === 3 ? 0 : a.pace) + '분'],
+    ['구간 실작업', minutes(a.task === 3 ? 0 : a.hours * a.pace)],
     ['이전 실작업', minutes(a.work)],
     ['집중 검수', minutes(a.focus)],
     ['호출 대기', minutes(a.wait)],
@@ -632,6 +639,7 @@ function Comparison({ from, to }: { from: Case; to: Case }) {
   )
 }
 export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: () => void }) {
+  const [planning, setPlanning] = useState(lab)
   const [pair, put] = useState(() => example(0, false)),
     [selected, mark] = useState<number | null>(0)
   const [healthTab, tab] = useState(false),
@@ -714,7 +722,7 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
             </svg>
             근무 시뮬레이터
           </div>
-          {lab && (
+          {lab && !planning && (
             <div className="sc-tabs sc-roles" role="group" aria-label="시점 전환">
               <button aria-pressed={!personal} onClick={() => role(false)}>
                 <UsersRound size={16} />
@@ -726,98 +734,119 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
               </button>
             </div>
           )}
-          <button className="sc-reset" onClick={reset}>
-            <RotateCcw size={16} />
-            초기화
-          </button>
+          {!planning && (
+            <button className="sc-reset" onClick={reset}>
+              <RotateCcw size={16} />
+              초기화
+            </button>
+          )}
           {onClose && (
             <button className="sc-close" onClick={onClose} aria-label="시뮬레이터 닫기">
               <X size={20} />
             </button>
           )}
         </div>
-        <div className="sc-examples" role="group" aria-label="비교 예시">
-          <strong>비교 예시</strong>
-          {(healthTab ? personalExamples : examples).map((v, i) => {
-            const Icon = icons[i]
-            return (
-              <button key={i} onClick={() => apply(i)} aria-pressed={selected === i}>
-                <Icon size={17} />
-                {v}
-              </button>
-            )
-          })}
-          <span>
-            {healthTab
-              ? '같은 근무에 가상 일지의 한 조건만 바꿉니다'
-              : '예시를 누르면 기준과 현재 조건이 함께 바뀝니다'}
-          </span>
+        <div className="sc-tabs sp-mode" role="group" aria-label="시뮬레이션 선택">
+          <button aria-pressed={planning} onClick={() => setPlanning(true)}>
+            2교대 근무표
+          </button>
+          <button aria-pressed={!planning} onClick={() => setPlanning(false)}>
+            새벽 피로 예측
+          </button>
         </div>
-        <WeatherCalendar now={now} choose={(forecast) => update({ forecast })} />
-        <div className="sc-layout" key={version}>
-          <div className="sc-controls">
-            {personal ? (
-              <div className="sc-tabs sc-toggle" role="group" aria-label="조정할 조건">
-                <button aria-pressed={healthTab} onClick={() => pane(true)}>
-                  내 컨디션
-                </button>
-                <button aria-pressed={!healthTab} onClick={() => pane(false)}>
-                  근무 조건
+        <div hidden={!planning}>
+          <ShiftPlanner />
+        </div>
+        {!planning && (
+          <>
+            <div className="sc-hint">
+              야간 20:00–익일 08:00 중 04:00부터 맡는 업무 한 건을 비교합니다. 2교대 근무표와 별도로
+              계산하며, 주간과 12시간 전체 피로는 예측하지 않습니다.
+            </div>
+            <div className="sc-examples" role="group" aria-label="비교 예시">
+              <strong>비교 예시</strong>
+              {(healthTab ? personalExamples : examples).map((v, i) => {
+                const Icon = icons[i]
+                return (
+                  <button key={i} onClick={() => apply(i)} aria-pressed={selected === i}>
+                    <Icon size={17} />
+                    {v}
+                  </button>
+                )
+              })}
+              <span>
+                {healthTab
+                  ? '같은 근무에 가상 일지의 한 조건만 바꿉니다'
+                  : '예시를 누르면 기준과 현재 조건이 함께 바뀝니다'}
+              </span>
+            </div>
+            <WeatherCalendar now={now} choose={(forecast) => update({ forecast })} />
+            <div className="sc-layout" key={version}>
+              <div className="sc-controls">
+                {personal ? (
+                  <div className="sc-tabs sc-toggle" role="group" aria-label="조정할 조건">
+                    <button aria-pressed={healthTab} onClick={() => pane(true)}>
+                      내 컨디션
+                    </button>
+                    <button aria-pressed={!healthTab} onClick={() => pane(false)}>
+                      근무 조건
+                    </button>
+                  </div>
+                ) : null}
+                {healthTab && now.health ? (
+                  <HealthInputs p={now.health} set={(p) => change(withHealth(now, p))} />
+                ) : (
+                  <DutyInputs a={now.duty} set={update} />
+                )}
+                <button className="sc-jump" onClick={() => jump(graph.current)}>
+                  종료 시각별 그래프 보기
+                  <ArrowDown size={16} />
                 </button>
               </div>
-            ) : null}
-            {healthTab && now.health ? (
-              <HealthInputs p={now.health} set={(p) => change(withHealth(now, p))} />
-            ) : (
-              <DutyInputs a={now.duty} set={update} />
-            )}
-            <button className="sc-jump" onClick={() => jump(graph.current)}>
-              종료 시각별 그래프 보기
-              <ArrowDown size={16} />
-            </button>
-          </div>
-          <div className="sc-aside">
-            <div className="sc-results">
-              <Figures from={ref} to={now} canPin={changed} pin={pin} />
-              <div className="sc-base">
-                <span>
-                  <b>기준</b> {baselineLabel(ref, now, changes)}
-                </span>
-                <button disabled={!changed || !readCase(now)} onClick={swap}>
-                  <ArrowRightLeft size={15} />
-                  맞바꾸기
-                </button>
+              <div className="sc-aside">
+                <div className="sc-results">
+                  <Figures from={ref} to={now} canPin={changed} pin={pin} />
+                  <div className="sc-base">
+                    <span>
+                      <b>기준</b> {baselineLabel(ref, now, changes)}
+                    </span>
+                    <button disabled={!changed || !readCase(now)} onClick={swap}>
+                      <ArrowRightLeft size={15} />
+                      맞바꾸기
+                    </button>
+                  </div>
+                </div>
+                <div className="sc-feedback" ref={graph}>
+                  <DurationChart now={now} on={(hours) => update({ hours })} />
+                  <Comparison from={ref} to={now} />
+                  <Details x={now} />
+                  <button className="sc-jump" onClick={() => jump(start.current)}>
+                    비교 예시로 돌아가기
+                    <ArrowUp size={16} />
+                  </button>
+                </div>
               </div>
             </div>
-            <div className="sc-feedback" ref={graph}>
-              <DurationChart now={now} on={(hours) => update({ hours })} />
-              <Comparison from={ref} to={now} />
-              <Details x={now} />
-              <button className="sc-jump" onClick={() => jump(start.current)}>
-                비교 예시로 돌아가기
-                <ArrowUp size={16} />
-              </button>
+            <div className="sc-footer">
+              <Info size={16} />
+              <span>
+                검수원 50명의 가상 설문으로 추정한 100점 척도입니다.{' '}
+                {personal
+                  ? '개인 입력은 관리자 화면으로 전환하면 지워집니다.'
+                  : '관리자 추정에는 개인 수면이나 응답을 쓰지 않습니다.'}{' '}
+                실제 배정에는 반영되지 않습니다.
+                <br />이 비교는 새벽의 한 구간만 다룹니다. 출항 뒤 정정 문의와 인계는{' '}
+                <a
+                  style={{ color: 'inherit', textDecoration: 'underline' }}
+                  href={personal ? './쉼표.html#worker?night=4' : './index.html#flow?night=4'}
+                >
+                  4월 4일 야간 근무표
+                </a>
+                에서 따로 확인하세요.
+              </span>
             </div>
-          </div>
-        </div>
-        <div className="sc-footer">
-          <Info size={16} />
-          <span>
-            검수원 50명의 가상 설문으로 추정한 100점 척도입니다.{' '}
-            {personal
-              ? '개인 입력은 관리자 화면으로 전환하면 지워집니다.'
-              : '관리자 추정에는 개인 수면이나 응답을 쓰지 않습니다.'}{' '}
-            실제 배정에는 반영되지 않습니다.
-            <br />이 비교는 새벽의 한 구간만 다룹니다. 출항 뒤 정정 문의와 인계는{' '}
-            <a
-              style={{ color: 'inherit', textDecoration: 'underline' }}
-              href={personal ? './쉼표.html#worker?night=4' : './index.html#flow?night=4'}
-            >
-              4월 4일 야간 근무표
-            </a>
-            에서 따로 확인하세요.
-          </span>
-        </div>
+          </>
+        )}
       </div>
     </div>
   )
