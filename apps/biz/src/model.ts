@@ -507,3 +507,11 @@ export function restartDemo(data: Store): Store {
   }
   return rest
 }
+
+// 저장된 근무·편성은 유지하고 시연에 쓰는 요청의 처리 상태만 다시 연다.
+export function resetDemoProgress(data: Store): Store {
+  const ids = new Set([4, 5].flatMap((month) => requests(month as Month, data).map((q) => q.requestId)))
+  const decisions = Object.fromEntries(Object.entries(data.decisions).filter(([id]) => !ids.has(id)))
+  const { demo: _demo, ...saved } = data
+  return { ...saved, decisions }
+}

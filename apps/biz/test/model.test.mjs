@@ -4,6 +4,7 @@ import {
   aprilAssignment,
   decide,
   restartDemo,
+  resetDemoProgress,
   sendCorrection,
   trainingLog,
   trainingPlan,
@@ -185,4 +186,23 @@ test('연결 시연 초기화는 기존 정정과 휴게 지원 편성을 보존
   }
   saved.actions = { ...saved.actions, 5: [{ ...prior, cover: 'GM009', done: false }] }
   assert.deepEqual(restartDemo(JSON.parse(JSON.stringify(saved))), base)
+})
+
+test('시연 진행 초기화는 예시 요청을 다시 열고 저장된 기록과 편성을 보존한다', () => {
+  const data = empty()
+  const sample = requests(4, data)[0]
+  data.decisions[sample.requestId] = { status: '승인', reason: '연습' }
+  data.decisions['unrelated'] = { status: '승인', reason: '보존' }
+  data.edits[trainingLog] = { first: 225, actual: 4, memo: '저장 기록' }
+  data.roster = { '2026-05': { 'GM001': { '2026-05-01': { type: 'N' } } } }
+  const input = { ...data, demo: { job: aprilAssignment() } }
+  const result = resetDemoProgress(input)
+  assert.equal(result.decisions[sample.requestId], undefined)
+  assert.deepEqual(result.decisions.unrelated, data.decisions.unrelated)
+  assert.equal(result.demo, undefined)
+  assert.deepEqual(result.edits, data.edits)
+  assert.deepEqual(result.plans, data.plans)
+  assert.deepEqual(result.actions, data.actions)
+  assert.deepEqual(result.roster, data.roster)
+  assert.equal(data.decisions[sample.requestId].status, '승인')
 })
