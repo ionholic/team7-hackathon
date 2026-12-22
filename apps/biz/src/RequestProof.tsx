@@ -152,8 +152,8 @@ function Review({ token, remove }: { token: string; remove: () => void }) {
               <h3>{d.value.replace('T', ' ')}</h3>
               <p>사유 · {d.reason}</p>
               <p>
-                시연 자료입니다. 자동 생성한 가상 일지는 요청값을 사용합니다. 실제 근무표나 급여에
-                반영되지 않습니다.
+                시연 자료입니다. 가상 진단서는 참고용입니다. 근태 변경은 근무 일지와 별도로 대조하세요.
+                실제 근무표나 급여에 반영되지 않습니다.
               </p>
               {item.decision && (
                 <p className="rv-result">
