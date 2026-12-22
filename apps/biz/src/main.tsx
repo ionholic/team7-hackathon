@@ -361,6 +361,10 @@ function App() {
                     <BookOpen />
                     참고자료 및 근거자료 ↗
                   </a>
+                  <a href="https://github.com/ionholic/team7-hackathon/blob/main/docs/data.md" target="_blank" rel="noopener noreferrer">
+                    <BookOpen />
+                    설계근거 ↗
+                  </a>
                 </div>
               </nav>
               <div className="sideFooter">
