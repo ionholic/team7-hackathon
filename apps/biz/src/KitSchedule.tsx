@@ -310,7 +310,12 @@ export function KitSchedule() {
                   if (!assigned.length) return null
                   return (
                     <div key={worker.id} className="kitStaff">
-                      <b>{worker.name}</b>
+                      <b>
+                        {worker.name}
+                        {s.priorScores.has(worker.id) && (
+                          <small> 전월 {s.priorScores.get(worker.id)}점</small>
+                        )}
+                      </b>
                       <div className="kitTrack">
                         <i className="kitPause" style={bounds(pause, pause + hr, shift.start)} />
                         {assigned.map((p) => (

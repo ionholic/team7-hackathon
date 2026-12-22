@@ -107,3 +107,87 @@ test('CSV 결산은 빈 실적을 제외하고 중복·누락·배정 변경을 
   rows[1][4] = '다른 배정'
   assert.throws(() => readSheet(tasks, rows, {}))
 })
+
+import { priorMonth, workerScores, taskFor } from '../src/monthOps.ts'
+test('12월 확정 결산만 이듬해 1월 KIT 신규 배정에 반영하고 확정·재결산 대기를 보호한다', () => {
+  const d = empty(),
+    month = '2026-01'
+  const calls = [
+    {
+      id: 'kitl-A1',
+      name: 'A',
+      voyage: 'A1',
+      berth: '10',
+      eta: '2026-01-02T07:00:00+09:00',
+      etd: '2026-01-02T08:00:00+09:00',
+      boxes: 80,
+    },
+  ]
+  const first = kitBatch(d, month, calls).added[0]
+  const id = first.spans[0].id
+  const start = Date.parse('2025-12-01T07:00:00+09:00'),
+    end = start + 36000000
+  const t = {
+    ...first,
+    key: '2025-12-01/D/kitl-B1',
+    date: '2025-12-01',
+    start,
+    end,
+    spans: [{ id, start, end }],
+  }
+  const draft = checkResult(t, sample, { fixed: [t] })
+  d.monthlyOps = { 'kit/2025-12': draft }
+  assert.equal(priorMonth(d, 'kit/' + month).rows.length, 0)
+  d.monthlyOps['kit/2025-12'] = settle([t], draft)
+  assert.equal(priorMonth(d, 'kit/' + month).scores.get(id), 48)
+  const b = kitBatch(d, month, calls)
+  assert.notEqual(b.added[0].spans[0].id, id)
+  assert.equal(
+    assignedPlan(d, '2026-01-02', 'D', calls).jobs[0].portions[0].worker.id,
+    b.added[0].spans[0].id,
+  )
+  assert.equal(priorMonth(d, 'kit/2026-02').rows.length, 0)
+  d.monthlyOps['kit/' + month] = { fixed: [first] }
+  assert.deepEqual(kitBatch(d, month, calls).tasks, [first])
+  d.monthlyOps['kit/2025-12'] = checkResult(t, { ...sample, lost: 0 }, d.monthlyOps['kit/2025-12'])
+  assert.equal(priorMonth(d, 'kit/' + month).rows.length, 0)
+})
+test('담당자를 교체하면 해당 시간의 기상과 작업만 개인 점수에 반영한다', () => {
+  const start = Date.parse('2025-12-11T00:00Z'),
+    mid = start + 3600000,
+    end = mid + 3600000
+  const t = {
+    ...tasks[0],
+    start,
+    end,
+    grade: 5,
+    spans: [
+      { id: 'a', start, end: mid },
+      { id: 'b', start: mid, end },
+    ],
+  }
+  const result = {
+    auto: true,
+    started: start,
+    finished: end,
+    work: 120,
+    weatherMinutes: 60,
+    riskHours: [start],
+  }
+  const book = { checks: { [t.key]: { signature: JSON.stringify(t), result } } }
+  assert.deepEqual(
+    workerScores([t], book).map((p) => p.points),
+    [90, 95],
+  )
+})
+test('등록 일정은 5월 결산 후 6월에만 반영하고 KIT와 분리한다', () => {
+  const d = empty()
+  const t = planBatch(d, 6).added[0]
+  const id = t.spans[0].id
+  d.plans[5] = [{ ...d.plans[5][0], crew: [id], confirmed: true }]
+  const prev = taskFor(d.plans[5][0])
+  d.monthlyOps = { 'plan/2026-05': settle([prev], checkResult(prev, sample, {})) }
+  assert.equal(priorMonth(d, 'plan/2026-06').scores.get(id), 48)
+  assert.equal(priorMonth(d, 'kit/2026-06').rows.length, 0)
+  assert(!planBatch(d, 6).added[0].spans.some((p) => p.id === id))
+})

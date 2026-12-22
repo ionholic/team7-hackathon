@@ -8,6 +8,9 @@ import { stampLabel, kst, workDate } from './portBoard.ts'
 import { person } from './model.ts'
 import { monthDates } from './roster.ts'
 import {
+  priorMonth,
+  workerScores,
+  type WorkerScore,
   withObservations,
   applyBatch,
   readSheet,
@@ -41,6 +44,37 @@ const fields = [
   ['lost', '휴게 손실(분)', 60],
 ] as const
 
+function ScoreList({ rows, title }: { rows: WorkerScore[]; title: string }) {
+  if (!rows.length) return null
+  return (
+    <details className="workerScores">
+      <summary>
+        {title} · {rows.length}명
+      </summary>
+      <small>
+        담당 구간별 업무 부담을 계산해 근무자별로 평균했습니다. 시간대가 없는 실적은 담당 시간 비율로
+        나눕니다.
+      </small>
+      <div className="opsList">
+        {rows.map((r) => (
+          <div key={r.id}>
+            <span>
+              {person(r.id).name} · {r.count}건<small>담당 {Math.round(r.minutes)}분</small>
+            </span>
+            <span>
+              <progress
+                max="100"
+                value={r.points}
+                aria-label={person(r.id).name + ' 업무 기준 컨디션'}
+              />
+            </span>
+            <b>{r.points}점</b>
+          </div>
+        ))}
+      </div>
+    </details>
+  )
+}
 function Evidence({ task, r }: { task: Task; r: Estimate }) {
   const time = (n: number) => stampLabel(kst(n))
   return (
@@ -244,6 +278,7 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
       (months.includes(current) ? current : months[0] || current)
     : '2026-0' + next
   const key = (kit ? 'kit/' : 'plan/') + month
+  const carry = priorMonth(data, key)
   const stored = data.monthlyOps?.[key] ?? {}
   const book = kit ? withObservations(stored, snapshot?.history, now) : stored
   const batch = kit ? kitBatch(data, month, calls, snapshot?.feed.fetchedAt) : planBatch(data, next)
@@ -385,6 +420,18 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
       <small>
         회색 일정 없음·보류　파랑 배정 가능　청록 확정　남색 실적 확인 · 교대별 항차 1건 기준
       </small>
+      {carry.rows.length ? (
+        <section className="opsCompare">
+          <ScoreList rows={carry.rows} title={carry.previous + ' 결산 자동 반영'} />
+          <small>
+            동일한 근무 조건에서는 전월 점수가 낮을수록 신규 배정 부담을 줄입니다. 100점에서 1점 낮아질
+            때마다 월초 편성 부담에 6분·강도를 한 번 더합니다. 기록이 없는 인원과 확정 배정은 조정하지
+            않습니다.
+          </small>
+        </section>
+      ) : (
+        <small>{carry.previous} 확정 결산 없음 · 기본 편성 기준 적용</small>
+      )}
       <div className="row wrap">
         <button
           className="primary"
@@ -424,6 +471,7 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
                   {t.spans.map((p) => (
                     <small key={p.id + p.start}>
                       {person(p.id).name}
+                      {carry.scores.has(p.id) && ' · 전월 ' + carry.scores.get(p.id) + '점 '}
                       {kit ? ' ' + range(p) : ' '}
                     </small>
                   ))}
@@ -499,6 +547,14 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
                 </small>
               </section>
             )}
+            <ScoreList
+              rows={workerScores(tasks, book)}
+              title={
+                report.applied
+                  ? '근무자별 컨디션 · 다음 달 신규 편성에 반영'
+                  : '근무자별 컨디션 미리보기 · 결산 확정 후 다음 달 반영'
+              }
+            />
             <Sheet
               key={key}
               tasks={tasks}
@@ -690,6 +746,10 @@ export function ClosedMonths() {
                   <progress max="100" value={report.after ?? 0} />
                   <b>{report.after}점</b>
                 </div>
+                <ScoreList
+                  rows={workerScores(tasks, book)}
+                  title="근무자별 컨디션 · 다음 달 신규 편성에 반영"
+                />
                 {!!estimates.length && (
                   <small>
                     자동 추정 {estimates.length}건 · 기상 부담{' '}

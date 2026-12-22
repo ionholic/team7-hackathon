@@ -165,3 +165,7 @@
 .opsUpload [role='alert'] {
   color: #953a22;
 }
+.workerScores progress {
+  width: 100%;
+  accent-color: #007d73;
+}

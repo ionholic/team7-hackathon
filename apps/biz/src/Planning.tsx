@@ -1,3 +1,4 @@
+import { priorMonth, duration as taskMinutes, taskFor } from './monthOps.ts'
 import { MonthOps } from './MonthOps.tsx'
 import './planner.css'
 import { gradeTasks } from './monthly.ts'
@@ -356,6 +357,13 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
   const allJobs = Object.values(data.plans).flat()
   const allActions = Object.values(data.actions).flat()
   const options = candidates(job, logs, allJobs, allActions)
+  const carry = priorMonth(data, 'plan/' + job.date.slice(0, 7))
+  if (carry.rows.length) {
+    for (const s of list.filter((s) => s.confirmed && s !== job))
+      for (const id of s.crew)
+        carry.loads[id] = (carry.loads[id] ?? 0) + taskMinutes(taskFor(s)) * s.grade
+    options.sort((a, b) => (carry.loads[a.id] ?? 0) - (carry.loads[b.id] ?? 0))
+  }
   const [grade, setGrade] = useState(job.grade)
   const [crew, setCrew] = useState(
     job.confirmed
@@ -542,7 +550,10 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
                   />
                   <b>{p.name}</b>
                   <small>{p.blocked || `편성 ${p.shifts}회 · 고강도 ${p.heavy}회`}</small>
-                  <span>{num(p.actual)}점·시간</span>
+                  <span>
+                    {num(p.actual)}점·시간
+                    {carry.scores.has(p.id) && <small>전월 {carry.scores.get(p.id)}점</small>}
+                  </span>
                 </label>
               ))}
             </div>

@@ -13,6 +13,7 @@ export type Estimate = {
   weatherMinutes?: number
   observed: number
   flags: string[]
+  riskHours?: number[]
   rainSamples: number
 }
 
@@ -78,6 +79,7 @@ export function estimateResult(t: Task, history: History, now: number): Estimate
       vis: h.visibility === null ? null : h.visibility * 1000,
     })
     if (h.temp <= -10) risks.push('한파')
+    if (risks.length) (result.riskHours ??= []).push(at)
     for (const f of risks) flags.add(f)
     const minutes = overlap(at, at + hr)
     result.observed += minutes

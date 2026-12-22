@@ -138,6 +138,59 @@ export function taskFor(s: Sailing): Task {
     spans: s.crew.map((id) => ({ id, start, end })),
   }
 }
+export type WorkerScore = { id: string; points: number; count: number; minutes: number }
+export function workerScores(tasks: Task[], book: Book) {
+  const totals = new Map<string, WorkerScore>()
+  for (const t of tasks) {
+    const r = checked(t, book)
+    if (!r || t.end <= t.start) continue
+    for (const id of new Set(t.spans.map((p) => p.id))) {
+      const spans = t.spans.filter((p) => p.id === id)
+      const minutes = (a: number, b: number) =>
+        spans.reduce((sum, p) => sum + Math.max(0, Math.min(p.end, b) - Math.max(p.start, a)) / 60000, 0)
+      const assigned = minutes(t.start, t.end)
+      if (!assigned) continue
+      const share = assigned / duration(t)
+      // Older settlements only retained totals, so prorate those by time on duty.
+      const work =
+        r.auto && r.started && r.finished
+          ? minutes(r.started, r.finished)
+          : (r.work ?? duration(t)) * share
+      const delay = r.auto && r.eta && r.berth ? minutes(r.eta, r.berth) : (r.delay ?? 0) * share
+      const weather =
+        r.auto && r.riskHours
+          ? r.riskHours.reduce((n, h) => n + minutes(h, h + hr), 0)
+          : (r.weatherMinutes ?? 0) * share
+      const load =
+        (work * (r.auto ? t.grade : r.grade)) / 5 + delay * 0.5 + weather + (r.auto ? 0 : r.lost * share)
+      const row = totals.get(id) ?? { id, points: 0, count: 0, minutes: 0 }
+      row.points += Math.max(0, Math.round(100 - load / 12))
+      row.minutes += assigned
+      row.count++
+      totals.set(id, row)
+    }
+  }
+  return [...totals.values()]
+    .map((x) => ({ ...x, points: Math.round(x.points / x.count) }))
+    .sort((a, b) => a.points - b.points || a.id.localeCompare(b.id))
+}
+export function priorMonth(data: Store, key: string) {
+  const [source, month] = key.split('/')
+  const previous = new Date(Date.parse(month + '-01T00:00:00Z') - 86400000).toISOString().slice(0, 7)
+  const book = data.monthlyOps?.[source + '/' + previous]
+  const tasks =
+    source === 'kit'
+      ? (book?.fixed ?? [])
+      : (data.plans[Number(previous.slice(5))] ?? [])
+          .filter((s) => s.confirmed && s.date.startsWith(previous))
+          .map(taskFor)
+  const rows = book?.closed && summary(tasks, book).applied ? workerScores(tasks, book) : []
+  const scores = new Map(rows.map((r) => [r.id, r.points]))
+  // One initial adjustment per worker, in minutes × grade. Never changes eligibility.
+  const loads = Object.fromEntries(rows.map((r) => [r.id, (100 - r.points) * 6]))
+  return { previous, rows, scores, loads }
+}
+
 export type Batch = { tasks: Task[]; added: Task[]; held: string[]; plans?: Sailing[] }
 export function planBatch(data: Store, n: number): Batch {
   const plans = data.plans[n].slice()
@@ -147,7 +200,9 @@ export function planBatch(data: Store, n: number): Batch {
     .flatMap(([, list]) => list)
   const actions = Object.values(data.actions).flat()
   const tasks = plans.filter((s) => s.confirmed).map(taskFor)
-  const weights = new Map<string, number>()
+  const weights = new Map(
+    Object.entries(priorMonth(data, 'plan/2026-' + String(n).padStart(2, '0')).loads),
+  )
   const charge = (t: Task) =>
     t.spans.forEach(({ id }) => weights.set(id, (weights.get(id) ?? 0) + duration(t) * t.grade))
   tasks.forEach(charge)
@@ -179,7 +234,7 @@ export function kitBatch(data: Store, month: string, calls: Vessel[], fetchedAt?
   const tasks = [...fixed],
     added: Task[] = [],
     held: string[] = []
-  const loads: Record<string, number> = {}
+  const loads: Record<string, number> = priorMonth(data, 'kit/' + month).loads
   const charge = (t: Task) =>
     t.spans.forEach((p) => (loads[p.id] = (loads[p.id] ?? 0) + ((p.end - p.start) / 60000) * t.grade))
   fixed.forEach(charge)
@@ -236,7 +291,10 @@ export function applyBatch(data: Store, key: string, b: Batch): Store {
   }
 }
 export function assignedPlan(data: Store, date: string, kind: 'D' | 'N', calls: Vessel[]) {
-  const plan = kitPlan(calls, date, kind, data.roster ?? {})
+  const month = date.slice(0, 7)
+  const carry = priorMonth(data, 'kit/' + month)
+  const proposals = carry.rows.length ? kitBatch(data, month, calls).added : []
+  const plan = kitPlan(calls, date, kind, data.roster ?? {}, carry.loads)
   const fixed = data.monthlyOps?.['kit/' + date.slice(0, 7)]?.fixed ?? []
   const locked = fixed.filter((t) => t.key.startsWith(date + '/' + kind + '/'))
   const jobs = plan.jobs.map((j) => {
@@ -256,6 +314,13 @@ export function assignedPlan(data: Store, date: string, kind: 'D' | 'N', calls: 
         portions: conflict ? [] : t.spans.map((p) => ({ ...p, worker: member(p.id) })),
       }
     }
+    const proposal = proposals.find((t) => t.key === kitKey(date, kind, j.v))
+    if (proposal)
+      return {
+        ...j,
+        state: '편성안',
+        portions: proposal.spans.map((p) => ({ ...p, worker: member(p.id) })),
+      }
     const overlap = j.portions.some((p) =>
       locked.some((t) =>
         t.spans.some((q) => q.id === p.worker?.id && q.start < p.end && q.end > p.start),
@@ -263,7 +328,7 @@ export function assignedPlan(data: Store, date: string, kind: 'D' | 'N', calls: 
     )
     return { ...j, state: overlap ? '재검토' : '편성안', portions: overlap ? [] : j.portions }
   })
-  return { ...plan, jobs }
+  return { ...plan, jobs, priorScores: carry.scores }
 }
 
 const headers = [
