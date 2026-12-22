@@ -342,9 +342,9 @@ function App() {
                 ))}
                 <div className="evidence-menu">
                   <small>자료와 근거</small>
-                  <a href="./evidence/사전조사.html" target="_blank" rel="noopener noreferrer">
+                  <a href="./evidence/자료목록.html" target="_blank" rel="noopener noreferrer">
                     <BookOpen />
-                    추정 데이터 근거 ↗
+                    참고자료 및 근거자료 ↗
                   </a>
                 </div>
               </nav>
