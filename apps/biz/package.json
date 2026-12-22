@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --mode simulator",
     "test": "node scripts/embed_flow.mjs --check && node --experimental-strip-types --test test/*.test.mjs",
     "preview": "vite preview",
     "format": "prettier --write src test vite.config.ts --single-quote --no-semi --print-width 105",

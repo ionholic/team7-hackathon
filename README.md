@@ -4,6 +4,12 @@
 
 광양항 제품부두를 배경으로 만든 2026년 가상 사례입니다. [선박과 날씨](docs/port-board.md)는 별도로 KIT 공개 일정, 기상청 광양시 관측과 Open-Meteo 예보를 사용합니다. 입항 변동 비교는 제품부두의 과거 야간 입항 시각을 가져옵니다. 선박 배정, 검수원 50명, 현장 기록, 설문 수치는 시연용입니다.
 
+## [근무 시뮬레이터 바로 열기](https://ionholic.github.io/team7-hackathon/simulator.html)
+
+로그인 없이 휴대폰이나 PC에서 실행됩니다. **관리자 · 집단**에서 ‘2시간 연장’과 ‘동료에게 인계’를 눌러 보세요. ‘기준으로 설정’을 누르고 날씨나 시간 막대를 바꾸면 두 조건의 점수 차이가 나옵니다.
+
+**근로자 · 개인**은 선택한 근무에서 수면 시간과 자가 점검을 바꿔 보는 가상 사례입니다. 관리자로 돌아가면 개인 입력이 사라지고 기존 집단 비교가 복원됩니다. 50명의 가상 설문과 저장된 기상 자료로 추정하며, 배정이나 실제 근무표는 바뀌지 않습니다. 빌드 후에는 `apps/biz/dist/simulator.html` 한 파일로도 열 수 있습니다.
+
 ## 입항 시각과 대기가 매일 다르면 어떻게 될까요?
 
 [61일 야간 근무 비교](https://ionholic.github.io/team7-hackathon/#flow?night=10) · [같은 날 검수원 화면](https://swimpyo-team7-mvp.vercel.app/#worker?night=10) · [엑셀 받기](https://ionholic.github.io/team7-hackathon/night-shifts.xlsx) · [표본과 계산 기준](docs/flow.md)
