@@ -22,6 +22,7 @@ import {
 } from './planComparison.ts'
 import { Dialog, Head, Persona, Rule, useBiz } from './ui.tsx'
 import { PersonalLink } from './Handoff.tsx'
+import { SendDuty } from './SendDuty.tsx'
 import './business.css'
 
 const dateLabel = (date: string) => Number(date.slice(5, 7)) + '월 ' + Number(date.slice(8)) + '일'
@@ -406,7 +407,8 @@ export function AssignedPlan() {
                 <Check /> 내 배정 확인
               </button>
             )}
-            <PersonalLink month={month} />
+            {location.protocol === 'file:' ? <PersonalLink month={month} /> :
+              <SendDuty month={'2026-' + String(month).padStart(2,'0')} person={ownerId} />}
           </div>
         </div>
       ))}

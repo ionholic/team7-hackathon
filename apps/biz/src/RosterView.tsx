@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { SendDuty } from './SendDuty.tsx'
+import { downloadConfirmed } from './confirmed.ts'
 import {
   ArrowLeft,
   ArrowRight,
@@ -534,13 +536,13 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
             >
               <Download /> 내 근무표 CSV
             </button>
-            <button className="outline" onClick={() => download(p, month, roster)}>
+            <button className="outline" onClick={() => data.released?.[month + '/' + id]
+              ? downloadConfirmed(data, { id, month, source: 'rotation' }) : download(p, month, roster)}>
               <FileJson /> 연동용 JSON
             </button>
           </div>
           <Rule lock>
-            근무표 파일에는 몸 상태·수면·피로 응답이 들어가지 않습니다. 별도 근로자 앱과는 아직 자동으로
-            연결되지 않습니다.
+            관리자 확정 후 내려받은 파일을 쉼표 설정에서 열면 강도까지 반영됩니다.
           </Rule>
           {p.id === myId && (
             <button className="link" onClick={() => go('me')}>
@@ -631,6 +633,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
             </div>
             <PersonCard {...props} />
             {controls}
+            <SendDuty key={date + id} month={month} person={id} date={date} />
             <button
               className="link"
               onClick={() => saveCSV(p.id + '_' + month + '_근무표', personalSheet(roster, month, p))}

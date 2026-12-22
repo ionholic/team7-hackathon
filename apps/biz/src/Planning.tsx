@@ -1,4 +1,5 @@
 import { gradeTasks } from './monthly.ts'
+import { SendDuty } from './SendDuty.tsx'
 import { waiting, sameShift } from './exchange.ts'
 import { useState } from 'react'
 import {
@@ -57,6 +58,7 @@ export function Planner() {
           선박 일정 등록
         </button>
       </Head>
+      <SendDuty month={iso(next, 1).slice(0, 7)} />
       <div className="planGrid">
         <section className="card panel">
           <div className="flex wrap">
