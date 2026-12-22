@@ -76,7 +76,7 @@ export function WatchAction({
         </div>
         <button className="outline" onClick={() => go('port')}>
           <ArrowLeft />
-          선박과 날씨로
+          선박 현황으로
         </button>
       </div>
       {info && (
