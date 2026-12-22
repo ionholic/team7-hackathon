@@ -767,3 +767,8 @@ main {
   font-size: inherit;
   flex-shrink: 0;
 }
+
+.evidence-menu a { display: flex; align-items: center; width: 100%; padding: 14px 15px; gap: 13px; color: inherit; text-decoration: none; font-size: 15px; font-weight: 525; border-radius: 10px; margin: 2px 0; }
+.evidence-menu a:hover { background: #19384e; }
+.evidence-menu a svg { width: 19px; height: 19px; stroke-width: 1.8; flex-shrink: 0; }
+.evidence-menu a:focus-visible { outline: 3px solid #78ead7; outline-offset: -3px; }
