@@ -10,6 +10,12 @@
 
 **근로자 · 개인**은 선택한 근무에서 수면 시간과 자가 점검을 바꿔 보는 가상 사례입니다. 관리자로 돌아가면 개인 입력이 사라지고 기존 집단 비교가 복원됩니다. 50명의 가상 설문과 저장된 기상 자료로 추정하며, 배정이나 실제 근무표는 바뀌지 않습니다. 빌드 후에는 `apps/biz/dist/simulator.html` 한 파일로도 열 수 있습니다.
 
+## 선적이 끝난 뒤에는 누가 회신을 맡을까요?
+
+[관리자 4월 4일](https://ionholic.github.io/team7-hackathon/#flow?night=4) · [같은 날 검수원](https://swimpyo-team7-mvp.vercel.app/#worker?night=4) · [양하 뒤 별도 의뢰](https://ionholic.github.io/team7-hackathon/#flow?night=6) · [근거와 가정](docs/flow.md)
+
+02:47 출항 뒤 03:06 표식 문의가 들어옵니다. 당직자 인수가 확인되면 퇴근이 06:21에서 06:00으로 바뀝니다. 요청만 보내거나 보조원만 가능하면 원담당의 일이 남습니다. 통합 영상 03:52부터 입항 전 준비, 서류 인계와 장치장 대조를 볼 수 있습니다.
+
 ## 입항 시각과 대기가 매일 다르면 어떻게 될까요?
 
 [61일 야간 근무 비교](https://ionholic.github.io/team7-hackathon/#flow?night=10) · [같은 날 검수원 화면](https://swimpyo-team7-mvp.vercel.app/#worker?night=10) · [엑셀 받기](https://ionholic.github.io/team7-hackathon/night-shifts.xlsx) · [표본과 계산 기준](docs/flow.md)
@@ -18,7 +24,7 @@
 
 ## 기획서와 시연 영상
 
-[19쪽 기획서](https://swimpyo-team7-mvp.vercel.app/reader.html) · [PDF](https://swimpyo-team7-mvp.vercel.app/reader.pdf) · [발표 자료](https://swimpyo-team7-mvp.vercel.app/pitch.html) · [70초 영상](https://ionholic.github.io/team7-hackathon/videos/) · [4분 27초 통합 시연](https://ionholic.github.io/team7-hackathon/videos/#full)
+[19쪽 기획서](https://swimpyo-team7-mvp.vercel.app/reader.html) · [PDF](https://swimpyo-team7-mvp.vercel.app/reader.pdf) · [발표 자료](https://swimpyo-team7-mvp.vercel.app/pitch.html) · [70초 영상](https://ionholic.github.io/team7-hackathon/videos/) · [5분 13초 통합 시연](https://ionholic.github.io/team7-hackathon/videos/#full)
 
 영상 목록에서 검수원, 관리자, 선박과 기상, 질의응답을 따로 볼 수 있습니다. 모든 영상에 한국어 해설과 자막이 있고 대사를 선택하면 해당 장면으로 이동합니다. 입항 변동을 적용한 61일과 개인 일지, 월간 편성 연습은 각각 다른 표본입니다.
 

@@ -320,7 +320,7 @@ export function Dashboard() {
           월간 보고서
         </button>
       </Head>
-      <FlowEntry note="검수 사이 213분 중 28분만 비는 이유 보기" />
+      <FlowEntry note="입항 전 준비와 출항 후 서류, 검수 분담 비교" />
       <div className="monthlyNav flex wrap">
         <MonthlyTabs />
         <small>
