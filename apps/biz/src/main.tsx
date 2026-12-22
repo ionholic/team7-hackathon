@@ -329,6 +329,13 @@ function App() {
                     </button>
                   </div>
                 ))}
+                <div className="evidence-menu">
+                  <small>자료와 근거</small>
+                  <a href="./evidence/사전조사.html" target="_blank" rel="noopener noreferrer">
+                    <BookOpen />
+                    추정 데이터 근거 ↗
+                  </a>
+                </div>
               </nav>
               <div className="sideFooter">
                 <button onClick={() => go('guide')}>
