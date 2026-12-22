@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { ShiftCurve } from './ShiftCurve.tsx'
 import { pauseLabel } from '../roster.ts'
-import { minutes } from './compare.ts'
-import { initialPlan, shiftTotals, type ShiftPlan } from './shiftPlan.ts'
+import { minutes, points } from './compare.ts'
+import { fatigueSeries, initialPlan, shiftTotals, type ShiftPlan } from './shiftPlan.ts'
 import './shiftPlan.css'
 
 const categories = [
@@ -11,11 +12,18 @@ const categories = [
   ['handover', '인수인계', '#8272b9'],
 ] as const
 
-export function ShiftPlanner() {
+export function ShiftPlanner({
+  night,
+  setNight,
+}: {
+  night: ShiftPlan
+  setNight: (plan: ShiftPlan) => void
+}) {
   const [kind, choose] = useState<'N' | 'D'>('N')
-  const [plans, save] = useState(() => ({ N: initialPlan(), D: initialPlan() }))
-  const plan = plans[kind]
-  const set = (patch: Partial<ShiftPlan>) => save({ ...plans, [kind]: { ...plan, ...patch } })
+  const [day, setDay] = useState(initialPlan)
+  const plan = kind === 'N' ? night : day
+  const set = (patch: Partial<ShiftPlan>) => (kind === 'N' ? setNight : setDay)({ ...plan, ...patch })
+  const scores = fatigueSeries(kind, plan)
   const total = shiftTotals(plan)
   const period = (i: number) => pauseLabel(kind, i)
   return (
@@ -80,8 +88,9 @@ export function ShiftPlanner() {
           )}
         </div>
       </div>
+      <ShiftCurve key={kind} kind={kind} plan={plan} scores={scores} set={set} />
       <div className="sp-card">
-        <strong>시간대별 필요 작업량</strong>
+        <strong>시간대별 작업량과 피로</strong>
         <p>
           각 시간에 필요한 작업을 15분 단위로 선택하세요. 휴게와 인수인계를 먼저 확보하고 남은 시간은
           호출 대기로 계산합니다.
@@ -89,7 +98,8 @@ export function ShiftPlanner() {
         <div className="sp-row sp-header">
           <span>시간대</span>
           <span>필요 작업</span>
-          <span>본인 실작업 / 대기</span>
+          <span>실작업 / 대기</span>
+          <span>종료 피로</span>
         </div>
         {total.rows.map((row, i) => (
           <div className="sp-row" key={i}>
@@ -119,12 +129,13 @@ export function ShiftPlanner() {
                 {row.cover > 0 && <b> · 대체 {row.cover}분</b>}
               </span>
             </div>
+            <strong className="sp-score">{points(scores[i + 1])}점</strong>
           </div>
         ))}
       </div>
       <p>
-        주간과 야간은 각각 수정할 수 있는 가상 근무 예시입니다. 실제 근무표와 새벽 피로 예측에는 반영되지
-        않습니다.
+        주간과 야간은 각각 수정할 수 있는 가상 근무 예시입니다. 야간 04시 이후 실작업량은 새벽 피로 예측
+        탭에서도 확인할 수 있습니다. 실제 배정에는 반영되지 않습니다.
       </p>
     </section>
   )

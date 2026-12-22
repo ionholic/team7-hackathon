@@ -1,3 +1,4 @@
+import { initialPlan, dawnWindow, type ShiftPlan } from './shiftPlan.ts'
 import { ShiftPlanner } from './ShiftPlanner.tsx'
 import { WeatherCalendar } from './WeatherCalendar.tsx'
 import { useRef, useState, type ReactNode } from 'react'
@@ -638,7 +639,40 @@ function Comparison({ from, to }: { from: Case; to: Case }) {
     </div>
   )
 }
+function LinkedDawn({ plan, now }: { plan: ShiftPlan; now: Case }) {
+  return (
+    <div className="sp-card sp-dawn">
+      <strong>야간 근무표 연동 · 익일 04시부터</strong>
+      <p>
+        근무표의 본인 실작업량을 적용한 종료 시각별 예상 피로입니다. 날씨, 업무와 01:40까지의 이력은 아래
+        비교 조건을 사용합니다. 전 구간 대기는 지원 대기로 봅니다.
+      </p>
+      <div className="sp-totals">
+        {[1, 2, 3, 4].map((hours) => {
+          const { active, pace, reason } = dawnWindow(plan, hours)
+          const incompatible = reason || (pace > 0 && now.duty.task === 3 ? '검수 업무 선택' : null)
+          const score = incompatible
+            ? null
+            : readCase(withDuty(now, { hours, pace, task: pace === 0 ? 3 : now.duty.task }))
+          return (
+            <div key={hours}>
+              <span>
+                {endAt(hours)} · 실작업 {active}분
+              </span>
+              <strong>{score ? points(score.fatigue.mean) + '점' : incompatible || '자료 부족'}</strong>
+            </div>
+          )
+        })}
+      </div>
+      <p>
+        새벽 설문 모형은 시간당 평균 30·45·60분 또는 지원 대기만 지원합니다. 휴게·인계가 포함되면 점수를
+        생략합니다. 아래에서 직접 조정하는 비교안은 근무표를 변경하지 않습니다.
+      </p>
+    </div>
+  )
+}
 export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: () => void }) {
+  const [night, setNight] = useState(initialPlan)
   const [planning, setPlanning] = useState(lab)
   const [pair, put] = useState(() => example(0, false)),
     [selected, mark] = useState<number | null>(0)
@@ -748,21 +782,18 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
         </div>
         <div className="sc-tabs sp-mode" role="group" aria-label="시뮬레이션 선택">
           <button aria-pressed={planning} onClick={() => setPlanning(true)}>
-            2교대 근무표
+            2교대 근무표 · 피로
           </button>
           <button aria-pressed={!planning} onClick={() => setPlanning(false)}>
             새벽 피로 예측
           </button>
         </div>
         <div hidden={!planning}>
-          <ShiftPlanner />
+          <ShiftPlanner night={night} setNight={setNight} />
         </div>
         {!planning && (
           <>
-            <div className="sc-hint">
-              야간 20:00–익일 08:00 중 04:00부터 맡는 업무 한 건을 비교합니다. 2교대 근무표와 별도로
-              계산하며, 주간과 12시간 전체 피로는 예측하지 않습니다.
-            </div>
+            <LinkedDawn plan={night} now={now} />
             <div className="sc-examples" role="group" aria-label="비교 예시">
               <strong>비교 예시</strong>
               {(healthTab ? personalExamples : examples).map((v, i) => {
