@@ -1,3 +1,4 @@
+import type { Dawn } from './forecast.ts'
 import bundle from './nightModels.json' with { type: 'json' }
 export const models = bundle.models
 export const tasks = bundle.tasks
@@ -19,6 +20,7 @@ export type AssignmentInput = {
   wait: number
   second: number
   delay: number
+  forecast?: Dawn
   weather: number
 }
 export type Sleep = { sleep: number; wakes: number; awake: number; onset: number }
@@ -46,12 +48,15 @@ export const sample: Health = {
 type W = Record<string, number>
 const within = (n: number, range: number[]) => Number.isFinite(n) && n >= range[0] && n <= range[1]
 export const validReaction = (n: number | null) => n !== null && within(n, bundle.ranges.reaction)
-export const weatherAt = (a: AssignmentInput) => bundle.weather[dates[a.weather]][a.hours - 1]
+export const weatherAt = (a: AssignmentInput) =>
+  a.forecast ? a.forecast.windows[a.hours - 1] : bundle.weather[dates[a.weather]][a.hours - 1]
 export function counts(a: AssignmentInput) {
   const tag = (a.task + '_' + a.hours) as keyof typeof bundle.support
   return {
     task: bundle.support[tag] ?? 0,
-    weather: bundle.weatherSupport[dates[a.weather]]?.[a.hours - 1] ?? 0,
+    weather: a.forecast
+      ? (a.forecast.windows[a.hours - 1]?.support ?? 0)
+      : (bundle.weatherSupport[dates[a.weather]]?.[a.hours - 1] ?? 0),
   }
 }
 function known(a: AssignmentInput) {
