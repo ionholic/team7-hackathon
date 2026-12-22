@@ -1,0 +1,272 @@
+.wt {
+  width: min(100%, 930px);
+  min-width: 0;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.wt a.outline,
+.wtJob span,
+.wtCheck,
+.wtNotice,
+.wtAction h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wt a.outline {
+  color: #006a62;
+  text-decoration: none;
+}
+.wtCard {
+  overflow: hidden;
+}
+.wtJob {
+  background: #103247;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 25px 34px;
+}
+.wtJob span {
+  color: #82e6d6;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wtJob h2,
+.wtJob strong {
+  display: block;
+  font-size: 23px;
+  line-height: 1.4;
+  margin: 5px 0 1px;
+  letter-spacing: -0.035em;
+}
+.wtJob p {
+  font-size: 14px;
+  color: #d2e3ef;
+}
+.wtBody {
+  padding: 28px 34px;
+}
+.wtBody p {
+  color: #405a6e;
+}
+.wtBody [role='alert'] {
+  border-radius: 9px;
+  padding: 10px 14px;
+  color: #81330a;
+  background: #fff2e3;
+  font-size: 14px;
+}
+.wtBody > [role='alert'] {
+  margin-bottom: 16px;
+}
+.wtJoin,
+.wtAction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  max-width: 620px;
+}
+.wtAction .primary,
+.wtJoin .primary,
+.wt .outline {
+  min-height: 44px;
+  justify-self: start;
+  padding: 11px 18px;
+  font-size: 15px;
+}
+.wtJoin > div {
+  margin-top: 6px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 310px) max-content;
+}
+.wtJoin input[aria-label],
+.wtFields input[type='time'],
+.wtSelect select {
+  font-size: 16px;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+}
+.wtJoin input[aria-label] {
+  letter-spacing: 0.075em;
+  font-weight: 650;
+}
+.wtJoin input::placeholder {
+  font-weight: 450;
+  letter-spacing: normal;
+}
+.wtTrack {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  margin: 0 0 24px;
+}
+.wtTrack li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px;
+  background: #eff3f7;
+  color: #566d7e;
+  font-size: 14px;
+  font-weight: 640;
+  border-radius: 7px;
+}
+.wtTrack .wtDone {
+  color: #006c64;
+  background: #e1f4ef;
+}
+.wtTrack [aria-current] {
+  background: var(--teal);
+  color: white;
+}
+.wtFields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 440px;
+}
+.wtSelect,
+.wtFields label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.wtSelect {
+  max-width: 320px;
+}
+.wtCheck {
+  font-size: 14px;
+  cursor: pointer;
+}
+.wtCheck input {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.wtTime {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #f5f8fa;
+}
+.wtTime strong {
+  color: #006d61;
+  font-size: 23px;
+}
+.wtTime b {
+  color: #873c1e;
+}
+.wtBar {
+  background: #ffcca8;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.wtBar i {
+  display: block;
+  height: 16px;
+  background: var(--teal);
+}
+.wtFoot {
+  border-top: 1px solid var(--line);
+  padding: 12px 34px;
+}
+.wtFoot button {
+  min-height: 36px;
+  font-size: 14px;
+  padding: 0 6px;
+}
+.wtLeave {
+  color: #526779;
+}
+.wtNotice {
+  align-items: flex-start;
+  color: #536b7b;
+}
+@media (max-width: 660px) {
+  .wt {
+    gap: 14px;
+  }
+  .wtJob,
+  .wtBody {
+    padding: 19px;
+  }
+  .wtFoot {
+    padding: 12px 19px;
+    gap: 3px;
+  }
+  .wtJob {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .wtJob > div:last-child {
+    border-top: 1px solid #ffffff38;
+    padding-top: 12px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 14px;
+  }
+  .wtJob strong {
+    font-size: 17px;
+    margin: 0;
+  }
+  .wtTrack {
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .wtTrack li {
+    flex-direction: column;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .wtAction .primary,
+  .wtJoin .primary {
+    justify-self: stretch;
+  }
+  .wtFields input[type='time'] {
+    padding: 7px 5px;
+  }
+  .wtTime {
+    padding: 11px;
+  }
+  .wtTime small {
+    font-size: 12px;
+  }
+  .wtTime .flex {
+    gap: 4px;
+  }
+}
+@media (max-width: 440px) {
+  .wtJoin > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wtJob,
+  .wtBody {
+    padding: 15px;
+  }
+  .wtTrack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wtTrack li {
+    flex-direction: row;
+  }
+  .wt h1 {
+    font-size: 22px;
+  }
+}
