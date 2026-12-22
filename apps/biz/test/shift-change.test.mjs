@@ -46,3 +46,38 @@ test('거절한 후보 제외, 재추천, 요청 취소, 만료와 세션 격리
   time += 3600001
   assert.equal(api('worker', { op: 'read', key: other.key }).error, 'expired')
 })
+
+test('공유 정보 32조합, 대기자 비공개, 확정·취소 후 삭제', () => {
+  const api = createDesk()
+  const fields = {
+    status: 'poor',
+    sleepMinutes: 260,
+    fatigue: 8,
+    trend: [3, 3, 2, 3, 2, 2, 1],
+    note: '휴식 요청',
+  }
+  for (let mask = 0; mask < 32; mask++) {
+    const shared = mask
+      ? Object.fromEntries(Object.entries(fields).filter((_, i) => mask & (1 << i)))
+      : undefined
+    const w = api('worker', { op: 'request', reason: '휴식 필요', shared })
+    const m = api('manager', { op: 'join', code: w.pair })
+    assert.deepEqual(m.shared, shared)
+    assert.equal(m.consecutiveHigh, 3)
+    const o = api('manager', { op: 'offer', key: m.key, version: 1, name: '손현우' })
+    const t = api('worker', { op: 'join', code: o.offer })
+    assert(!t.shared && !t.reason && !t.consecutiveHigh)
+    api('worker', { op: 'accept', key: t.key, version: 2 })
+    assert.equal(api('manager', { op: 'finalize', key: m.key, version: 3 }).stage, 'final')
+    assert.equal(api('manager', { op: 'read', key: m.key }).shared, undefined)
+  }
+  const w = api('worker', { op: 'request', reason: '개인 사정', shared: fields })
+  assert.equal(api('worker', { op: 'cancel', key: w.key, version: 1 }).shared, undefined)
+  for (const shared of [
+    { unknown: 'test' },
+    { note: '가'.repeat(201) },
+    { fatigue: 99 },
+    { trend: [1] },
+  ])
+    assert.equal(api('worker', { op: 'request', reason: '휴식 필요', shared }).error, 'invalid')
+})

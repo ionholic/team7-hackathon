@@ -80,11 +80,24 @@ const token = () => randomBytes(18).toString('hex')
 const invitation = () => randomBytes(6).toString('hex').toUpperCase()
 export function createDesk(now = Date.now) {
   const sessions = new Map()
-  return (app, { op, key, code, version, name, reason }) => {
+  return (app, { op, key, code, version, name, reason, shared }) => {
     for (const [id, s] of sessions) if (s.expiry <= now()) sessions.delete(id)
     let s, role
     if (op === 'request' && app === 'worker') {
       if (!['누적 업무 피로', '휴식 필요', '개인 사정'].includes(reason) || sessions.size >= 500)
+        return { error: 'invalid' }
+      const allowed = { status: 'poor', sleepMinutes: 260, fatigue: 8, trend: [3, 3, 2, 3, 2, 2, 1] }
+      if (
+        shared !== undefined &&
+        (!shared ||
+          typeof shared !== 'object' ||
+          Array.isArray(shared) ||
+          Object.entries(shared).some(([k, v]) =>
+            k === 'note'
+              ? typeof v !== 'string' || !v || v.trim() !== v || v.length > 200
+              : !Object.hasOwn(allowed, k) || JSON.stringify(v) !== JSON.stringify(allowed[k]),
+          ))
+      )
         return { error: 'invalid' }
       s = {
         worker: token(),
@@ -93,6 +106,7 @@ export function createDesk(now = Date.now) {
         version: 1,
         stage: 'requested',
         reason,
+        shared: shared && Object.keys(shared).length ? structuredClone(shared) : undefined,
         declined: [],
         expiry: now() + 3600000,
       }
@@ -139,6 +153,7 @@ export function createDesk(now = Date.now) {
           s.stage = 'cancelled'
           delete s.pair
         } else return { error: 'invalid' }
+        if (['final', 'cancelled'].includes(s.stage)) delete s.shared
         s.version++
       }
     }
@@ -151,6 +166,8 @@ export function createDesk(now = Date.now) {
       version: s.version,
       name: s.name,
       slot,
+      ...(role !== 'standby' && s.shared ? { shared: structuredClone(s.shared) } : {}),
+      ...(role === 'manager' ? { consecutiveHigh: 3 } : {}),
       assigned,
       ...(role === 'manager'
         ? { reason: s.reason, candidates: rank(s.declined), offer: s.offer, declined: s.declined }
