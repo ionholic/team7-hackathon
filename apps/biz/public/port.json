@@ -2,7 +2,7 @@
   "feed": {
     "source": "허치슨포트광양(KIT) 선석배정현황",
     "url": "https://info.kitl.com/jsp/T01/sunsuk.jsp?mainType=T01&subType=01&year=2026&month=12&day=21",
-    "fetchedAt": "2026-12-22T13:41:11+09:00",
+    "fetchedAt": "2026-12-22T14:14:11+09:00",
     "vessels": [
       {
         "id": "kitl-JWON12",
@@ -212,8 +212,8 @@
         "id": "kitl-EAOS47",
         "name": "EASLINE OSAKA",
         "berth": "11",
-        "eta": "2026-12-25T04:00:00+09:00",
-        "etd": "2026-12-25T12:00:00+09:00",
+        "eta": "2026-12-25T10:00:00+09:00",
+        "etd": "2026-12-25T17:00:00+09:00",
         "status": "예정",
         "boxes": 0,
         "inBoxes": 0,
@@ -245,6 +245,18 @@
         "voyage": "CSYH30"
       },
       {
+        "id": "kitl-JKTB01",
+        "name": "TS JAKARTA",
+        "berth": "10",
+        "eta": "2026-12-25T22:30:00+09:00",
+        "etd": "2026-12-26T06:00:00+09:00",
+        "status": "예정",
+        "boxes": 144,
+        "inBoxes": 144,
+        "outBoxes": 0,
+        "voyage": "JKTB01"
+      },
+      {
         "id": "kitl-XCGU07",
         "name": "XIN CHANG SHU",
         "berth": "12",
@@ -257,18 +269,6 @@
         "voyage": "XCGU07"
       },
       {
-        "id": "kitl-JKTB01",
-        "name": "TS JAKARTA",
-        "berth": "10",
-        "eta": "2026-12-26T02:30:00+09:00",
-        "etd": "2026-12-26T07:00:00+09:00",
-        "status": "예정",
-        "boxes": 0,
-        "inBoxes": 0,
-        "outBoxes": 0,
-        "voyage": "JKTB01"
-      },
-      {
         "id": "kitl-NSDC14",
         "name": "STARSHIP DRACO",
         "berth": "11",
@@ -279,6 +279,18 @@
         "inBoxes": 0,
         "outBoxes": 0,
         "voyage": "NSDC14"
+      },
+      {
+        "id": "kitl-EADL40",
+        "name": "EASLINE DALIAN",
+        "berth": "10",
+        "eta": "2026-12-26T09:30:00+09:00",
+        "etd": "2026-12-26T17:00:00+09:00",
+        "status": "예정",
+        "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
+        "voyage": "EADL40"
       },
       {
         "id": "kitl-NSPR25",
@@ -351,18 +363,6 @@
         "inBoxes": 0,
         "outBoxes": 0,
         "voyage": "PSUN19"
-      },
-      {
-        "id": "kitl-EADL40",
-        "name": "EASLINE DALIAN",
-        "berth": "10",
-        "eta": "2026-12-27T05:30:00+09:00",
-        "etd": "2026-12-27T12:00:00+09:00",
-        "status": "예정",
-        "boxes": 0,
-        "inBoxes": 0,
-        "outBoxes": 0,
-        "voyage": "EADL40"
       },
       {
         "id": "kitl-EAYT33",
@@ -589,9 +589,344 @@
     ]
   },
   "station": {
-    "time": "2026-12-22T13:00+09:00",
-    "temp": 9.5,
-    "wind": 1,
-    "visibility": 17.3
+    "time": "2026-12-22T14:00+09:00",
+    "temp": 10.4,
+    "wind": 2.2,
+    "visibility": null
+  },
+  "history": {
+    "plans": [
+      {
+        "voyage": "EAKY32",
+        "name": "EASLINE KWANGYANG",
+        "eta": 1797899400000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "DJET30",
+        "name": "DONGJIN ENTERPRISE",
+        "eta": 1797910200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KKPS14",
+        "name": "KMTC PUSAN",
+        "eta": 1797931800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EAYT32",
+        "name": "EASLINE YANTAI",
+        "eta": 1797931800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CKSV31",
+        "name": "SKY VICTORIA",
+        "eta": 1797946200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "PVIC47",
+        "name": "PANCON VICTORY",
+        "eta": 1797991200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KKBK10",
+        "name": "KMTC BANGKOK",
+        "eta": 1798029000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "HOMI04",
+        "name": "HMM MIR",
+        "eta": 1798038000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CKIR19",
+        "name": "SKY IRIS",
+        "eta": 1798039800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KKSG12",
+        "name": "KMTC SINGAPORE",
+        "eta": 1798065000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "NSSK02",
+        "name": "STAR SKIPPER",
+        "eta": 1798108200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CKSC15",
+        "name": "SKY CHALLENGE",
+        "eta": 1798108200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "HOTP11",
+        "name": "HMM TOPAZ",
+        "eta": 1798120800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CQYH15",
+        "name": "QI YUN HE",
+        "eta": 1798128000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EAOS47",
+        "name": "EASLINE OSAKA",
+        "eta": 1798138800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "JKTB01",
+        "name": "TS JAKARTA",
+        "eta": 1798165800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "HRON08",
+        "name": "HONOR OCEAN",
+        "eta": 1798171200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CSYH30",
+        "name": "SONG YUN HE",
+        "eta": 1798178400000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "XCGU07",
+        "name": "XIN CHANG SHU",
+        "eta": 1798212600000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "NSDC14",
+        "name": "STARSHIP DRACO",
+        "eta": 1798236000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "NSPR25",
+        "name": "STAR EXPLORER",
+        "eta": 1798250400000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "VRVE10",
+        "name": "EVER VERVE",
+        "eta": 1798255800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "HODA04",
+        "name": "HMM DAON",
+        "eta": 1798261200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "HAHM15",
+        "name": "HEUNG-A HOCHIMINH",
+        "eta": 1798275600000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CKSV32",
+        "name": "SKY VICTORIA",
+        "eta": 1798297200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "PSUN19",
+        "name": "PANCON SUNSHINE",
+        "eta": 1798311600000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EADL40",
+        "name": "EASLINE DALIAN",
+        "eta": 1798317000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EAPR49",
+        "name": "PROSRICH",
+        "eta": 1798322400000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EAYT33",
+        "name": "EASLINE YANTAI",
+        "eta": 1798322400000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KSAC19",
+        "name": "SUNNY ACACIA",
+        "eta": 1798340400000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "SMSH02",
+        "name": "SM SHANGHAI",
+        "eta": 1798371000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "PVIC48",
+        "name": "PANCON VICTORY",
+        "eta": 1798410600000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KKNG15",
+        "name": "KMTC NAGOYA",
+        "eta": 1798414200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "NSSU17",
+        "name": "STARSHIP URSA",
+        "eta": 1798416000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KKMU05",
+        "name": "KMTC MUNDRA",
+        "eta": 1798470000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EAKY33",
+        "name": "EASLINE KWANGYANG",
+        "eta": 1798471800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "SWVG04",
+        "name": "SAWASDEE VEGA",
+        "eta": 1798502400000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KSKJ19",
+        "name": "SKY JADE",
+        "eta": 1798507800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "JKTB02",
+        "name": "TS JAKARTA",
+        "eta": 1798542000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EAOS48",
+        "name": "EASLINE OSAKA",
+        "eta": 1798603200000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "KKLC01",
+        "name": "KMTC LAEM CHABANG",
+        "eta": 1798641000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CSYH31",
+        "name": "SONG YUN HE",
+        "eta": 1798642800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "HOTQ12",
+        "name": "HMM TURQUOISE",
+        "eta": 1798642800000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "HOEM01",
+        "name": "HMM EMERALD",
+        "eta": 1798668000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "CAQD03",
+        "name": "APL QINGDAO",
+        "eta": 1798686000000,
+        "published": 1797895832000
+      },
+      {
+        "voyage": "EAPR50",
+        "name": "PROSRICH",
+        "eta": 1798601400000,
+        "published": 1797916323000
+      },
+      {
+        "voyage": "JHGO14",
+        "name": "HONOR GLORY",
+        "eta": 1798711200000,
+        "published": 1797916323000
+      }
+    ],
+    "calls": [
+      {
+        "name": "HONOR GLORY",
+        "voyage": "JHGO13",
+        "year": "2026",
+        "berth": 1797773400000,
+        "departed": 1797790080000,
+        "started": 1797774120000,
+        "finished": 1797789360000
+      },
+      {
+        "name": "JAEWON NIKE",
+        "voyage": "JWON12",
+        "year": "2026",
+        "berth": 1797847320000,
+        "departed": 1797861300000,
+        "started": 1797848040000,
+        "finished": 1797860580000
+      },
+      {
+        "name": "PANCON HARMONY",
+        "voyage": "PHAR24",
+        "year": "2026",
+        "berth": 1797894600000,
+        "departed": 1797899880000,
+        "started": 1797895320000,
+        "finished": 1797899160000
+      }
+    ],
+    "hours": [
+      {
+        "time": "2026-12-22T08:00+09:00",
+        "temp": -0.7,
+        "wind": 0.5,
+        "visibility": 18.5
+      },
+      {
+        "time": "2026-12-22T13:00+09:00",
+        "temp": 9.5,
+        "wind": 1,
+        "visibility": 17.3
+      },
+      {
+        "time": "2026-12-22T14:00+09:00",
+        "temp": 10.4,
+        "wind": 2.2,
+        "visibility": null
+      }
+    ]
   }
 }

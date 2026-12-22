@@ -586,7 +586,7 @@ export function PortBoard() {
       </details>
       <PortEvidence />
       <div className="pwSources">
-        <span>선석·관측 수집 주기 약 2시간 · 예보는 조회 시 갱신</span>
+        <span>선석·관측 수집 목표 매시간 · 예보는 조회 시 갱신</span>
         {[
           [kitURL, 'KIT 선석표'],
           [graphURL, '선박 상태'],

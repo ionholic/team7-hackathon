@@ -1,3 +1,4 @@
+import { historyOf, type History } from './observations.ts'
 import { parseVesselFeed, type Vessel, type VesselFeed } from './kitFeed.ts'
 
 export const kitURL = 'https://info.kitl.com/jsp/T01/sunsuk.jsp?mainType=T01&subType=01'
@@ -10,8 +11,14 @@ export const kst = (t: number) => new Date(t + 9 * hr).toISOString().slice(0, 16
 export const stampLabel = (s: string) => s.slice(5, 16).replace('-', '/').replace('T', ' ')
 export const clockAt = (t: number) => kst(t).slice(11)
 export const workDate = (t: number) => kst(t - 7 * hr).slice(0, 10)
-export type Station = { time: string; temp: number; wind: number | null; visibility: number | null }
-export type Snapshot = { feed: VesselFeed; station?: Station }
+export type Station = {
+  time: string
+  temp: number
+  wind: number | null
+  visibility: number | null
+  dailyRain?: number
+}
+export type Snapshot = { feed: VesselFeed; station?: Station; history?: History }
 export function parseSnapshot(data: unknown): Snapshot {
   const doc = data as Snapshot
   const feed = parseVesselFeed(doc.feed)
@@ -23,7 +30,7 @@ export function parseSnapshot(data: unknown): Snapshot {
     Number.isFinite(Date.parse(st.time)) &&
     Number.isFinite(st.temp) &&
     [st.wind, st.visibility].every((v) => v === null || (Number.isFinite(v) && v >= 0))
-  return { feed, station: valid ? st : undefined }
+  return { feed, history: historyOf(doc.history), station: valid ? st : undefined }
 }
 export type Forecast = { at: number; temp: number; rain: number; wind: number; vis: number | null }
 export function parseHourly(raw: unknown): Forecast[] {

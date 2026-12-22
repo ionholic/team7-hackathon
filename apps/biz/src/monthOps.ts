@@ -1,3 +1,5 @@
+import { estimateResult, type Estimate } from './autoResult.ts'
+import type { History } from './observations.ts'
 import { candidates, keyOf, minute, records, type Store, type Sailing, type Month } from './model.ts'
 import { kitPlan, scheduleDates } from './kitSchedule.ts'
 import { gradeFrom } from './terminal.ts'
@@ -14,9 +16,12 @@ export type Task = {
   grade: number
   start: number
   end: number
+  eta?: number
+  published?: number
   spans: Span[]
 }
 export type Result = {
+  auto?: false
   weather: string
   weatherMinutes: number
   delay: number
@@ -25,7 +30,7 @@ export type Result = {
   lost: number
 }
 export const conditions = ['특이사항 없음', '비·눈', '강풍', '안개', '고온·한파', '기타']
-type Checked = { signature: string; result: Result }
+type Checked = { signature: string; result: Result | Estimate }
 export type Book = {
   fixed?: Task[]
   checks?: Record<string, Checked>
@@ -49,14 +54,42 @@ export function valid(t: Task, r: Result, now = Date.now()) {
     (r.weather !== conditions[0] || r.weatherMinutes === 0)
   )
 }
-export function score(t: Task, r?: Result) {
+export function score(t: Task, r?: Result | Estimate) {
+  if (r?.auto) {
+    const delay = r.delay ?? 0
+    const work = r.work ?? duration(t)
+    const load = (work * t.grade) / 5 + delay * 0.5 + (r.weatherMinutes ?? 0)
+    return Math.max(0, Math.round(100 - load / 12))
+  }
   const work = r?.work ?? duration(t)
   const load = (work * (r?.grade ?? t.grade)) / 5 + (r ? r.delay * 0.5 + r.weatherMinutes + r.lost : 0)
   return Math.max(0, Math.round(100 - load / 12))
 }
 export function checked(t: Task, book?: Book) {
   const row = book?.checks?.[t.key]
-  return row && row.signature === signature(t) && valid(t, row.result) ? row.result : undefined
+  return row &&
+    row.signature === signature(t) &&
+    (row.result.auto ? t.end <= Date.now() : valid(t, row.result))
+    ? row.result
+    : undefined
+}
+export function withObservations(book: Book, history?: History, now = Date.now()): Book {
+  if (!history || !book.fixed?.length || (book.closed && summary(book.fixed, book).applied)) return book
+  const checks = { ...book.checks }
+  for (const t of book.fixed) {
+    const old = checked(t, book)
+    if (old && !old.auto) continue
+    const result = estimateResult(t, history, now)
+    if (
+      result &&
+      (!old ||
+        (result.observed >= old.observed &&
+          (old.work === undefined || result.work !== undefined) &&
+          (old.delay === undefined || result.delay !== undefined)))
+    )
+      checks[t.key] = { signature: signature(t), result }
+  }
+  return { ...book, checks }
 }
 export function checkResult(t: Task, r: Result, book: Book): Book {
   if (!valid(t, r)) return book
@@ -141,7 +174,7 @@ export function planBatch(data: Store, n: number): Batch {
   return { tasks: tasks.sort((a, b) => a.start - b.start), added, held, plans }
 }
 export const kitKey = (date: string, kind: string, v: Vessel) => date + '/' + kind + '/' + v.id
-export function kitBatch(data: Store, month: string, calls: Vessel[]): Batch {
+export function kitBatch(data: Store, month: string, calls: Vessel[], fetchedAt?: string): Batch {
   const fixed = data.monthlyOps?.['kit/' + month]?.fixed ?? []
   const tasks = [...fixed],
     added: Task[] = [],
@@ -179,6 +212,7 @@ export function kitBatch(data: Store, month: string, calls: Vessel[]): Batch {
           key,
           date,
           vessel: j.v.name,
+          ...(fetchedAt ? { eta: Date.parse(j.v.eta), published: Date.parse(fetchedAt) } : {}),
           label: (j.v.voyage ?? j.v.id) + ' · ' + j.task,
           grade,
           start: j.start,
@@ -258,7 +292,7 @@ export function resultSheet(tasks: Task[], book: Book) {
     headers,
     ...tasks.map((t) => {
       const r = checked(t, book)
-      return [...identity(t), ...columns.map((k) => (r ? String(r[k]) : ''))]
+      return [...identity(t), ...columns.map((k) => (r && !r.auto ? String(r[k]) : ''))]
     }),
   ]
 }
@@ -281,9 +315,9 @@ export function readSheet(tasks: Task[], rows: string[][], book: Book) {
     seen.add(t.key)
     const values = row.slice(5).map((v) => v.trim())
     if (values.every((v) => !v)) continue
-    const result = Object.fromEntries(
-      columns.map((k, n) => [k, n === 0 ? values[n] : Number(values[n])]),
-    ) as Result
+    const [weather, ...numbers] = values
+    const [work, grade, delay, weatherMinutes, lost] = numbers.map(Number)
+    const result = { weather, work, grade, delay, weatherMinutes, lost }
     if (values.slice(1).some((v) => !/^\d+$/.test(v)) || !valid(t, result))
       throw Error(i + 1 + '행 · 근무 종료 여부와 날씨, 분 단위 실적, 강도를 확인하세요.')
     if (checked(t, book)) changed++

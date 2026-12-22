@@ -1,3 +1,4 @@
+import type { Estimate } from './autoResult.ts'
 import { useState } from 'react'
 import Papa from 'papaparse'
 import { useBiz, saveCSV } from './ui.tsx'
@@ -7,6 +8,7 @@ import { stampLabel, kst, workDate } from './portBoard.ts'
 import { person } from './model.ts'
 import { monthDates } from './roster.ts'
 import {
+  withObservations,
   applyBatch,
   readSheet,
   resultSheet,
@@ -39,10 +41,49 @@ const fields = [
   ['lost', '휴게 손실(분)', 60],
 ] as const
 
+function Evidence({ task, r }: { task: Task; r: Estimate }) {
+  const time = (n: number) => stampLabel(kst(n))
+  return (
+    <section className="opsCompare">
+      <strong>
+        관측 기반 추정 · {score(task)}점 → {score(task, r)}점
+      </strong>
+      <span>
+        KIT 접안 {r.berth ? time(r.berth) : '미확인'} ·{' '}
+        {r.delay === undefined
+          ? '사전 일정 또는 접안 기록 부족'
+          : `사전 예정 ${time(r.eta!)} · 항차 지연 ${Math.max(0, Math.round((r.berth! - r.eta!) / 60000))}분 · 배정 내 반영 ${r.delay}분`}
+      </span>
+      <span>
+        {r.started && r.finished
+          ? '본선 작업 ' +
+            range({ start: r.started, end: r.finished }) +
+            ' · 배정과 겹친 ' +
+            r.work +
+            '분'
+          : '작업 실적 미수집 · 예정 시간 기준'}{' '}
+        · 배정 강도 {task.grade}
+      </span>
+      <span>
+        광양시 관측 {r.observed}/{duration(task)}분 ·{' '}
+        {r.observed
+          ? (r.flags.join('·') || '관측 항목 중 특이사항 없음') +
+            ' · 기상 부담 ' +
+            r.weatherMinutes +
+            '분'
+          : '해당 시간 자료 없음'}{' '}
+        · 시간 강수 확인 {r.rainSamples}구간
+      </span>
+    </section>
+  )
+}
+
 function ResultForm({ task, book, commit }: { task: Task; book: Book; commit: (b: Book) => void }) {
   const prior = checked(task, book)
   const [form, set] = useState<Record<string, string>>(
-    prior ? Object.fromEntries(Object.entries(prior).map(([k, v]) => [k, String(v)])) : {},
+    prior && !prior.auto
+      ? Object.fromEntries(Object.entries(prior).map(([k, v]) => [k, String(v)]))
+      : {},
   )
   const result = {
     weather: form.weather,
@@ -103,7 +144,7 @@ function ResultForm({ task, book, commit }: { task: Task; book: Book; commit: (b
           예상 {score(task)}점 → 실적 기준 {ok ? score(task, result) + '점' : '입력 대기'}
         </strong>
         <button type="submit" className="primary" disabled={!ok}>
-          {prior ? '실적 수정 저장' : '실적 확인 저장'}
+          {prior && !prior.auto ? '실적 수정 저장' : '실적 확인 저장'}
         </button>
       </div>
     </form>
@@ -203,16 +244,24 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
       (months.includes(current) ? current : months[0] || current)
     : '2026-0' + next
   const key = (kit ? 'kit/' : 'plan/') + month
-  const book = data.monthlyOps?.[key] ?? {}
-  const batch = kit ? kitBatch(data, month, calls) : planBatch(data, next)
+  const stored = data.monthlyOps?.[key] ?? {}
+  const book = kit ? withObservations(stored, snapshot?.history, now) : stored
+  const batch = kit ? kitBatch(data, month, calls, snapshot?.feed.fetchedAt) : planBatch(data, next)
   const tasks = kit ? (book.fixed ?? []) : batch.tasks.filter((t) => !batch.added.includes(t))
   const report = summary(tasks, book)
   const [view, show] = useState<'batch' | 'actual' | ''>('')
   const [selected, select] = useState('')
   const task =
     tasks.find((t) => t.key === selected) ??
+    tasks.find((t) => checked(t, book)?.auto) ??
     tasks.find((t) => !checked(t, book) && t.end <= now) ??
     tasks[0]
+  const currentResult = task && checked(task, book)
+  const estimates = Object.values(report.rows)
+    .map((x) => x.result)
+    .filter((r): r is Estimate => !!r.auto)
+  const automatic = estimates.length
+  const latest = snapshot?.history?.hours.at(-1)?.time
   const commit = (value: Book, msg: string) =>
     save({ ...data, monthlyOps: { ...data.monthlyOps, [key]: value } }, msg)
   const reset = () => {
@@ -225,6 +274,17 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
     after = report.after
   const ready = report.count > 0 && report.count === report.total && !batch.added.length
 
+  const manualForm = task && (
+    <ResultForm
+      key={key + task.key + JSON.stringify(checked(task, book))}
+      task={task}
+      book={book}
+      commit={(value) => {
+        commit(value, '실적을 저장했습니다.')
+        select(tasks.find((t) => !checked(t, value) && t.end <= Date.now())?.key ?? task.key)
+      }}
+    />
+  )
   const covered = kit ? dates.filter((d) => d.startsWith(month)).length : available.size
   return (
     <section className="card panel monthOps">
@@ -338,7 +398,7 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
           aria-expanded={view === 'actual'}
           onClick={() => show(view === 'actual' ? '' : 'actual')}
         >
-          월말 결산 · 실적 입력
+          {kit ? '월말 결산 · 자동 집계' : '월말 결산 · 실적 입력'}
         </button>
       </div>
       {view === 'batch' && (
@@ -398,6 +458,47 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
           <p>배정 확정 후 실적을 입력할 수 있습니다.</p>
         ) : (
           <>
+            {kit && (
+              <section className="opsCompare">
+                <strong>
+                  자동 집계 {automatic}건 · 직접 등록 {report.count - automatic}건 · 대기{' '}
+                  {report.total - report.count}건
+                </strong>
+                <small>
+                  종료된 배정에 KIT 본선 기록과 기상청 광양시 실황을 연결합니다. 확인되지 않은 항목은
+                  제외하며 직접 등록한 실적이 우선합니다. 자동 추정치는 CSV 입력란을 비워 둡니다.
+                </small>
+                {automatic > 0 && (
+                  <>
+                    <div>
+                      <span>기상 관측</span>
+                      <progress max={automatic} value={estimates.filter((r) => r.observed).length} />
+                      <strong>{estimates.filter((r) => r.observed).length}건</strong>
+                    </div>
+                    <div>
+                      <span>지연 비교</span>
+                      <progress
+                        max={automatic}
+                        value={estimates.filter((r) => r.delay !== undefined).length}
+                      />
+                      <strong>{estimates.filter((r) => r.delay !== undefined).length}건</strong>
+                    </div>
+                    <div>
+                      <span>본선 작업</span>
+                      <progress
+                        max={automatic}
+                        value={estimates.filter((r) => r.work !== undefined).length}
+                      />
+                      <strong>{estimates.filter((r) => r.work !== undefined).length}건</strong>
+                    </div>
+                  </>
+                )}
+                <small>
+                  최근 관측 {latest ? stampLabel(latest) : '없음'} · 누적 출항{' '}
+                  {snapshot?.history?.calls.length ?? 0}건 · 일부 시간만 관측된 근무도 포함합니다.
+                </small>
+              </section>
+            )}
             <Sheet
               key={key}
               tasks={tasks}
@@ -409,7 +510,7 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
               <select key={key} value={task.key} onChange={(e) => select(e.target.value)}>
                 {tasks.map((t) => (
                   <option key={t.key} value={t.key}>
-                    {checked(t, book) ? '✓ ' : ''}
+                    {checked(t, book)?.auto ? '자동 · ' : checked(t, book) ? '✓ ' : ''}
                     {range(t)} · {t.vessel} · {t.label}
                   </option>
                 ))}
@@ -419,15 +520,22 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
               {duration(task)}분 예정 · 예상 강도 {task.grade} ·{' '}
               {task.spans.map((p) => person(p.id).name).join(', ')}
             </small>
-            <ResultForm
-              key={key + task.key + JSON.stringify(checked(task, book))}
-              task={task}
-              book={book}
-              commit={(value) => {
-                commit(value, '실적을 저장했습니다.')
-                select(tasks.find((t) => !checked(t, value) && t.end <= Date.now())?.key ?? task.key)
-              }}
-            />
+            {currentResult?.auto && <Evidence task={task} r={currentResult} />}
+            {kit && !currentResult && (
+              <p>
+                {task.end > now
+                  ? '근무 종료 후 자동 집계됩니다.'
+                  : '해당 배정과 일치하는 관측 실적을 기다리고 있습니다.'}
+              </p>
+            )}
+            {kit
+              ? task.end <= now && (
+                  <details key={task.key}>
+                    <summary>직접 실적 등록·수정 (선택)</summary>
+                    {manualForm}
+                  </details>
+                )
+              : manualForm}
             {report.count > 0 && (
               <details>
                 <summary>확인 실적 {report.count}건 · 점수 변동 보기</summary>
@@ -440,13 +548,23 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
                           {t.vessel}
                           <small>{range(t)}</small>
                         </span>
-                        <span>
-                          {r.weather} · 기상 +{r.weatherMinutes}분 · 지연 {r.delay}분 · 휴게 손실{' '}
-                          {r.lost}분
-                          <small>
-                            실작업 {r.work}분 · 강도 {r.grade}
-                          </small>
-                        </span>
+                        {r.auto ? (
+                          <span>
+                            자동 · {r.observed ? '기상 부담 ' + r.weatherMinutes + '분' : '기상 미확인'}{' '}
+                            · {r.delay === undefined ? '지연 미확인' : '접안 지연 ' + r.delay + '분'}
+                            <small>
+                              {r.work === undefined ? '예정 시간 기준' : '본선 작업 ' + r.work + '분'}
+                            </small>
+                          </span>
+                        ) : (
+                          <span>
+                            {r.weather} · 기상 +{r.weatherMinutes}분 · 지연 {r.delay}분 · 휴게 손실{' '}
+                            {r.lost}분
+                            <small>
+                              실작업 {r.work}분 · 강도 {r.grade}
+                            </small>
+                          </span>
+                        )}
                         <b>
                           {score(t)} → {score(t, r)}점
                         </b>
@@ -463,7 +581,7 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
               {(
                 [
                   ['예상', before],
-                  ['실적 기준', after],
+                  [automatic ? '추정 포함' : '실적 기준', after],
                 ] as const
               ).map(([name, value]) => (
                 <div key={name}>
@@ -476,7 +594,11 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
                 {before !== null && after !== null
                   ? '예상 대비 ' + (after - before > 0 ? '+' : '') + (after - before) + '점 · '
                   : ''}
-                미입력 {report.total - report.count}건은 계산에서 제외합니다.{' '}
+                {report.total > report.count &&
+                  '대기 ' +
+                    (report.total - report.count) +
+                    '건은 계산에서 제외합니다. 모든 확정 근무가 집계되면 결산할 수 있습니다.'}
+                {!!automatic && ' 결산 반영 후에는 새 관측으로 확정 점수를 변경하지 않습니다.'}{' '}
                 {batch.added.length > 0 && '신규 편성을 확정한 다음 결산하세요.'}
               </small>
             </div>
@@ -496,6 +618,16 @@ export function MonthOps({ kit, onMode }: { kit: boolean; onMode: (kit: boolean)
       )}
       <details>
         <summary>컨디션 점수 계산 기준</summary>
+        {kit && (
+          <p>
+            자동 집계는 본선 작업 진척률 100%와 출항이 확인되면 배정과 겹친 작업 분을 사용합니다. 그
+            외에는 예정 분을 사용합니다. 배정 강도를 적용하고 휴게 손실은 제외합니다. 사전 예정 시각부터
+            실제 접안까지 배정과 겹친 분의 절반을 더합니다. 광양시 정시 관측을 한 시간 단위로 적용해 풍속
+            10m/s 이상, 시정 1km 미만, 기온 33℃ 이상 또는 −10℃ 이하, 연속 일강수량 차이 1mm 이상 중
+            하나라도 해당하면 겹친 분을 한 번 더합니다. 항만 입항이나 개인별 대기·작업 시간을 직접 측정한
+            값은 아닙니다.
+          </p>
+        )}
         <p>
           편성 검토용 100점 지표입니다. 개인 건강 상태를 측정하지 않습니다. 높을수록 계산상 부담이
           낮습니다. 예상은 예정 분 × 강도 ÷ 5, 결산은 실작업 분 × 실제 강도 ÷ 5 + 입항 지연 대기 분 × 0.5
@@ -526,7 +658,9 @@ export function ClosedMonths() {
           ? (book.fixed ?? [])
           : data.plans[Number(key.slice(-2))].filter((t) => t.confirmed).map(taskFor)
         const report = summary(tasks, book)
-        const results = Object.values(report.rows).map((x) => x.result)
+        const rows = Object.values(report.rows).map((x) => x.result)
+        const results = rows.filter((r): r is Result => !r.auto)
+        const estimates = rows.filter((r): r is Estimate => !!r.auto)
         return (
           <div key={key} className="opsCompare">
             <strong>
@@ -556,11 +690,26 @@ export function ClosedMonths() {
                   <progress max="100" value={report.after ?? 0} />
                   <b>{report.after}점</b>
                 </div>
-                <small>
-                  기상 추가 {results.reduce((n, r) => n + r.weatherMinutes, 0)}분 · 지연 대기{' '}
-                  {results.reduce((n, r) => n + r.delay, 0)}분 · 휴게 손실{' '}
-                  {results.reduce((n, r) => n + r.lost, 0)}분
-                </small>
+                {!!estimates.length && (
+                  <small>
+                    자동 추정 {estimates.length}건 · 기상 부담{' '}
+                    {estimates.some((r) => r.observed)
+                      ? estimates.reduce((n, r) => n + (r.weatherMinutes ?? 0), 0) + '분'
+                      : '미확인'}{' '}
+                    (관측 {estimates.filter((r) => r.observed).length}건) · 접안 지연{' '}
+                    {estimates.some((r) => r.delay !== undefined)
+                      ? estimates.reduce((n, r) => n + (r.delay ?? 0), 0) + '분'
+                      : '미확인'}{' '}
+                    (비교 {estimates.filter((r) => r.delay !== undefined).length}건)
+                  </small>
+                )}
+                {!!results.length && (
+                  <small>
+                    직접 등록 · 기상 추가 {results.reduce((n, r) => n + r.weatherMinutes, 0)}분 · 지연
+                    대기 {results.reduce((n, r) => n + r.delay, 0)}분 · 휴게 손실{' '}
+                    {results.reduce((n, r) => n + r.lost, 0)}분
+                  </small>
+                )}
               </>
             ) : (
               <p>편성 또는 실적 변경 · 재결산 필요</p>
