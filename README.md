@@ -10,6 +10,12 @@
 
 4월 10일에는 무전을 넘겨 보고, 4월 13일에는 중복 검수를 분담해 보세요. 4월 7일은 두 척이 6분 차로 입항해도 작업 뒤 여유가 남습니다. 실제 휴게 이행 여부는 별도로 확인해야 합니다.
 
+## 기획서와 시연 영상
+
+[19쪽 기획서](https://swimpyo-team7-mvp.vercel.app/reader.html) · [PDF](https://swimpyo-team7-mvp.vercel.app/reader.pdf) · [발표 자료](https://swimpyo-team7-mvp.vercel.app/pitch.html) · [70초 영상](https://ionholic.github.io/team7-hackathon/videos/) · [4분 27초 통합 시연](https://ionholic.github.io/team7-hackathon/videos/#full)
+
+영상 목록에서 검수원, 관리자, 선박과 기상, 질의응답을 따로 볼 수 있습니다. 모든 영상에 한국어 해설과 자막이 있고 대사를 선택하면 해당 장면으로 이동합니다. 입항 변동을 적용한 61일과 개인 일지, 월간 편성 연습은 각각 다른 표본입니다.
+
 ## 공개 시연
 
 [쉼표 · 내 근무](https://swimpyo-team7-mvp.vercel.app/#worker) · [주간 비교](https://swimpyo-team7-mvp.vercel.app/#worker/weekly) · [쉼표 비즈 · 대시보드](https://ionholic.github.io/team7-hackathon/) · [날씨와 작업](https://ionholic.github.io/team7-hackathon/#stage) · [5월 편성안 비교](https://ionholic.github.io/team7-hackathon/#compare)
