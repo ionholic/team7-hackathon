@@ -4,7 +4,7 @@ import { dawns, forecastUrl, upcoming, type Dawn } from './forecast.ts'
 import { points, readCase, endAt, type Case } from './compare.ts'
 import archive from './savedForecast.json' with { type: 'json' }
 
-export function WeatherCalendar({ now, choose }: { now: Case; choose: (day: Dawn) => void }) {
+export function useForecastDays() {
   const [days, setDays] = useState<Dawn[] | null>(null)
   const [attempt, retry] = useState(0)
   useEffect(() => {
@@ -31,6 +31,24 @@ export function WeatherCalendar({ now, choose }: { now: Case; choose: (day: Dawn
       job.abort()
     }
   }, [attempt])
+  return {
+    days,
+    reload: () => {
+      setDays(null)
+      retry((v) => v + 1)
+    },
+  }
+}
+export function WeatherCalendar({
+  now,
+  choose,
+  calendar,
+}: {
+  now: Case
+  choose: (day: Dawn) => void
+  calendar: ReturnType<typeof useForecastDays>
+}) {
+  const { days, reload } = calendar
   const a = now.duty
   const current = a.forecast?.windows[a.hours - 1]
   const saved = days?.[0]?.saved
@@ -51,14 +69,7 @@ export function WeatherCalendar({ now, choose }: { now: Case; choose: (day: Dawn
           {(saved || days.length < 7) && (
             <div className="sc-week-alert" role="status">
               {saved ? '예보 연결 실패 · 2026년 12월 저장 예시입니다.' : '일부 날짜의 예보가 없습니다.'}{' '}
-              <button
-                onClick={() => {
-                  setDays(null)
-                  retry((v) => v + 1)
-                }}
-              >
-                다시 조회
-              </button>
+              <button onClick={reload}>다시 조회</button>
             </div>
           )}
           <div className="sc-week-grid">
