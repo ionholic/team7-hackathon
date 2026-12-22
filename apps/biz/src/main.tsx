@@ -54,6 +54,7 @@ import './roster.css'
 import './weatherLab.css'
 import { WorkerTest } from './WorkerTest.tsx'
 import { personalUrl } from './appLinks.ts'
+import { syncConfirmed } from './confirmed.ts'
 
 const storage = 'swimpyo.biz.demo.v1'
 const links = [
@@ -190,6 +191,7 @@ function App() {
   const [msg, notify] = useState(''),
     [open, toggle] = useState(false)
   const link = useDispatchState(notify)
+  useEffect(() => syncConfirmed(data), [data])
   const close = () => show(null)
   useEffect(() => {
     const sync = (e: StorageEvent) => {
