@@ -581,3 +581,35 @@ time {
 :host([worker]) {
   color-scheme: light;
 }
+
+.desk{background:#d1b4fc}
+.idle{background:repeating-linear-gradient(-45deg,#a2b3c3 0 4px,#d1dce7 4px 8px)}
+.examples{grid-template-columns:repeat(9,minmax(0,1fr))}
+.examples button{font-size:13px}
+.hero .unconfirmed{font-size:13px;color:#ffdc99;margin-top:13px}
+.intensity{display:flex;align-items:center;gap:15px;margin-bottom:16px}
+.intensity small{color:#ecdcef;font-weight:650;font-size:13px}
+.intensity div{background:#2c516a;flex:1;height:9px;border-radius:8px;overflow:hidden}
+.intensity i{display:block;height:100%;background:#ff967a}
+.ticket .line>small,.personal .line small{color:#016d65;font-weight:750}
+.ticket h3{font-size:21px;margin-top:10px}
+.ticket p{margin:6px 0 0}
+.milestones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#edf4f7;border-radius:12px;margin-top:18px;gap:12px;padding:16px}
+.milestones b,.milestones small,.privateResult b{display:block}
+.milestones b{font-size:19px;margin:4px 0}
+.milestones div:last-child b{color:#077368}
+.card .actionText{background:#fff4dd;color:#72420c;padding:12px 15px;border-radius:9px}
+.settings{grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 12px}
+.delegate{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:10px 0 16px}
+.delegate div{font-size:14px;font-weight:650;color:#1e5c65}
+.delegate button{background:#0b7168;color:white;border:1px solid #0b7168}
+.delegate button[aria-pressed=true]{color:#02514a;background:#dcf8ed}
+button:disabled{opacity:.6;cursor:default}
+.personal input{box-sizing:border-box;display:block;border:1px solid #d4e0e9;border-radius:10px;padding:10px;width:100%;font:inherit;font-size:15px;color:#17394c;margin-top:5px;min-height:43px}
+.privateResult{padding:18px;border-radius:12px;background:#e3f5f0;color:#155f55;margin-top:16px}
+.privateResult b{font-size:23px;margin:6px 0}
+.extraops{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+@container (max-width:960px){.examples{grid-template-columns:repeat(3,minmax(0,1fr))}.examples button{padding:6px}.examples small{display:inline;margin-right:6px}}
+@container (max-width:730px){.settings{grid-template-columns:1fr}.milestones{grid-template-columns:1fr 1fr}.ledger>div{grid-template-columns:1fr auto}.ledger span{grid-area:2/1/3/-1}.ticket h3{font-size:19px}.ledger b{font-size:13px}}
+@container (max-width:540px){.examples small{display:block;margin:0}.examples button{font-size:12px;padding:6px 2px}.milestones{padding:12px}.milestones b{font-size:16px}.milestones small{font-size:12px}.delegate button{width:100%}.extraops{grid-template-columns:1fr}.legend{font-size:12px}.settings select{min-height:44px}}
+

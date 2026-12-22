@@ -17,7 +17,7 @@ test('입항 원표본과 신규 입항 없는 날을 보존한다', () => {
   assert.deepEqual(arrivals[16], [305, 342, 600])
   for (const x of series())
     assert.deepEqual(
-      x.ships.slice(1).map((s) => s.arrival),
+      x.ships.filter(s=>!s.prior).map((s) => s.arrival),
       arrivals[x.n - 1],
     )
   assert.equal(stamp(300), '익일 00:00')
@@ -38,7 +38,7 @@ test('시각 이동과 지원 조건 29,280개 조합에서 시간 보존, 착�
             relief: !!(i & 4),
           })) {
             checked++
-            assert.equal(x.end, x.active + x.watch + x.free)
+            assert.equal(x.end, x.active + x.watch + x.free + x.idle)
             assert.equal(x.end, x.overtime + 660)
             assert.equal(x.sleep, x.end + 90)
             assert.equal(x.opportunity + x.overtime, 600)
@@ -66,7 +66,7 @@ test('시각 이동과 지원 조건 29,280개 조합에서 시간 보존, 착�
               assert.ok(t.ready <= t.start && t.start < t.finish && t.finish + t.close < t.ship.depart)
             }
             for (const g of betweenInspections(x)) {
-              assert.equal(g.span, g.duty + g.check + g.watch + g.free)
+              assert.equal(g.span, g.duty + g.desk+g.idle+g.check + g.watch + g.free)
               assert.ok(g.best <= g.free)
             }
           }
@@ -82,7 +82,7 @@ test('길어 보이는 검수 간격에서 즉시 대기와 실제 업무를 분
       from: 'A',
       to: 'A',
       span: 213,
-      duty: 33,
+      duty: 33, desk:0,idle:0,
       check: 10,
       watch: 142,
       free: 28,
@@ -110,7 +110,7 @@ test('시연 기준은 근무 시간이나 실제 사용 기록을 바꾸지 않
   assert.equal(classify(0, 0, 60), '이탈 여지 없음')
   assert.deepEqual(
     [30, 60, 90].map((target) => series({ target }).filter((r) => r.best >= target).length),
-    [54, 43, 31],
+    [53, 33, 16],
   )
   assert.deepEqual(
     series({ target: 30 }).map((r) => r.blocks),
@@ -130,9 +130,9 @@ test('지원은 응답 의무만 해제하고 검수와 퇴근을 유지한다',
 })
 test('날짜를 넘긴 가상 선박과 개인 구간이 내보내기 표와 같다', () => {
   const all = tables()
-  assert.equal(all.선박.length, 95)
-  assert.equal(all.배정.length, 149)
-  assert.equal(all.개인시간표.length, 700)
+  assert.equal(all.선박.length, 86)
+  assert.equal(all.배정.length, 112)
+  assert.equal(all.개인시간표.length, 722)
   assert.ok(all.야간근무.slice(1).every((row) => row[14] === '미확인'))
   assert.equal(all.선박[3][3], '2025-04-02 05:20')
   for (const [name, rows] of Object.entries({ ...all, 조건비교: sensitivity() })) {
