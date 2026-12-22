@@ -15,6 +15,7 @@ import {
   aprilAssignment,
   burden,
   decide,
+  correctionReview,
   duration,
   keyOf,
   num,
@@ -153,6 +154,7 @@ export function Demo() {
   const finished = Boolean(action && demo?.priorPlan && decision?.status === '승인')
   const [stage, setStage] = useState(() => (finished ? 3 : !demo ? 0 : ticket && !decision ? 2 : 1))
   const [reason, setReason] = useState('')
+  const [verified, verify] = useState(false)
   const isWorker = stage === 1
   const approved = decision?.status === '승인'
   const { groups } = report(4, logs)
@@ -169,6 +171,7 @@ export function Demo() {
   function restart() {
     save(restartDemo(data), '연결 시연을 처음으로 되돌렸습니다.')
     setReason('')
+    verify(false)
     jump(0)
   }
   return (
@@ -360,12 +363,22 @@ export function Demo() {
                       처리 사유
                       <input
                         maxLength={90}
-                        placeholder="승인 시 기본값은 ‘현장 일지와 대조 완료’"
+                        placeholder="현장 일지와 대조한 판단 근거"
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                       />
                     </label>
-                    <small>반려할 때는 사유를 입력하세요.</small>
+                    <label className="rv-check">
+                      <input
+                        type="checkbox"
+                        checked={verified}
+                        onChange={(e) => verify(e.target.checked)}
+                      />
+                      일지와 요청 내용을 대조했습니다.
+                    </label>
+                    {correctionReview(data, ticket).stale && (
+                      <p>기존 기록이 변경되어 승인을 중지했습니다.</p>
+                    )}
                     <div className="row">
                       <button
                         className="outline warn"
@@ -379,6 +392,7 @@ export function Demo() {
                       </button>
                       <button
                         className="primary"
+                        disabled={!verified || !reason.trim() || correctionReview(data, ticket).stale}
                         onClick={() => {
                           save(decide(data, ticket, '승인', reason), '기존 근무 한 건에 반영했습니다.')
                           jump(1)

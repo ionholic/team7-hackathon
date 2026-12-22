@@ -1,3 +1,5 @@
+import { HoldNote, reviewTime } from './ReviewEvidence.tsx'
+import { compact } from './operations.ts'
 import { useState } from 'react'
 import { ArrowLeftRight, ArrowRight, CalendarClock, Coffee, Check, ChevronRight } from 'lucide-react'
 import {
@@ -5,6 +7,7 @@ import {
   causes,
   declines,
   exchangeJob,
+  nearbyDuties,
   ownerId,
   resolveExchange,
   sameShift,
@@ -12,7 +15,16 @@ import {
   waiting,
   type Exchange,
 } from './exchange.ts'
-import { keyOf, num, person, requests, type Month, type Sailing, type Store } from './model.ts'
+import {
+  holdReview,
+  keyOf,
+  num,
+  person,
+  requests,
+  type Month,
+  type Sailing,
+  type Store,
+} from './model.ts'
 import { useLink } from './link.tsx'
 import { Dialog, Persona, Rule, SheetActions, Status, useBiz } from './ui.tsx'
 
@@ -147,6 +159,8 @@ export function ReviewExchange({ id }: { id: string }) {
   const x = data.exchanges?.find((v) => v.id === id)
   const [choice, choose] = useState('')
   const [reason, setReason] = useState('')
+  const [review, write] = useState('')
+  const [checked, verify] = useState(false)
   if (!x || state(data, x) !== '검토 중')
     return (
       <Dialog title="교체 요청">
@@ -156,6 +170,8 @@ export function ReviewExchange({ id }: { id: string }) {
   const s = exchangeJob(data, x)!
   const eligible = substitutes(data, x)
   const selected = eligible.find((p) => p.id === choice)
+  const owner = nearbyDuties(data, s, x.staff)
+  const nearby = selected && nearbyDuties(data, s, selected.id)
   return (
     <Dialog title="근무 교체 검토" wide>
       <div className="body exchangeReview">
@@ -172,6 +188,24 @@ export function ReviewExchange({ id }: { id: string }) {
           </p>
         </div>
         <div className="flex wrap">
+          <h3>배정 대조</h3>
+          <small>
+            필요 {s.need}명 · 현재 {s.crew.length}명
+          </small>
+        </div>
+        <div className="rv-source">
+          <b>{s.crew.map((id) => person(id).name).join(' · ')}</b>
+          <p>
+            {owner.conflicts.length
+              ? '중복 배정 · ' + owner.conflicts.map((j) => j.vessel + ' ' + stamp(j)).join(', ')
+              : '등록된 확정 근무와 휴게 지원 중 중복 없음'}
+          </p>
+          <small>
+            외부 일정은 확인할 수 없습니다. 일정 중복 여부만으로 요청 사유를 단정하지 마세요.
+          </small>
+        </div>
+        <HoldNote note={data.holds?.[id]} />
+        <div className="flex wrap">
           <h3>대체자 선택</h3>
           <small>
             {s.team}조 · {eligible.length}명 가능
@@ -180,7 +214,16 @@ export function ReviewExchange({ id }: { id: string }) {
         <small>같은 시간에 다른 선박 또는 휴게 지원을 맡은 인원을 제외했습니다.</small>
         <div className="exchangeChoices">
           {eligible.map((p) => (
-            <button key={p.id} aria-pressed={p.id === choice} onClick={() => choose(p.id)}>
+            <button
+              key={p.id}
+              aria-pressed={p.id === choice}
+              onClick={() => {
+                choose(p.id)
+                verify(false)
+                if (choice && choice !== p.id) write('')
+                setReason('')
+              }}
+            >
               <Persona {...p} />
               <small>
                 {x.month}월 편성 {p.shifts}회 · 고강도 {p.high}회<br />
@@ -192,11 +235,47 @@ export function ReviewExchange({ id }: { id: string }) {
         {!eligible.length && (
           <p className="error">교체 가능한 인원이 없습니다. 편성을 조정하거나 반려 사유를 선택하세요.</p>
         )}
-        {selected && (
-          <div className="callout">
-            <Check size={16} />
-            {person(x.staff).name} → {selected.name} · 배정 {s.crew.length}명 유지
+        {selected && nearby && (
+          <div className="rv-result">
+            <Check size={16} />{' '}
+            <b>
+              {person(x.staff).name} → {selected.name} · 배정 {s.crew.length}명 유지
+            </b>
+            <p>
+              {selected.name} · {x.month}월 편성 {selected.shifts} → {selected.shifts + 1}회 · 고강도{' '}
+              {selected.high} → {selected.high + Number(s.grade >= 4)}회
+            </p>
+            <small>
+              직전 ·{' '}
+              {nearby.previous
+                ? stamp(nearby.previous.s) + ' · 간격 ' + compact(nearby.previous.before)
+                : '등록 일정 없음'}
+            </small>
+            <small>
+              직후 ·{' '}
+              {nearby.next
+                ? stamp(nearby.next.s) + ' · 간격 ' + compact(nearby.next.after)
+                : '등록 일정 없음'}
+            </small>
+            <small>
+              등록된 확정 근무와 휴게 지원 기준입니다. 일정 간격이 실제 휴식을 의미하지는 않습니다.
+            </small>
           </div>
+        )}
+        <label>
+          승인 근거 또는 보류 사유
+          <input
+            maxLength={160}
+            value={review}
+            onChange={(e) => write(e.target.value)}
+            placeholder="배정 가능 여부와 인수 조건을 기록하세요"
+          />
+        </label>
+        {selected && (
+          <label className="rv-check">
+            <input type="checkbox" checked={checked} onChange={(e) => verify(e.target.checked)} />
+            {selected.name} 님의 일정·숙련도와 현장 인수 가능 여부를 확인했습니다.
+          </label>
         )}
         <label>
           반려 사유
@@ -214,6 +293,13 @@ export function ReviewExchange({ id }: { id: string }) {
       </div>
       <SheetActions>
         <button
+          className="outline rv-hold"
+          disabled={!review.trim() || !!reason}
+          onClick={() => save(holdReview(data, id, review), '기존 배정을 유지하고 검토를 보류했습니다.')}
+        >
+          보류
+        </button>
+        <button
           className="outline warn"
           disabled={!reason}
           onClick={() =>
@@ -230,10 +316,10 @@ export function ReviewExchange({ id }: { id: string }) {
         </button>
         <button
           className="primary"
-          disabled={!selected || !!reason || s.crew.length !== s.need}
+          disabled={!selected || !checked || !review.trim() || !!reason || s.crew.length !== s.need}
           onClick={() =>
             save(
-              resolveExchange(data, x.id, { state: '승인', replacement: choice }),
+              resolveExchange(data, x.id, { state: '승인', replacement: choice, review: review.trim() }),
               '교체 승인과 근무 편성 변경을 완료했습니다.',
             )
           }
@@ -307,6 +393,13 @@ export function ChangeList({ compact = false }: { compact?: boolean }) {
               <small>
                 {stamp(x)} · {x.vessel} · {x.cause}
               </small>
+              {pending && data.holds?.[x.id] && (
+                <small>
+                  {pending ? '보류 중' : '이전 보류 사유'} · {data.holds[x.id].reason}
+                </small>
+              )}
+              {x.review && <small>승인 근거 · {x.review}</small>}
+              {x.reviewedAt && <small>{reviewTime(x.reviewedAt)}</small>}
               {x.reason && <small>반려 사유 · {x.reason}</small>}
               {x.replacement && <small>{person(x.replacement).name} 배정 · 편성 보기</small>}
             </span>

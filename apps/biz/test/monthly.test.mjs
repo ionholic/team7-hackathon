@@ -100,7 +100,8 @@ test('기존 인원 및 다른 선박·휴게 지원 중복 배제, 승인 시 �
     substitutes(d, x).map((c) => c.id),
     [r.id, t.id],
   )
-  const approve = (a, id) => resolveExchange(a, x.id, { state: '승인', replacement: id })
+  const approve = (a, id) =>
+    resolveExchange(a, x.id, { state: '승인', review: '인수 확인', replacement: id })
   for (const who of [p.id, q.id, ...job.crew, 'GM011']) assert.equal(approve(d, who), d)
   const approved = approve(d, r.id)
   const updated = approved.plans[5].find((s) => keyOf(s) === x.key)
@@ -114,7 +115,10 @@ test('기존 인원 및 다른 선박·휴게 지원 중복 배제, 승인 시 �
 test('변경·삭제된 일정의 요청은 처리하지 않으며 월경계 중복도 배제', () => {
   const gone = { ...pending, plans: { ...pending.plans, 5: [] } }
   assert.equal(waiting(gone).length, 0)
-  assert.equal(resolveExchange(gone, x.id, { state: '승인', replacement: 'GM007' }), gone)
+  assert.equal(
+    resolveExchange(gone, x.id, { state: '승인', review: '인수 확인', replacement: 'GM007' }),
+    gone,
+  )
   const late = { ...job, date: '2026-05-31' }
   const testData = {
     ...original,

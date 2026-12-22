@@ -1,0 +1,107 @@
+.rv-evidence {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.rv-source,
+.rv-warn,
+.rv-result {
+  padding: 13px 15px;
+  border-radius: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.rv-source {
+  background: #f1f6fa;
+  color: #16384e;
+}
+.rv-warn {
+  background: #fff5df;
+  color: #79460b;
+}
+.rv-result {
+  background: #e6f7f2;
+  color: #00594e;
+}
+.rv-source p,
+.rv-warn p,
+.rv-result p {
+  margin: 4px 0;
+}
+.rv-source small,
+.rv-warn small,
+.rv-result small {
+  display: block;
+  color: inherit;
+}
+.rv-evidence table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.rv-evidence table :is(th, td) {
+  padding: 8px 5px;
+  text-align: right;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.35;
+  border-bottom: 1px solid #dce7ec;
+}
+.rv-evidence table th:first-child {
+  text-align: left;
+}
+.rv-evidence tr.rv-change td:last-child {
+  background: #e5f7f2;
+  color: #006557;
+  font-weight: 800;
+}
+dialog .body label.rv-check,
+.demo label.rv-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+dialog .body label.rv-check input,
+.demo label.rv-check input {
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  flex: none;
+  margin: 2px 0;
+  accent-color: #007867;
+}
+dialog .actions:has(.rv-hold) {
+  flex-wrap: wrap;
+}
+dialog button.rv-hold {
+  color: #814500;
+  background: #fff5df;
+}
+@media (max-width: 560px) {
+  .rv-evidence table :is(th, td) {
+    font-size: 12px;
+  }
+  dialog .actions:has(.rv-hold) button {
+    flex: 1 0 40%;
+    min-width: 0;
+    padding: 8px 4px;
+  }
+}
+.rv-peer {
+  padding: 11px 14px;
+  border: 1px solid #c7dedc;
+  border-radius: 12px;
+}
+.rv-peer summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #006557;
+}
+.rv-peer p {
+  border-top: 1px solid #dae5ea;
+  padding-top: 7px;
+  font-size: 14px;
+}
