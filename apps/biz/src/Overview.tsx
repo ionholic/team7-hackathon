@@ -1,3 +1,4 @@
+import { ClosedMonths } from './MonthOps.tsx'
 import { ChangeEntry } from './ShiftChange.tsx'
 import { ConditionStudy } from './ConditionStudy.tsx'
 import { PairedPanel } from './PortEvidence.tsx'
@@ -32,7 +33,8 @@ import {
   type Level,
 } from './model.ts'
 import { Dialog, Head, Jump, MonthSelect, Persona, range, Rule, saveCSV, useBiz } from './ui.tsx'
-import { MonthlyTabs, MonthlyNumbers, DayPreview } from './Monthly.tsx'
+import { KitPreview } from './KitSchedule.tsx'
+import { MonthlyTabs, MonthlyNumbers } from './Monthly.tsx'
 import { comparisonCSV } from './monthly.ts'
 import { ChangeList, pendingTotal } from './Exchange.tsx'
 import { useLink } from './link.tsx'
@@ -368,10 +370,10 @@ export function Dashboard() {
       <FlowEntry note="입항 전 준비와 출항 후 서류, 검수 분담 비교" />
       <div className="monthlyNav flex wrap">
         <MonthlyTabs />
-        <small>
-          편성 연습용 고정 표본 · 야간 {r.size}건 · 가상 응답과 휴게 기록 · 공개 일정 및 교대 실습 제외
-        </small>
+        <small>시간표는 KIT 공개 일정 · 월간 분석은 야간 {r.size}건의 연습용 표본</small>
       </div>
+      <ClosedMonths />
+      <KitPreview />
       <div className="businessSplit">
         <FatiguePanel r={r} />
         <ActualPanel logs={logs} />
@@ -400,7 +402,7 @@ export function Dashboard() {
           </button>
         </section>
       </div>
-      <DayPreview />
+
       <div className="privacy-note">
         <ShieldCheck size={15} /> 피로 응답은 참여자 10명 이상인 집단의 통계만 제공합니다.{' '}
         <button className="link" onClick={() => show({ kind: 'privacy' })}>

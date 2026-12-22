@@ -13,6 +13,7 @@ export type Page =
   | 'home'
   | 'intensity'
   | 'schedule'
+  | 'sample-schedule'
   | 'analysis'
   | 'record'
   | 'plan'

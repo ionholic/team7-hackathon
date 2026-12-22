@@ -19,7 +19,7 @@ import { Head, MonthSelect, Persona, Rule, useBiz } from './ui.tsx'
 export function MonthlyTabs() {
   const { page, go } = useBiz()
   return (
-    <div className="monthlyTabs" role="navigation" aria-label="월간 보기">
+    <div className="monthlyTabs" role="navigation" aria-label="대시보드 보기">
       {(
         [
           ['home', '월간 요약'],
@@ -194,7 +194,7 @@ export function DayPreview() {
   const { minutes } = summary
   function choose(day: number) {
     setNight(day)
-    go('schedule')
+    go('sample-schedule')
   }
   return (
     <section className="card panel dailyPreview">
@@ -359,7 +359,7 @@ function HoursComparison() {
     </section>
   )
 }
-export function ScheduleBoard() {
+export function SampleScheduleBoard() {
   const { month, data, night, setNight, show, go } = useBiz()
   const summary = monthSummary(month, data.edits)
   const { days } = summary
@@ -382,7 +382,7 @@ export function ScheduleBoard() {
   }
   return (
     <>
-      <Head title="입항·근무 시간표" caption="야간 근무 시작일 기준 · 한국시간 · ⁺¹은 다음 날입니다.">
+      <Head title="가상 데이터 · 월간 시간표" caption="야간 근무 시작일 기준 · 한국시간 · ⁺¹은 다음 날입니다.">
         <MonthSelect />
         <button className="outline" onClick={() => go('data')}>
           항차 원본

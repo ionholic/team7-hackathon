@@ -27,7 +27,8 @@ import {
   X,
 } from 'lucide-react'
 import { Flow } from './flow/Flow.tsx'
-import { ScheduleBoard, Intensity } from './Monthly.tsx'
+import { KitSchedule } from './KitSchedule.tsx'
+import { SampleScheduleBoard, Intensity } from './Monthly.tsx'
 import { ReviewExchange, pendingTotal } from './Exchange.tsx'
 import { empty, records, resetDemoProgress, type Month, type Store } from './model.ts'
 import { Actions, Assign, Planner } from './Planning.tsx'
@@ -108,7 +109,9 @@ function Content({ page }: { page: Page }) {
     case 'intensity':
       return <Intensity />
     case 'schedule':
-      return <ScheduleBoard />
+      return <KitSchedule />
+    case 'sample-schedule':
+      return <SampleScheduleBoard />
     case 'home':
       return <Dashboard />
     case 'analysis':
@@ -164,23 +167,25 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
   }
 }
 const fromURL = (): Page =>
-  location.hash === '#guide'
-    ? 'guide'
-    : location.hash === '#lab'
-      ? 'lab'
-      : location.hash === '#my-roster'
-        ? 'my-roster'
-        : location.hash === '#intensity'
-          ? 'intensity'
-          : location.hash === '#schedule'
-            ? 'schedule'
-            : location.hash === '#stage'
-              ? 'stage'
-              : location.hash === '#me'
-                ? 'me'
-                : location.hash === '#demo'
-                  ? 'demo'
-                  : links.find((l) => l.key === location.hash.slice(1).split('?')[0])?.key || 'home'
+  location.hash === '#sample-schedule'
+    ? 'sample-schedule'
+    : location.hash === '#guide'
+      ? 'guide'
+      : location.hash === '#lab'
+        ? 'lab'
+        : location.hash === '#my-roster'
+          ? 'my-roster'
+          : location.hash === '#intensity'
+            ? 'intensity'
+            : location.hash === '#schedule'
+              ? 'schedule'
+              : location.hash === '#stage'
+                ? 'stage'
+                : location.hash === '#me'
+                  ? 'me'
+                  : location.hash === '#demo'
+                    ? 'demo'
+                    : links.find((l) => l.key === location.hash.slice(1).split('?')[0])?.key || 'home'
 function App() {
   const [month, change] = useState<Month>(() => {
       try {
@@ -401,11 +406,11 @@ function App() {
                     <Menu />
                   </button>
                   <Building2 size={17} />
-                  <b>{page === 'port' ? '광양항 KIT' : '광양항 제품부두'}</b>
+                  <b>{page === 'port' || page === 'schedule' ? '광양항 KIT' : '광양항 제품부두'}</b>
                   <span className="divider" />
                   <span className="row">
                     <Moon size={15} />
-                    {page === 'port'
+                    {page === 'port' || page === 'schedule'
                       ? '주간·야간'
                       : page === 'roster'
                         ? '3조 2교대'
@@ -416,6 +421,7 @@ function App() {
                 </div>
                 <div className="row">
                   {page !== 'port' &&
+                    page !== 'schedule' &&
                     page !== 'guide' &&
                     page !== 'worker-test' &&
                     page !== 'shift-change' && (
@@ -429,7 +435,7 @@ function App() {
                   <span className="sample">
                     <i />
                     <span>
-                      {page === 'port' ? (
+                      {page === 'port' || page === 'schedule' ? (
                         '공개 자료'
                       ) : page === 'roster' ? (
                         '교대 예시'

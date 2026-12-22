@@ -332,6 +332,7 @@ export type Walkthrough = {
   priorPlan?: { job: Sailing; action?: Action }
 }
 export type Store = {
+  monthlyOps?: Record<string, import('./monthOps.ts').Book>
   released?: Record<string, Record<string, number>>
   appliedComparisons?: Partial<Record<number, import('./planComparison.ts').AppliedComparison>>
   roster?: import('./roster.ts').Roster

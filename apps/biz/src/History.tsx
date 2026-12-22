@@ -1,3 +1,4 @@
+import { DayPreview } from './Monthly.tsx'
 import { FlowEntry } from './flow/Flow.tsx'
 import { useState } from 'react'
 import { Download, ChevronLeft, ChevronRight, Ship, Search } from 'lucide-react'
@@ -57,6 +58,7 @@ export function HistoryPage() {
           <Download /> 조회 결과 CSV
         </button>
       </Head>
+      <DayPreview />
       <FlowEntry note="선박·배정·개인 시간표 내려받기" />
       <div className="dataKpi">
         {[
