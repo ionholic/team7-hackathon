@@ -1,3 +1,4 @@
+import { ConditionStudy } from './ConditionStudy.tsx'
 import { PairedPanel } from './PortEvidence.tsx'
 import { FlowEntry } from './flow/Flow.tsx'
 import { useState } from 'react'
@@ -320,6 +321,7 @@ export function Dashboard() {
           월간 보고서
         </button>
       </Head>
+      <ConditionStudy month={month} />
       <FlowEntry note="입항 전 준비와 출항 후 서류, 검수 분담 비교" />
       <div className="monthlyNav flex wrap">
         <MonthlyTabs />

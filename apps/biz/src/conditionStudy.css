@@ -1,0 +1,213 @@
+.cs {
+  --old: #637992;
+  --new: #00766d;
+}
+.cs-tag,
+.cs-metrics em {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--new);
+  background: #def5ef;
+  font-style: normal;
+}
+.cs p {
+  color: #536979;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.cs-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 17px 0 20px;
+}
+.cs-metrics button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 15px;
+  gap: 6px;
+}
+.cs-metrics button[aria-pressed='true'],
+.cs-metrics button:hover {
+  border-color: var(--new);
+  background: #f1fbf8;
+  box-shadow: inset 0 0 0 1px var(--new);
+}
+.cs-metrics b {
+  grid-column: 1/-1;
+  color: #536979;
+  font-weight: 550;
+}
+.cs-metrics strong {
+  font-size: 28px;
+  color: var(--ink);
+}
+.cs-metrics em {
+  grid-row: 1;
+  grid-column: 2;
+}
+.cs-gauge {
+  position: relative;
+  grid-column: 1/-1;
+  background: #dce6ec;
+  height: 6px;
+  border-radius: 10px;
+}
+.cs-gauge i:first-child {
+  display: block;
+  height: 100%;
+  background: var(--new);
+  border-radius: 10px;
+}
+.cs-gauge i:last-child {
+  position: absolute;
+  width: 4px;
+  height: 12px;
+  top: -3px;
+  background: var(--ink);
+  outline: 1px solid white;
+}
+.cs-graphs {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 4%;
+}
+.cs-graphs > div {
+  min-width: 0;
+}
+.cs-graphs svg {
+  display: block;
+  width: 100%;
+  max-height: 205px;
+  margin: 5px auto 0;
+}
+.cs-graphs text {
+  fill: #536979;
+  font-size: 13px;
+  text-anchor: middle;
+}
+.cs-before polyline {
+  stroke: var(--old);
+  stroke-dasharray: 6 4;
+}
+.cs-before circle {
+  fill: var(--old);
+}
+.cs-after polyline {
+  stroke: var(--new);
+}
+.cs-after circle,
+.cs-after text {
+  fill: var(--new);
+  font-weight: 750;
+}
+.cs-legend {
+  font-size: 13px;
+}
+.cs-legend span:before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  border-top: 3px dashed var(--old);
+  margin: 0 5px 3px 12px;
+}
+.cs-legend span + span:before {
+  border-top: 3px solid var(--new);
+}
+.cs h3 small {
+  color: var(--muted);
+  font-weight: 500;
+  margin-left: 6px;
+}
+.cs-bin {
+  display: grid;
+  grid-template-columns: 64px 1fr 78px;
+  align-items: center;
+  font-size: 14px;
+  gap: 10px;
+  margin: 15px 0;
+}
+.cs-bin b {
+  text-align: right;
+}
+.cs-bin i {
+  display: block;
+  height: 9px;
+  border-radius: 0 6px 6px 0;
+  background: var(--old);
+}
+.cs-bin i + i {
+  margin-top: 3px;
+  background: var(--new);
+}
+.cs-movement {
+  background: var(--wash);
+  border-radius: 8px;
+  text-align: center;
+  padding: 9px 4px;
+  font-size: 14px;
+}
+.cs-movement b,
+.cs summary {
+  color: var(--new);
+}
+.cs summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 12px 0 5px;
+}
+.cs .scroll {
+  max-height: 340px;
+  margin: 8px 0;
+  overflow: auto;
+}
+.cs th {
+  position: sticky;
+  top: 0;
+  background: var(--wash);
+}
+.cs td,
+.cs th {
+  white-space: nowrap;
+}
+@media (max-width: 1000px) {
+  .cs-graphs {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .cs-metrics button {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .cs-metrics em {
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 680px) {
+  .cs-metrics {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .cs-metrics button {
+    grid-template-columns: 1fr auto auto;
+  }
+  .cs-metrics b {
+    grid-column: 2;
+    font-size: 13px;
+  }
+  .cs-metrics strong {
+    font-size: 19px;
+  }
+  .cs-metrics em {
+    grid-column: 3;
+    font-size: 12px;
+  }
+  .cs-gauge {
+    display: none;
+  }
+}
