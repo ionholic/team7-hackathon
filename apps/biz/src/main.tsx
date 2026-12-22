@@ -331,6 +331,9 @@ function App() {
                   관리자 매뉴얼
                 </button>
 
+                <a href="./simulator.html" target="_blank" rel="noreferrer">
+                  근무 시뮬레이터 ↗
+                </a>
                 <a href={personalUrl(location.origin)} target="_blank" rel="noreferrer">
                   개인용 쉼표 열기 ↗
                 </a>
