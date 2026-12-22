@@ -63,7 +63,7 @@ test('김민수 4월 2일 월간 사례와 강풍 재확인 조건 일치, 대�
   assert.deepEqual([r.calls[0].eta, r.calls[1].eta, r.end], [1020, 1500, 1800])
   assert.deepEqual(Object.keys(base).sort(), ['conditions', 'requested', 'seen', 'version'])
   const assigned = all.filter((e) => e.day === 2 && e.month === 4).map((e) => e.staff)
-  assert.equal(coverCrew.length, 4)
+  assert.equal(coverCrew.length, 11)
   assert(coverCrew.every((p) => p.team === 'A' && !assigned.includes(p.id)))
 })
 test('날씨나 메모를 바꿔도 자동 가산 없음, 강도 정정으로 과거 날씨가 바뀌지 않음', () => {

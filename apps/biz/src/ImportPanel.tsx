@@ -264,7 +264,7 @@ export function ImportPanel() {
           className="outline"
           disabled={rows.length >= 100 || busy}
           onClick={() =>
-            setRows([...rows, ['', '', '', '', '', iso(next, day), '19:00', '06:00', groupAt(day), '3']])
+            setRows([...rows, ['', '', '', '', '', iso(next, day), '19:00', '06:00', groupAt(day,next), '3']])
           }
         >
           <Plus />

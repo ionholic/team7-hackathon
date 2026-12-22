@@ -91,8 +91,8 @@ export function KitPreview() {
 }
 function bounds(start: number, end: number, base: number) {
   return {
-    left: ((start - base) / (12 * hr)) * 100 + '%',
-    width: ((end - start) / (12 * hr)) * 100 + '%',
+    left: ((start - base) / (11 * hr)) * 100 + '%',
+    width: ((end - start) / (11 * hr)) * 100 + '%',
   }
 }
 function windowLabel(start: number, end: number | null, date: string) {
@@ -119,7 +119,7 @@ export function KitSchedule() {
   }
   const missing = jobs.filter((j) => !j.portions.length || j.portions.some((p) => !p.worker)).length
   const time = (a: number, b: number | null) => windowLabel(a, b, date)
-  const labels = [0, 3, 6, 9, 12].map((i) => clockAt(shift.start + i * hr))
+  const labels = [0, 3, 6, 9, 11].map((i) => clockAt(shift.start + i * hr))
   const parts = (only && job ? [job] : jobs).flatMap((j) => j.portions.map((p) => ({ ...p, j })))
   return (
     <>
@@ -182,7 +182,7 @@ export function KitSchedule() {
               <div className="kitKinds">
                 {(['D', 'N'] as const).map((k) => (
                   <button key={k} aria-pressed={kind === k} onClick={() => change(date, k)}>
-                    {duties[k]} {k === 'D' ? '08–20시' : '20–익일 08시'}
+                    {duties[k]} {k === 'D' ? '07–18시' : '19–익일 06시'}
                   </button>
                 ))}
               </div>

@@ -1,6 +1,7 @@
+import { groupOn } from './rotation.ts'
 import type { Vessel } from './kitFeed.ts'
 import { estimate, hr, workDate, type DutyKind } from './portBoard.ts'
-import { duty, workers, record, type Roster, type Worker } from './roster.ts'
+import { workers, record, type Roster, type Worker } from './roster.ts'
 import { offsetDate } from './operations.ts'
 
 export function scheduleDates(calls: Vessel[]) {
@@ -33,7 +34,7 @@ export function kitPlan(
 ) {
   const shift = estimate(vessels, [], date, kind)
   const crew = workers
-    .filter((p) => p.position < 12 && duty(date, p.group) === kind)
+    .filter((p) => p.position < 12 && p.group === groupOn(date, kind))
     .map((worker) => ({
       worker,
       pause: shift.start + record(roster, date, worker).slot * hr,

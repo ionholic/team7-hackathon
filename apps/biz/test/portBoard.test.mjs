@@ -8,27 +8,27 @@ const at = (h) =>
   '2026-12-' + (h < 24 ? '22' : '23') + 'T' + String(h % 24).padStart(2, '0') + ':00:00+09:00'
 const vessel = (a, b, boxes) => ({ eta: at(a), etd: b ? at(b) : undefined, boxes })
 const shift = (v, type = 'D', hours = []) => estimate(v, hours, date, type)
-test('한국 시각 08시가 근무일 경계이고 20시 이후는 익일 08시까지 야간이다', () => {
-  assert.equal(workDate(Date.parse(at(8)) - 1), '2026-12-21')
-  assert.equal(workDate(Date.parse(at(8))), date)
-  const ships = [vessel(6, 8), vessel(8, 20), vessel(20, 32), vessel(32, 34)]
+test('한국 시각 07시가 근무일 경계이고 19시 이후는 익일 06시까지 야간이다', () => {
+  assert.equal(workDate(Date.parse(at(7)) - 1), '2026-12-21')
+  assert.equal(workDate(Date.parse(at(7))), date)
+  const ships = [vessel(6, 7), vessel(7, 18), vessel(19, 30), vessel(30, 34),vessel(18,19)]
   assert.equal(shift(ships).calls.length, 1)
   assert.deepEqual(shift(ships, 'N').calls, [ships[2]])
-  assert.equal(clockAt(shift(ships, 'N').end), '08:00')
+  assert.equal(clockAt(shift(ships, 'N').end), '06:00')
 })
 test('정박이 교대 경계를 걸치면 물량도 시간에 맞춰 나누고 중복하지 않는다', () => {
   const v = [vessel(14, 26, 1200)]
   const day = shift(v),
     night = shift(v, 'N')
-  assert.deepEqual([day.avg, night.avg, day.perHour, night.perHour], [0.5, 0.5, 50, 50])
-  assert.equal(shift([vessel(14, 26, 1201)]).grade, '보통')
-  assert.equal(shift([vessel(14, 26, 2161)]).grade, '높음')
+  assert.deepEqual([day.avg, night.avg, day.perHour, night.perHour], [4/11,7/11,36.36363636,63.63636364])
+  assert.equal(shift([vessel(7, 18, 551)]).grade, '보통')
+  assert.equal(shift([vessel(7, 18, 991)]).grade, '높음')
 })
-test('매뉴얼 계산 26시간 ÷ 12시간은 높음, 12시간 ÷ 12시간은 보통', () => {
-  const day = shift([vessel(8, 20), vessel(9, 17), vessel(13, 19)])
-  assert.equal(day.avg, 26 / 12)
+test('매뉴얼 계산 25시간 ÷ 11시간은 높음, 11시간 ÷ 11시간은 보통', () => {
+  const day = shift([vessel(7, 18), vessel(8, 16), vessel(12, 18)])
+  assert.equal(day.avg, 25 / 11)
   assert.equal(day.grade, '높음')
-  assert.equal(shift([vessel(20, 28), vessel(28, 32)], 'N').grade, '보통')
+  assert.equal(shift([vessel(19, 27), vessel(27, 30)], 'N').grade, '보통')
 })
 test('비어 있는 표·미정 출항을 낮음으로 만들지 않고 0인 물량은 미확정으로 둔다', () => {
   assert.equal(shift([]).grade, '확인 필요')
@@ -37,10 +37,10 @@ test('비어 있는 표·미정 출항을 낮음으로 만들지 않고 0인 물
 })
 test('접안 시간에 겹치는 기상만 주의로 표시한다. 직전 1시간 누적 강수의 위치를 확인한다', () => {
   const hours = Array.from({ length: 13 }, (_, i) => ({
-    at: Date.parse(at(8)) + i * hr,
+    at: Date.parse(at(7)) + i * hr,
     temp: 16,
     wind: i === 1 ? 12 : 1,
-    rain: i === 3 ? 1.2 : 0,
+    rain: i === 4 ? 1.2 : 0,
     vis: 2000,
   }))
   const v = [vessel(10, 12, 22)]
@@ -48,7 +48,7 @@ test('접안 시간에 겹치는 기상만 주의로 표시한다. 직전 1시�
   assert.deepEqual(s.flags, ['비'])
   assert.equal(clockAt(s.attention[0].at), '10:00')
   assert.equal(s.grade, shift(v).grade)
-  assert.equal(s.forecast.length, 12)
+  assert.equal(s.forecast.length, 11)
 })
 test('시계열 시간대·단위와 관측 누락을 구분한다', () => {
   const raw = {

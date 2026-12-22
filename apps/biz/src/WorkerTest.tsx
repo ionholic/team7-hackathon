@@ -237,7 +237,7 @@ export function WorkerTest() {
               <Moon size={16} /> 12월 22일 · 야간 A조
             </span>
             <h2>김민수 님의 호출 교대</h2>
-            <p>근무 20:00 ~ 익일 08:00</p>
+            <p>근무 19:00 ~ 익일 06:00</p>
           </div>
           <div>
             <span>

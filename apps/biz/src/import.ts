@@ -28,7 +28,7 @@ export const headings = [
 export const sample = (m: number) => [
   ['AR01', pad(m) + '07', '가상해운01호', '컨테이너', '1선석', iso(m, 7), '19:00', '06:00', 'A', '4'],
   ['BW12', '101', '새물결12호', '벌크', '2선석', iso(m, 7), '20:00', '05:00', 'B', '3'],
-  ['CC07', '212', '청해07호', '철재', '', iso(m, 9), '21:00', '02:00', groupAt(9), '4'],
+  ['CC07', '212', '청해07호', '철재', '', iso(m, 9), '21:00', '02:00', groupAt(9,m), '4'],
 ]
 export function validate(r: string[], m: number, existing: Set<string>) {
   const [code, voyage, vessel, cargo, berth, date, start, end, team, grade] = r.map((x) => x.trim())

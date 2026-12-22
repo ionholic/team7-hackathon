@@ -23,11 +23,11 @@ export function ShiftCurve({
   task: number
   set: (patch: Partial<ShiftPlan>) => void
 }) {
-  const [selected, select] = useState(12)
+  const [selected, select] = useState(11)
   const { scores, factors } = estimate
   const baseline = fatigueSeries(kind, { ...initialPlan(), startFatigue: plan.startFatigue })
   const peak = Math.max(...scores)
-  const time = (i: number) => (kind === 'N' && i >= 4 ? '익일 ' : '') + clockAt(kind, i)
+  const time = (i: number) => (kind === 'N' && i >= 5 ? '익일 ' : '') + clockAt(kind, i)
   const index = selected - 1
   const row = shiftTotals(plan, task).rows[index]
   const w = factors[index]?.weather
@@ -43,7 +43,7 @@ export function ShiftCurve({
   return (
     <div className="sp-card sp-curve">
       <div className="sp-heading">
-        <strong>12시간 예상 피로 변화</strong>
+        <strong>11시간 예상 피로 변화</strong>
         <label>
           시작 피로{' '}
           <select
@@ -67,7 +67,7 @@ export function ShiftCurve({
           최고 <b>{points(peak)}점</b> · {time(scores.indexOf(peak))}
         </span>
         <span>
-          종료 <b>{points(scores[12])}점</b>
+          종료 <b>{points(scores[11])}점</b>
         </span>
       </div>
       <div className="sp-effects">
@@ -93,7 +93,7 @@ export function ShiftCurve({
         <span>휴게</span>
       </div>
       <div className="sp-plot">
-        <div className="sp-band" style={{ left: (plan.pause * 100) / 12 + '%' }} />
+        <div className="sp-band" style={{ left: (plan.pause * 100) / 11 + '%' }} />
         {[0, 25, 50, 75, 100].map((n) => (
           <div className="sp-guide" key={n} style={{ top: y(n) + '%' }}>
             <span>{n}</span>
@@ -102,7 +102,7 @@ export function ShiftCurve({
         <svg
           width="100%"
           height="100%"
-          viewBox="0 0 120 100"
+          viewBox="0 0 110 100"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
@@ -129,13 +129,13 @@ export function ShiftCurve({
             aria-pressed={selected === i}
             aria-label={time(i) + ' 피로 ' + points(v) + '점'}
             onClick={() => select(i)}
-            style={{ left: (i * 100) / 12 + '%', top: y(v) + '%' }}
+            style={{ left: (i * 100) / 11 + '%', top: y(v) + '%' }}
           />
         ))}
         {scores.map(
           (_, i) =>
             i % 2 === 0 && (
-              <span key={i} className="sp-tick" style={{ left: (i * 100) / 12 + '%' }}>
+              <span key={i} className="sp-tick" style={{ left: (i * 100) / 11 + '%' }}>
                 {clockAt(kind, i).slice(0, 2)}시
               </span>
             ),
@@ -182,12 +182,12 @@ export function ShiftCurve({
         </p>
         <p>
           각 시간의 결과는 0~100점으로 제한합니다. 시작값과 계수는 비교용 가정이며 새벽 설문 모형과
-          척도가 다릅니다. 표시한 보정값은 점수 제한 전 12시간 합계입니다.
+          척도가 다릅니다. 표시한 보정값은 점수 제한 전 11시간 합계입니다.
         </p>
         <p>
           표식 재확인을 기준으로 실작업 시간당 번호 대조 −1점, 벌크 검수 +1점입니다. 이틀째 야간은 휴게
           외 시간당 0.5점을 더합니다. 개인 수면은 새벽 모형의 수면의 질이 80점보다 낮을 때 차이의 20%를
-          휴게 외 11시간에 나눠 더합니다.
+          휴게 외 10시간에 나눠 더합니다.
         </p>
         <p>
           날씨는 8°C 미만·23°C 초과 온도 차이 × 0.12, 풍속(m/s) × 0.1, ln(1 + 시간당 강수량 mm)을 합해

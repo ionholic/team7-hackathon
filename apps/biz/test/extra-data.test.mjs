@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { readSheet, validate } from '../src/import.ts'
 import {
+  people,
   candidates,
   coverOptions,
   keyOf,
@@ -35,7 +36,7 @@ test('추가 CSV · 정상 4건, 사유별 제외 9건, 같은 파일 재등록 
       ['QA71-M01', 'A', 5],
       ['QA81-M02', 'A', 4],
       ['QA82-M03', 'A', 4],
-      ['QA31-M04', 'E', 6],
+      ['QA31-M04', 'C', 6],
     ],
   )
   const again = new Set(known)
@@ -73,36 +74,40 @@ test('휴게 지원 · 02시 직전, 정확히 겹침, 지원자 소진, 월말'
   assert.equal(overlap(last, relief(last.date)), true)
   const assign = (s, crew) => ({ ...s, crew, confirmed: true })
   const job = assign(first, ['GM001', 'GM002', 'GM003', 'GM004', 'GM005'])
-  const busy = ['GM006', 'GM007', 'GM008', 'GM009']
+  const busy = people.slice(5, 16).map((p) => p.id)
   const other = assign(late, busy)
   const options = (jobs, actions = []) =>
     coverOptions(job, raw[4], [job, ...jobs], actions).map((p) => p.id)
-  assert.equal(options([assign(early, busy)]).length, 5)
-  assert.deepEqual(options([other]), ['GM010'])
-  assert.deepEqual(options([other], [{ key: 'OTHER', date: first.date, cover: 'GM010' }]), [])
+  assert.equal(options([assign(early, busy)]).length, 12)
+  assert.deepEqual(options([other]), ['GM017'])
+  assert.deepEqual(options([other], [{ key: 'OTHER', date: first.date, cover: 'GM017' }]), [])
 })
 test('월말 편성 · 양쪽 달의 동시 배정만 막고 편성 횟수는 해당 월만 집계', async () => {
   const sheet = await readSheet(new File([fixture('sailing-june.csv')], 'sailing-june.csv'))
   const keys = new Set(schedule(6).map(keyOf))
   const [night, morning] = sheet.map((r) => validate(r, 6, keys))
   assert.deepEqual([keyOf(night), keyOf(morning)], ['QB01-J01', 'QB02-J02'])
+  const ids = people.filter((p) => p.team === night.team).map((p) => p.id)
   const may = {
     ...valid[3],
     confirmed: true,
-    crew: ['GM041', 'GM042', 'GM043', 'GM044', 'GM045', 'GM046'],
+    crew: ids.slice(0, 6),
   }
-  const cover = { date: may.date, key: keyOf(may), cover: 'GM047' }
+  const cover = { date: may.date, key: keyOf(may), cover: ids[6] }
   const blocked = candidates(night, raw[5], [may], [cover]).filter((p) => p.blocked)
   assert.equal(blocked.length, 7)
   assert(blocked.every((p) => p.shifts === 0 && p.heavy === 0))
   assert(candidates(morning, raw[5], [may], [cover]).every((p) => !p.blocked))
   // 6월을 먼저 편성한 뒤 5월의 지원자를 고르는 순서도 확인한다.
-  const june = { ...night, crew: ['GM047', 'GM048', 'GM049'], confirmed: true }
+  const june = { ...night, crew: [...ids.slice(6, 9)], confirmed: true }
   const later = { ...morning, crew: ['GM050'], confirmed: true }
   const remaining = coverOptions(may, raw[4], [may, june, later], [cover])
   assert.deepEqual(
-    remaining.map((p) => [p.id, p.shifts]),
-    [['GM050', 0]],
+    remaining.map((p) => [p.id, p.shifts]).sort(),
+    ids
+      .slice(9)
+      .map((id) => [id, 0])
+      .sort(),
   )
 })
 for (const c of cases.port) {

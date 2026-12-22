@@ -1,3 +1,4 @@
+import { raw } from './model.ts'
 // 근로자 전용 가상 기기. 서버나 관리자 저장소에는 기록하지 않는다.
 export type Interval = { start: number; end: number }
 export type Personal = { sleep: Interval[]; noSleep?: boolean; before: number; after: number }
@@ -68,10 +69,9 @@ export function daySleep(staff: string, date: string): Interval[] {
   const key = Math.imul(d + 41 * id, 2654435761) >>> 0
   const previous = new Date((d - 1) * 86400000)
   // 전날 야간 배정 여부는 생성 스크립트에서도 실제 기록과 대조한다.
-  const y = previous.getUTCDate(),
-    team = (y + 3) % 5,
-    offset = Math.floor((y - 1) / 5) * 3
-  const worked = Math.floor((id - 1) / 10) === team && (id - 1 - offset + 100) % 10 < 6
+  const worked = raw[(previous.getUTCMonth() + 1) as 4 | 5]?.some(
+    (e) => e.day === previous.getUTCDate() && e.staff === staff,
+  )
   const start = worked ? 450 + 15 * (key % 5) : [-75, -30, 0, 30, 60, 90, 120][key % 7]
   const length = 300 + 15 * ((key >>> 8) % 15)
   if ((key >>> 16) % 4 === 0) {

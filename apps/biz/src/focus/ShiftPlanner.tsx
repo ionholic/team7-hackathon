@@ -45,15 +45,15 @@ export function ShiftPlanner({
     <section className="sp-panel">
       <div className="sc-options" aria-label="근무조" role="group">
         <button aria-pressed={kind === 'D'} onClick={() => choose('D')}>
-          주간 08:00–20:00
+          주간 07:00–18:00
         </button>
         <button aria-pressed={kind === 'N'} onClick={() => choose('N')}>
-          야간 20:00–익일 08:00
+          야간 19:00–익일 06:00
         </button>
       </div>
       <div className="sp-card">
         <div className="sp-heading">
-          <strong>한 사람의 근무 12시간</strong>
+          <strong>한 사람의 근무 11시간</strong>
           <button onClick={() => set(initialPlan())}>이 조만 초기화</button>
         </div>
         <div className="sp-totals" aria-live="polite">
@@ -140,7 +140,7 @@ export function ShiftPlanner({
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="12시간 고정 예시">
+              <optgroup label="11시간 고정 예시">
                 {names.map((name, i) => (
                   <option key={i} value={i}>
                     {i === 0 ? '12월 저장본' : name} · 고정
@@ -165,12 +165,12 @@ export function ShiftPlanner({
         <p>
           {forecast
             ? forecast.shifts?.[kind]
-              ? (kind === 'N' ? '선택일 전날 20시부터 선택일 08시' : '선택일 08시부터 20시') +
+              ? (kind === 'N' ? '선택일 전날 19시부터 선택일 06시' : '선택일 07시부터 18시') +
                 '까지 시간별 ' +
                 (forecast.saved ? '저장본' : '예보') +
                 ' 적용 · 한국 시각'
-              : '12시간 자료가 부족해 날씨를 제외했습니다. 다른 날짜를 선택하세요.'
-            : '고정 예시는 새벽 04~08시 평균을 12시간에 적용합니다. 시간별 날씨는 날짜를 선택하세요.'}{' '}
+              : '11시간 자료가 부족해 날씨를 제외했습니다. 다른 날짜를 선택하세요.'
+            : '고정 예시는 새벽 04~08시 평균을 11시간에 적용합니다. 시간별 날씨는 날짜를 선택하세요.'}{' '}
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
             Open-Meteo
           </a>

@@ -8,7 +8,7 @@ export const shiftStudy = {
     "rises": 40,
     "rate": 28.6,
     "preChecks": 160,
-    "reactionChecks": 126
+    "reactionChecks": 132
   },
   "byIntensity": [
     {
@@ -38,18 +38,18 @@ export const shiftStudy = {
         {
           "label": "휴게 누락",
           "shifts": 26,
-          "pairs": 23,
-          "rises": 10,
-          "rate": 43.5,
+          "pairs": 17,
+          "rises": 11,
+          "rate": 64.7,
           "missed": 26,
           "missedRate": 100
         },
         {
           "label": "휴게 실시",
           "shifts": 154,
-          "pairs": 117,
-          "rises": 30,
-          "rate": 25.6,
+          "pairs": 123,
+          "rises": 29,
+          "rate": 23.6,
           "missed": 0,
           "missedRate": 0
         }
@@ -62,18 +62,18 @@ export const shiftStudy = {
         {
           "label": "재확인 있었음",
           "shifts": 78,
-          "pairs": 56,
-          "rises": 19,
-          "rate": 33.9,
+          "pairs": 62,
+          "rises": 23,
+          "rate": 37.1,
           "missed": 13,
           "missedRate": 16.7
         },
         {
           "label": "재확인 없었음",
           "shifts": 102,
-          "pairs": 84,
-          "rises": 21,
-          "rate": 25,
+          "pairs": 78,
+          "rises": 17,
+          "rate": 21.8,
           "missed": 13,
           "missedRate": 12.7
         }
@@ -85,21 +85,21 @@ export const shiftStudy = {
       "groups": [
         {
           "label": "회복감 1~2점",
-          "shifts": 59,
-          "pairs": 45,
-          "rises": 14,
-          "rate": 31.1,
-          "missed": 7,
-          "missedRate": 11.9
+          "shifts": 57,
+          "pairs": 54,
+          "rises": 19,
+          "rate": 35.2,
+          "missed": 8,
+          "missedRate": 14
         },
         {
           "label": "회복감 3~5점",
-          "shifts": 101,
-          "pairs": 95,
-          "rises": 26,
-          "rate": 27.4,
-          "missed": 18,
-          "missedRate": 17.8
+          "shifts": 103,
+          "pairs": 86,
+          "rises": 21,
+          "rate": 24.4,
+          "missed": 14,
+          "missedRate": 13.6
         }
       ]
     },
@@ -110,38 +110,38 @@ export const shiftStudy = {
         {
           "label": "평소보다 20% 이상 느림",
           "shifts": 26,
-          "pairs": 21,
-          "rises": 8,
-          "rate": 38.1,
+          "pairs": 19,
+          "rises": 6,
+          "rate": 31.6,
           "missed": 4,
           "missedRate": 15.4
         },
         {
           "label": "그 외 완료",
-          "shifts": 100,
-          "pairs": 90,
-          "rises": 24,
-          "rate": 26.7,
-          "missed": 17,
-          "missedRate": 17
+          "shifts": 106,
+          "pairs": 95,
+          "rises": 28,
+          "rate": 29.5,
+          "missed": 16,
+          "missedRate": 15.1
         }
       ]
     }
   ],
   "paired": {
-    "people": 38,
+    "people": 37,
     "groups": [
       {
         "label": "높음",
-        "burden": 28.6,
+        "burden": 29.3,
         "delta": 0.7,
-        "count": 60
+        "count": 58
       },
       {
         "label": "보통",
         "burden": 24.4,
-        "delta": 0.4,
-        "count": 70
+        "delta": 0.5,
+        "count": 66
       }
     ]
   },

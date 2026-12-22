@@ -1,3 +1,4 @@
+import { isSupport } from './rotation.ts'
 import { useState } from 'react'
 import { SendDuty } from './SendDuty.tsx'
 import { downloadConfirmed } from './confirmed.ts'
@@ -163,12 +164,12 @@ function RosterCalendar({ date, p, choose, personal, roster }: Props) {
       ) : (
         <div className="rLegend">
           <span>
-            <Sun /> 주간 08–20시
+            <Sun /> 주간 07–18시
           </span>
           <span>
-            <MoonStar /> 야간 20–익일 08시
+            <MoonStar /> 야간 19–익일 06시
           </span>
-          <span>휴 · 휴무</span>
+          <span>지 · 주간 지원　휴 · 휴무</span>
         </div>
       )}
       <div className="rDates">
@@ -192,7 +193,9 @@ function RosterCalendar({ date, p, choose, personal, roster }: Props) {
                 ' ' +
                 (personal
                   ? duties[type]
-                  : groups.map((g) => g + '조 ' + duties[duty(d, g)]).join(', ')) +
+                  : groups
+                      .map((g) => g + '조 ' + (isSupport(d, g) ? '주간 지원' : duties[duty(d, g)]))
+                      .join(', ')) +
                 (pending ? ' 휴게 요청' : '')
               }
               onClick={() => choose(d)}
@@ -208,7 +211,7 @@ function RosterCalendar({ date, p, choose, personal, roster }: Props) {
                   {groups.map((g) => (
                     <span className={duty(d, g)} key={g}>
                       {g}
-                      <b>{codes[duty(d, g)]}</b>
+                      <b>{isSupport(d, g) ? '지' : codes[duty(d, g)]}</b>
                     </span>
                   ))}
                 </span>
@@ -251,13 +254,14 @@ function PersonCard({
       {type === 'OFF' ? (
         <p>
           {prev === 'N'
-            ? '전날 시작한 야간 근무가 오늘 08:00에 끝납니다.'
+            ? '전날 시작한 야간 근무가 오늘 06:00에 끝납니다.'
             : '오늘 시작하는 근무는 없습니다.'}
         </p>
       ) : (
         <>
           <p>
             <Ship />
+            {isSupport(date, p.group) ? '주간 지원 · ' : ''}
             {station(date, p)}
           </p>
           <p>
@@ -266,13 +270,16 @@ function PersonCard({
           </p>
           <div className="rStatus">
             {role(p)}
-            {type === 'N' && ' · 야간 ' + (prev === 'N' ? 2 : 1) + '일째'}
+            {type === 'N' &&
+              ' · 야간 ' +
+                (prev !== 'N' ? 1 : duty(offsetDate(date, -2), p.group) === 'N' ? 3 : 2) +
+                '일째'}
           </div>
         </>
       )}
       {personal && (
         <div className="rNext">
-          다음 근무　{dayName(next)} {duty(next, p.group) === 'D' ? '08:00' : '20:00'} 시작
+          다음 근무　{dayName(next)} {duty(next, p.group) === 'D' ? '07:00' : '19:00'} 시작
         </div>
       )}
     </div>
@@ -290,13 +297,13 @@ function TeamBoard({ p, date, roster, choose }: Props) {
         <small>전체 50명</small>
       </div>
       <div className="rGroupTabs">
-        {types.map((t) => {
-          const g = groups.find((x) => duty(date, x) === t)!
+        {groups.map((g) => {
+          const t = duty(date, g)
           return (
             <button key={g} aria-pressed={p.group === g} onClick={() => choose(date, members(g)[0].id)}>
               <Label type={t} />
               <b>
-                {g}조 · {members(g).length}명
+                {g}조 {isSupport(date, g) ? '지원' : ''} · {members(g).length}명
               </b>
             </button>
           )
@@ -326,7 +333,7 @@ function TeamBoard({ p, date, roster, choose }: Props) {
                   key={h}
                   aria-label={pauseLabel(type, h) + ' 휴게 ' + n + '명, 지원 ' + available + '명'}
                 >
-                  <small>{((type === 'D' ? 8 : 20) + h) % 24}시</small>
+                  <small>{((type === 'D' ? 7 : 19) + h) % 24}시</small>
                   <div>
                     {Array.from({ length: available }, (_, i) => (
                       <i className={i < n ? 'used' : ''} key={i} />
@@ -536,14 +543,18 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
             >
               <Download /> 내 근무표 CSV
             </button>
-            <button className="outline" onClick={() => data.released?.[month + '/' + id]
-              ? downloadConfirmed(data, { id, month, source: 'rotation' }) : download(p, month, roster)}>
+            <button
+              className="outline"
+              onClick={() =>
+                data.released?.[month + '/' + id]
+                  ? downloadConfirmed(data, { id, month, source: 'rotation' })
+                  : download(p, month, roster)
+              }
+            >
               <FileJson /> 연동용 JSON
             </button>
           </div>
-          <Rule lock>
-            관리자 확정 후 내려받은 파일을 쉼표 설정에서 열면 강도까지 반영됩니다.
-          </Rule>
+          <Rule lock>관리자 확정 후 내려받은 파일을 쉼표 설정에서 열면 강도까지 반영됩니다.</Rule>
           {p.id === myId && (
             <button className="link" onClick={() => go('me')}>
               4월 야간 근무 예시 보기 <ArrowRight />
@@ -556,7 +567,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
     <>
       <Head
         title="교대 근무표"
-        caption="주간 2일, 야간 2일, 휴무 2일 순환 · 월간 검수 편성과 별도로 관리하는 예시입니다."
+        caption="3조 2교대 · 주 5일 근무, 2일 휴무 · 매주 화요일 한 조가 주간 지원을 맡는 3주 순환 예시입니다."
       >
         <button
           className="outline"
@@ -614,7 +625,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
         <div className="rStack">
           <RosterCalendar {...props} />
           <Rule>
-            주간과 야간은 각각 12시간의 편성 구간입니다. 휴게·대기·실작업은 다르게 기록합니다. 이
+            주간과 야간은 각각 11시간의 편성 구간입니다. 휴게·대기·실작업은 다르게 기록합니다. 이
             순환표는 가상 예시이며 실제 투입 전 인력과 휴게 기준을 별도로 검토해야 합니다.
           </Rule>
         </div>
@@ -645,7 +656,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
         </div>
       </div>
       <div className="rFooter">
-        <span>2026년 12월 1일 A조 주간 기준 · 조회일에도 같은 가상 순환표 적용</span>
+        <span>월~일 출근일 기준 · 야간은 다음 날 06시 종료 · 교대 사이 각 1시간 제외</span>
         <button className="link" onClick={() => go('plan')}>
           5·6월 선박별 근무 편성 <ChevronRight />
         </button>

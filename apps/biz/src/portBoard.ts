@@ -9,7 +9,7 @@ export const hr = 3600000
 export const kst = (t: number) => new Date(t + 9 * hr).toISOString().slice(0, 16)
 export const stampLabel = (s: string) => s.slice(5, 16).replace('-', '/').replace('T', ' ')
 export const clockAt = (t: number) => kst(t).slice(11)
-export const workDate = (t: number) => kst(t - 8 * hr).slice(0, 10)
+export const workDate = (t: number) => kst(t - 7 * hr).slice(0, 10)
 export type Station = { time: string; temp: number; wind: number | null; visibility: number | null }
 export type Snapshot = { feed: VesselFeed; station?: Station }
 export function parseSnapshot(data: unknown): Snapshot {
@@ -75,13 +75,13 @@ export function overlap(v: Vessel, from: number, to: number) {
 }
 // 업무량의 대리 지표. 인원수나 실제 검수시간을 알 수 없으므로 개인별 강도와 분리한다.
 export function estimate(vessels: Vessel[], hours: Forecast[], date: string, type: DutyKind) {
-  const start = Date.parse(date + (type === 'D' ? 'T08:00' : 'T20:00') + '+09:00'),
-    end = start + 12 * hr
+  const start = Date.parse(date + (type === 'D' ? 'T07:00' : 'T19:00') + '+09:00'),
+    end = start + 11 * hr
   const calls = vessels.filter((v) =>
     v.etd ? overlap(v, start, end) > 0 : Date.parse(v.eta) >= start && Date.parse(v.eta) < end,
   )
   const known = calls.filter((v) => v.etd)
-  const grid = Array.from({ length: 12 }, (_, i) => {
+  const grid = Array.from({ length: 11 }, (_, i) => {
     const at = start + i * hr
     const value = known.reduce((s, v) => s + overlap(v, at, at + hr) / hr, 0)
     // Open-Meteo precipitation is accumulated over the preceding hour.
@@ -91,7 +91,7 @@ export function estimate(vessels: Vessel[], hours: Forecast[], date: string, typ
     return { at, value, wx, flags: value && wx ? weatherFlags(wx) : [] }
   })
   // 합산은 정수 밀리초로 처리해 정확히 한 척인 경우 경계에서 뒤집히지 않게 한다.
-  const avg = known.reduce((sum, v) => sum + overlap(v, start, end), 0) / (12 * hr)
+  const avg = known.reduce((sum, v) => sum + overlap(v, start, end), 0) / (11 * hr)
   const peak = grid.reduce((a, h) => (a.value >= h.value ? a : h))
   const periods =
     peak.value > 0
@@ -107,7 +107,7 @@ export function estimate(vessels: Vessel[], hours: Forecast[], date: string, typ
         0,
       )
     : null
-  const perHour = boxes === null ? null : Math.round((boxes / 12) * 1e8) / 1e8
+  const perHour = boxes === null ? null : Math.round((boxes / 11) * 1e8) / 1e8
   const grade =
     !known.length || calls.length !== known.length
       ? '확인 필요'

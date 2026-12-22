@@ -242,7 +242,7 @@ export function Demo() {
                   <br />
                   근로자에게 배정을 알립니다.
                 </h2>
-                <p>4월 4일 김지혁 검수원의 배정을 확인해 보세요. 실제 알림은 보내지 않습니다.</p>
+                <p>4월 4일 {worker.name} 검수원의 배정을 확인해 보세요. 실제 알림은 보내지 않습니다.</p>
                 <button
                   className="cta"
                   onClick={() => {

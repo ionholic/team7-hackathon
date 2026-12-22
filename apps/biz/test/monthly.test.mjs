@@ -90,7 +90,7 @@ test('본인 확정 근무만 요청, 중복 차단, 승인 전 유지, 반려·
   }
 })
 test('기존 인원 및 다른 선박·휴게 지원 중복 배제, 승인 시 한 명만 교체, 중복 처리 방지', () => {
-  const [p, q, r, t] = substitutes(pending, x)
+  const [p, q, r, t, ...rest] = substitutes(pending, x)
   const d = {
     ...pending,
     plans: { ...pending.plans, 5: [...pending.plans[5], { ...job, code: 'AR99', crew: [p.id] }] },
@@ -98,11 +98,11 @@ test('기존 인원 및 다른 선박·휴게 지원 중복 배제, 승인 시 �
   }
   assert.deepEqual(
     substitutes(d, x).map((c) => c.id),
-    [r.id, t.id],
+    [r.id, t.id, ...rest.map((p) => p.id)],
   )
   const approve = (a, id) =>
     resolveExchange(a, x.id, { state: '승인', review: '인수 확인', replacement: id })
-  for (const who of [p.id, q.id, ...job.crew, 'GM011']) assert.equal(approve(d, who), d)
+  for (const who of [p.id, q.id, ...job.crew, 'GM018']) assert.equal(approve(d, who), d)
   const approved = approve(d, r.id)
   const updated = approved.plans[5].find((s) => keyOf(s) === x.key)
   assert.equal(updated.crew.length, job.need)

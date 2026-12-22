@@ -80,6 +80,6 @@ export function dawns(raw: unknown, dates: string[], saved = false): Dawn[] {
       const w = { temp: mean('temp'), wind: mean('wind'), rain: mean('rain') }
       return { ...w, support: support(w) }
     })
-    return [{ date, saved, windows, shifts: { D: read(date, 8, 12), N: read(date, -4, 12) } }]
+    return [{ date, saved, windows, shifts: { D: read(date, 7, 11), N: read(date, -5, 11) } }]
   })
 }

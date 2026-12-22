@@ -43,7 +43,7 @@ test('KIT는 교대별 배정이 시간표와 연결되며 선석표 갱신·물
     id: 'kitl-KBLW12',
     voyage: 'KBLW12',
     boxes: 484,
-    eta: '2026-12-22T07:30:00+09:00',
+    eta: '2026-12-22T05:30:00+09:00',
     etd: '2026-12-22T18:00:00+09:00',
   }
   const d = empty()
@@ -61,7 +61,7 @@ test('KIT는 교대별 배정이 시간표와 연결되며 선석표 갱신·물
   assert.equal(kitBatch(applied, month, [v]).added.length, 0)
   assert.equal(kitBatch(applied, month, []).tasks.length, 2)
   assert.equal(
-    assignedPlan(applied, '2026-12-22', 'D', [{ ...v, etd: '2026-12-22T19:00:00+09:00' }]).jobs[0].state,
+    assignedPlan(applied, '2026-12-22', 'D', [{ ...v, etd: '2026-12-22T17:00:00+09:00' }]).jobs[0].state,
     '재검토',
   )
 })
