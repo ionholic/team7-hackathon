@@ -1,0 +1,61 @@
+.rp-card,
+.rp-item {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.rp-item {
+  border-top: 1px solid #dae5ea;
+  padding-top: 18px;
+  overflow-wrap: anywhere;
+}
+.rp-card form input {
+  width: min(220px, 100%);
+}
+.rp-item input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  vertical-align: middle;
+  accent-color: #00705d;
+}
+.rp-item label:has(input[type='checkbox']) {
+  display: block;
+}
+.rp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 14px;
+}
+.rp-grid > div {
+  padding: 15px;
+  background: #f2f6f8;
+  border-radius: 14px;
+  line-height: 1.55;
+}
+.rp-photo {
+  padding: 14px;
+  border: 1px solid #badbd4;
+  background: white;
+  color: #16394a;
+  border-radius: 16px;
+  min-width: 0;
+}
+.rp-photo summary {
+  cursor: pointer;
+  color: #006859;
+  font-weight: 750;
+}
+.rp-photo img {
+  display: block;
+  width: 100%;
+  max-width: 780px;
+  height: auto;
+  margin: 12px auto 0;
+  border-radius: 8px;
+}
+@media (max-width: 720px) {
+  .rp-grid {
+    grid-template-columns: 1fr;
+  }
+}
