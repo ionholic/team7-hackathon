@@ -36,6 +36,9 @@ function ComparisonMetrics({ before, after }: { before: Metrics; after: Metrics 
   const stats = [
     {
       label: '연속 고강도 배정',
+      delta: after.repeats - before.repeats,
+      unit: '회',
+      higherIsBetter: false,
       before: before.repeats + '회',
       after: after.repeats + '회',
       note: '개인별로 연달아 맡은 고강도 검수 횟수의 합',
@@ -43,6 +46,9 @@ function ComparisonMetrics({ before, after }: { before: Metrics; after: Metrics 
     },
     {
       label: '최단 근무 간격',
+      delta: before.gap === null || after.gap === null ? null : after.gap - before.gap,
+      unit: '분',
+      higherIsBetter: true,
       before: hours(before.gap),
       after: hours(after.gap),
       note: duration(minimumGap) + ' 미만 간격 ' + before.short + ' → ' + after.short + '건',
@@ -50,6 +56,9 @@ function ComparisonMetrics({ before, after }: { before: Metrics; after: Metrics 
     },
     {
       label: '필수 인력 공백',
+      delta: after.missingMinutes - before.missingMinutes,
+      unit: '명·분',
+      higherIsBetter: false,
       before: num(before.missingMinutes) + '명·분',
       after: num(after.missingMinutes) + '명·분',
       note: '공백 구간 ' + before.openMinutes + ' → ' + after.openMinutes + '분',
@@ -58,10 +67,25 @@ function ComparisonMetrics({ before, after }: { before: Metrics; after: Metrics 
   ]
   return (
     <div className="planStatGrid" aria-label="원안과 개선안 비교">
-      {stats.map(({ label, before, after, note, icon: Icon }) => (
-        <section className="card planStat" key={label}>
+      {stats.map(({ label, before, after, note, delta, unit, higherIsBetter, icon: Icon }) => (
+        <section
+          className="card planStat"
+          key={label}
+          data-change={
+            delta === null || delta === 0 ? 'same' : delta > 0 === higherIsBetter ? 'better' : 'worse'
+          }
+        >
           <div className="flex">
-            <h2>{label}</h2>
+            <div>
+              <h2>{label}</h2>
+              <span className="metricChange">
+                {delta === null
+                  ? '비교 불가'
+                  : delta === 0
+                    ? '변화 없음'
+                    : num(Math.abs(delta)) + unit + ' ' + (delta > 0 ? '증가' : '감소')}
+              </span>
+            </div>
             <span className="actualIcon">
               <Icon size={18} />
             </span>
@@ -154,7 +178,7 @@ function PersonComparison({
           <ShiftStrip jobs={improved} id={selected.worker.id} />
         </div>
       </div>
-      <div className="scroll">
+      <div className="scroll wideReport" tabIndex={0} role="region" aria-label="검수원별 배정 비교">
         <table className="comparisonTable">
           <thead>
             <tr>
@@ -274,7 +298,7 @@ export function Compare() {
           <option value={5}>2026년 6월</option>
         </select>
         <button className="outline" onClick={() => go('plan')}>
-          <Ship /> 선박 일정
+          <Ship /> 근무 편성
         </button>
         {applied ? (
           <button className="primary" onClick={() => go('me')}>
@@ -407,8 +431,11 @@ export function AssignedPlan() {
                 <Check /> 내 배정 확인
               </button>
             )}
-            {location.protocol === 'file:' ? <PersonalLink month={month} /> :
-              <SendDuty month={'2026-' + String(month).padStart(2,'0')} person={ownerId} />}
+            {location.protocol === 'file:' ? (
+              <PersonalLink month={month} />
+            ) : (
+              <SendDuty month={'2026-' + String(month).padStart(2, '0')} person={ownerId} />
+            )}
           </div>
         </div>
       ))}

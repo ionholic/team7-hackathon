@@ -110,7 +110,7 @@ export function ConditionStudy({ month }: { month: Month }) {
           표본 번호는 실제 사번과 무관합니다. 월 점수는 월 4회 평가의 평균이며 개인 건강 기록은 수집하지
           않습니다.
         </p>
-        <div className="scroll">
+        <div className="scroll wideReport" tabIndex={0} role="region" aria-label="가상 근무자별 점수">
           <table>
             <thead>
               <tr>

@@ -98,7 +98,7 @@ export function HistoryPage() {
             />
           </label>
         </div>
-        <div className="scroll">
+        <div className="scroll wideReport" tabIndex={0} role="region" aria-label="가상 데이터 표">
           <table className="historyTable">
             <thead>
               <tr>

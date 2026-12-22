@@ -556,7 +556,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
     <>
       <Head
         title="교대 근무표"
-        caption="3조 2교대 · 주주야야휴휴　/　기존 4·5월 야간 통계와 분리한 편성 예시"
+        caption="주간 2일, 야간 2일, 휴무 2일 순환 · 월간 검수 편성과 별도로 관리하는 예시입니다."
       >
         <button
           className="outline"

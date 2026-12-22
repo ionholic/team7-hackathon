@@ -1,3 +1,4 @@
+export const apikey: string
 export type BridgeView = {
   data: null | {
     status: 'ready' | 'requested' | 'assigned' | 'confirmed' | 'done'

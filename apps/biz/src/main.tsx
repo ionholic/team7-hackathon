@@ -1,6 +1,8 @@
+import { ShiftChange } from './ShiftChange.tsx'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  ArrowLeftRight,
   Bell,
   Waves,
   GitCompareArrows,
@@ -56,19 +58,22 @@ import { WorkerTest } from './WorkerTest.tsx'
 import { personalUrl } from './appLinks.ts'
 import { syncConfirmed } from './confirmed.ts'
 
+import './admin.css'
+
 const storage = 'swimpyo.biz.demo.v1'
 const links = [
   { key: 'home', name: '월간 대시보드', icon: LayoutDashboard },
-  { key: 'worker-test', name: '근로자 연동 테스트', icon: Smartphone },
   { key: 'analysis', name: '작업 강도와 피로', icon: ChartColumnIncreasing },
   { key: 'compare', name: '편성안 비교', icon: GitCompareArrows },
   { key: 'record', name: '개선 기록', icon: ClipboardCheck },
+  { key: 'shift-change', name: '근무 조정 요청', icon: ArrowLeftRight },
   { key: 'plan', name: '근무 편성', icon: CalendarDays },
   { key: 'roster', name: '교대 근무표', icon: CalendarRange },
   { key: 'staff', name: '근무 기록', icon: UsersRound },
-  { key: 'inbox', name: '근무 조정·정정', icon: FilePenLine },
+  { key: 'inbox', name: '교체·근태 정정', icon: FilePenLine },
   { key: 'port', name: '선박 현황', icon: Ship },
   { key: 'flow', name: '입항 변동과 근무', icon: Waves },
+  { key: 'worker-test', name: '근로자 연동 테스트', icon: Smartphone },
   { key: 'data', name: '가상 데이터', icon: Database },
 ] as const
 function initial() {
@@ -82,6 +87,8 @@ function initial() {
 }
 function Content({ page }: { page: Page }) {
   switch (page) {
+    case 'shift-change':
+      return <ShiftChange />
     case 'worker-test':
       return <WorkerTest />
     case 'compare':
@@ -142,9 +149,9 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
         <Dialog title="시연 초기화">
           <div className="body">
             <p>
-              시연에서 처리한 예시 요청과 교대 진행 상태를 다시 시작할까요? 저장된 선박 일정,
-              근무표, 근무 기록과 개선 조치는 유지합니다. 선택한 시뮬레이션 조건도 유지합니다.
-              근로자 연동 테스트는 해당 화면에서 별도로 종료해 주세요.
+              시연에서 처리한 예시 요청과 교대 진행 상태를 다시 시작할까요? 저장된 선박 일정, 근무표,
+              근무 기록과 개선 조치는 유지합니다. 선택한 시뮬레이션 조건도 유지합니다. 근로자 연동
+              테스트는 해당 화면에서 별도로 종료해 주세요.
             </p>
           </div>
           <SheetActions>
@@ -310,9 +317,9 @@ function App() {
                 {links.map(({ key, name, icon: Icon }, i) => (
                   <div key={key}>
                     {i === 0 && <small>운영 분석</small>}
-                    {key === 'plan' && <small>근무 관리</small>}
+                    {key === 'shift-change' && <small>근무 관리</small>}
                     {key === 'port' && <small>항만 정보</small>}
-                    {key === 'data' && <small>데이터 관리</small>}
+                    {key === 'worker-test' && <small>연동 및 데이터</small>}
                     <button
                       aria-current={
                         key === page ||
@@ -385,7 +392,12 @@ function App() {
             <main>
               <header className="top flex">
                 <div className="row">
-                  <button className="mobile icon" aria-label="메뉴 열기" onClick={() => toggle(true)}>
+                  <button
+                    className="mobile icon"
+                    aria-label="메뉴 열기"
+                    aria-expanded={open}
+                    onClick={() => toggle(true)}
+                  >
                     <Menu />
                   </button>
                   <Building2 size={17} />
@@ -403,16 +415,26 @@ function App() {
                   </span>
                 </div>
                 <div className="row">
-                  {page !== 'port' && page !== 'guide' && page !== 'worker-test' && (
-                    <button className="startDemo" onClick={() => go(page === 'lab' ? 'port' : 'stage')}>
-                      <CirclePlay /> {page === 'lab' ? '선박 현황' : '기상·근무 시연'}
-                    </button>
-                  )}
+                  {page !== 'port' &&
+                    page !== 'guide' &&
+                    page !== 'worker-test' &&
+                    page !== 'shift-change' && (
+                      <button
+                        className="startDemo"
+                        onClick={() => go(page === 'lab' ? 'port' : 'stage')}
+                      >
+                        <CirclePlay /> {page === 'lab' ? '선박 현황' : '기상·근무 시연'}
+                      </button>
+                    )}
                   <span className="sample">
                     <i />
                     <span>
                       {page === 'port' ? (
                         '공개 자료'
+                      ) : page === 'roster' ? (
+                        '교대 예시'
+                      ) : page === 'plan' || page === 'compare' ? (
+                        next + '월 예시'
                       ) : (
                         <>
                           예시<span> 데이터</span>
@@ -430,7 +452,7 @@ function App() {
                   </button>
                 </div>
               </header>
-              <div className="content">
+              <div className="content" data-page={page}>
                 <Content key={page + selectedTeam} page={page} />
               </div>
             </main>

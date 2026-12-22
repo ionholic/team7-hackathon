@@ -33,7 +33,7 @@ export function SendDuty({ month, person, date }: { month: string; person?: stri
   }
   return (
     <section className="card panel" style={{ marginBlock: 12 }}>
-      <h2>쉼표로 확정 근무표 보내기</h2>
+      <h2>{Number(month.slice(5))}월 확정 근무표 · 쉼표로 보내기</h2>
       <div className="row wrap" style={{ marginBlock: 12 }}>
         {!person && (
           <select aria-label="받는 근무자" value={id} onChange={(e) => choose(e.target.value)}>
