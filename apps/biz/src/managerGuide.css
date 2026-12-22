@@ -42,6 +42,15 @@
   font-weight: 650;
   min-height: 40px;
 }
+.mgVideos { background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.mgVideos summary { cursor: pointer; padding: 17px 20px; font-weight: 700; color: #10374b; }
+.mgVideos summary span { margin-left: 8px; font-size: 14px; font-weight: 400; color: #526c7c; }
+.mgVideoContent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 0 20px 20px; }
+.mgVideoContent video { display: block; width: 100%; border-radius: 10px; background: #102f40; }
+.mgVideoContent h2 { margin: 0 0 8px; font-size: 19px; }
+.mgVideoContent p { color: #435f71; line-height: 1.5; margin: 0 0 10px; }
+.mgVideoContent a { display: block; margin-top: 8px; font-weight: 650; }
+@media (max-width: 700px) { .mgVideoContent { grid-template-columns: 1fr; } .mgVideos summary span { display: block; margin: 4px 0 0; } }
 .mgTabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
