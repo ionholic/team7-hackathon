@@ -1,9 +1,12 @@
+import { groups, duty, isSupport } from './rotation.ts'
+import { members } from './roster.ts'
 import { useState, type ReactNode } from 'react'
 import { ArrowRight, ArrowLeft, Download, Ship, ClipboardCheck, Check, CheckCircle2 } from 'lucide-react'
 import { shiftStudy as data } from './shiftStudy.ts'
 import { useBiz, type Page } from './ui.tsx'
 import './managerGuide.css'
 const chapters = [
+  '3조 2교대',
   '자료 구분',
   '주야간 비교',
   '집중 시간',
@@ -53,7 +56,7 @@ function Chapter({
       <div className="mgMeta">
         <b>쉼표 비즈　/　관리자 매뉴얼</b>
         <span>
-          {n === 1 ? '자료 안내' : n === 3 ? '공개 일정 예시' : '가상 사례'}　·　0{n} / 0
+          {n === 1 ? '자료 안내' : n === 4 ? '공개 일정 예시' : '가상 사례'}　·　0{n} / 0
           {chapters.length}
         </span>
       </div>
@@ -187,19 +190,35 @@ export function ManagerGuide() {
         </div>
       </div>
       <details className="mgVideos">
-        <summary>영상 자료 보기 <span>관리자 해설과 전체 시연 영상</span></summary>
+        <summary>
+          영상 자료 보기 <span>3조 2교대 관리자 해설과 전체 시연</span>
+        </summary>
         <div className="mgVideoContent">
-          <video controls preload="metadata" poster="./videos/assets/manager.jpg" aria-label="관리자 해설 영상">
-            <source src="./videos/manager.mp4" type="video/mp4" />
-            <track kind="captions" src="./videos/manager.vtt" srcLang="ko" label="한국어" default />
-            이 브라우저에서 영상을 재생할 수 없습니다.
+          <video
+            controls
+            preload="metadata"
+            poster="./videos/assets/manager.jpg?v=3crew"
+            aria-label="관리자 해설 영상"
+          >
+            <source src="./videos/manager.mp4?v=3crew" type="video/mp4" />
+            <track kind="captions" src="./videos/manager.vtt?v=3crew" srcLang="ko" label="한국어" />이
+            브라우저에서 영상을 재생할 수 없습니다.
           </video>
           <div>
-            <h2>무전 인수와 검수 분담, 언제 쓸까?</h2>
-            <p>관리자의 업무 조정과 인계 판단을 가상 사례로 살펴봅니다. 약 1분 43초 · 한국어 자막 제공</p>
-            <a href="./videos/#manager" target="_blank" rel="noreferrer">관리자 영상과 대본 보기 ↗</a>
-            <a href="./videos/#full" target="_blank" rel="noreferrer">전체 시연 영상 보기 ↗</a>
-            <a href="./videos/" target="_blank" rel="noreferrer">모든 영상 자료 보기 ↗</a>
+            <h2>3조 2교대 근무표와 야간 업무 조정</h2>
+            <p>
+              주 5일 순환과 화요일 지원조를 확인한 뒤, 무전 인수와 검수 분담을 비교합니다. 약 2분 ·
+              한국어 자막 제공
+            </p>
+            <a href="./videos/" target="_blank" rel="noreferrer">
+              발표용 요약 영상 보기 ↗
+            </a>
+            <a href="./videos/#manager" target="_blank" rel="noreferrer">
+              관리자 영상과 대본 보기 ↗
+            </a>
+            <a href="./videos/#full" target="_blank" rel="noreferrer">
+              전체 시연 영상 보기 ↗
+            </a>
           </div>
         </div>
       </details>
@@ -213,6 +232,66 @@ export function ManagerGuide() {
       <div className={'mgSheets mgShow' + (index + 1)}>
         <Chapter
           n={1}
+          title="3조 2교대 근무표, 화요일에는 누가 지원할까요?"
+          lead="주간은 07:00~18:00, 야간은 19:00~익일 06:00입니다. 각 조는 월요일부터 일요일까지 출근일 기준으로 5일 일하고 2일 쉽니다."
+          action={<PageLink page="roster">교대 근무표 열기</PageLink>}
+          tip={
+            <>
+              <b>12월 22일 화요일</b>　A조는 야간, B조는 주간, C조는 주간 지원입니다. A조의 23일 새벽
+              휴게는 22일 야간에서 확인하세요.
+            </>
+          }
+        >
+          <div className="mgRotation">
+            <table>
+              <caption>2026년 12월 21~27일 · 3주 순환 중 한 주 예시</caption>
+              <thead>
+                <tr>
+                  <th scope="col">근무조</th>
+                  {Array.from('월화수목금토일', (day, i) => (
+                    <th key={day} scope="col">
+                      {21 + i} {day}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => (
+                  <tr key={g}>
+                    <th scope="row">
+                      {g}조 <small>{members(g).length}명</small>
+                    </th>
+                    {Array.from({ length: 7 }, (_, i) => {
+                      const d = '2026-12-' + (21 + i)
+                      const k = isSupport(d, g) ? 'S' : duty(d, g)
+                      return (
+                        <td key={d} data-kind={k}>
+                          {{ D: '주', N: '야', S: '지', OFF: '휴' }[k]}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              <b>주</b> 주간　 <b>야</b> 야간　 <b>지</b> 주간 지원　 <b>휴</b> 휴무
+            </p>
+            <p>
+              화요일에는 한 조가 주간 지원을 맡습니다. 지원도 근무일에 포함해 3주 동안 조별로 주간 8회,
+              야간 7회, 휴무 6일이 됩니다. 이 순환 순서는 시연용 가정입니다.
+            </p>
+            <p>
+              교대당 11시간에는 휴게와 대기가 포함됩니다. 교대 사이 06~07시와 18~19시는 제외합니다.{' '}
+              <a href={link + 'simulator.html'} target="_blank" rel="noreferrer">
+                근무 시뮬레이터
+              </a>
+              에서 야간 예보는 퇴근일을 선택하세요.
+            </p>
+          </div>
+        </Chapter>
+        <Chapter
+          n={2}
           title="오늘 근무를 준비할 때, 어디부터 볼까요?"
           lead="처음 맡은 야간반장 이지현은 오늘의 접안 계획부터 엽니다. 교대 연습과 월간 분석에는 서로 다른 예시 자료를 씁니다."
           action={<PageLink page="port">선박 현황 열기</PageLink>}
@@ -262,13 +341,13 @@ export function ManagerGuide() {
           </div>
         </Chapter>
         <Chapter
-          n={2}
+          n={3}
           title="어느 조에 지원 인력이 더 필요할까요?"
           lead="광양항의 이지현 반장은 먼저 선박이 겹치는 시간을 봅니다. 같은 11시간 근무라도 동시에 맡는 배가 다릅니다."
           tip={
             <>
-              <b>선박 현황</b>에서 날짜와 근무조를 선택하세요. 막대가 높은 시간대에 쉴 사람과 호출을
-              받을 사람을 확인합니다.
+              <b>선박 현황</b>에서 날짜와 근무조를 선택하세요. 막대가 높은 시간대에 쉴 사람과 호출을 받을
+              사람을 확인합니다.
             </>
           }
           action={<PageLink page="port">입출항 조회</PageLink>}
@@ -289,7 +368,7 @@ export function ManagerGuide() {
         </Chapter>
 
         <Chapter
-          n={3}
+          n={4}
           title="같은 3척이라도, 다섯 시간 겹치는 구간부터"
           lead="12월 22일 야간에는 20~21시와 23~04시의 평균 동시 접안이 모두 3척입니다. 그중 00~04시는 저시정 예보까지 겹칩니다."
           tip={
@@ -344,7 +423,7 @@ export function ManagerGuide() {
           </div>
         </Chapter>
         <Chapter
-          n={4}
+          n={5}
           title="한 시간 배정했는데 45분만 쉬었다면"
           lead="‘휴게 편성 보기’에서 열린 가상 근무표로 연습합니다. 예시 휴게는 익일 02~03시입니다. 다른 시간이 선택됐다면 해당 한 시간 안에서 입력하세요."
           tip={
@@ -395,7 +474,7 @@ export function ManagerGuide() {
           </p>
         </Chapter>
         <Chapter
-          n={5}
+          n={6}
           title="비가 오면 어떤 일이 늘어날까요?"
           lead="검수원 김민수는 젖은 표식을 다시 대조했습니다. 관리자는 추가 검수 시간과 작업 난이도 중 무엇이 달라졌는지 기록합니다."
           tip={
@@ -440,7 +519,7 @@ export function ManagerGuide() {
           </div>
         </Chapter>
         <Chapter
-          n={6}
+          n={7}
           title="대기 3시간 30분, 왜 한 번도 못 쉬었을까요?"
           lead="두 선박으로 연습합니다. 첫 검수는 00시 30분에 끝나고 다음 검수는 04시입니다. 그 사이에도 김민수 혼자 무전에 응답해야 합니다."
           tip={
@@ -481,7 +560,7 @@ export function ManagerGuide() {
           </p>
         </Chapter>
         <Chapter
-          n={7}
+          n={8}
           title="피로가 크게 늘어난 근무를 셉니다"
           lead="한 근무의 퇴근 후 피로에서 출근 전 피로를 뺍니다. 1~5점 중 2점에서 4점으로 오르면 상승 1건입니다. 아래는 발표 비율에 맞춘 합성 응답입니다."
           tip={
@@ -534,7 +613,7 @@ export function ManagerGuide() {
           </div>
         </Chapter>
         <Chapter
-          n={8}
+          n={9}
           title="다음 근무표에서 바꿀 한 가지"
           lead="이지현 반장은 고강도 야간에 휴게 누락이 더 잦은 것을 보고, 검수가 몰리는 시간에 호출을 맡을 지원자를 미리 지정합니다."
           tip={
