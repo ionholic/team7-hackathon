@@ -1066,3 +1066,89 @@
 .sc-base span {
   overflow-wrap: normal;
 }
+.sc-week {
+  margin: 0 0 14px;
+  border-radius: 18px;
+  background: white;
+  padding: 15px 20px;
+  border: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 13px;
+}
+.sc-week-head,
+.sc-week-foot,
+.sc-week-head strong,
+.sc-week-grid span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+}
+.sc-week-head strong {
+  font-size: 16px;
+  color: var(--deep);
+}
+.sc-week-head svg,
+.sc-week-grid svg,
+.sc-week-foot a {
+  color: var(--teal);
+}
+.sc-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px 0 8px;
+}
+.sc-week-grid button {
+  display: flex;
+  flex-direction: column;
+  padding: 9px 2px;
+  background: var(--paper);
+  font-size: 13px;
+  gap: 5px;
+}
+.sc-week-grid button b {
+  font-size: 17px;
+  color: var(--deep);
+}
+.sc-week-grid button:is(:hover, [aria-pressed='true']) {
+  background: var(--pale);
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.sc-week-grid button[aria-pressed='true'] b {
+  color: var(--teal);
+}
+.sc-week-alert {
+  color: #8a4b03;
+  margin-top: 6px;
+}
+.sc-week-alert button {
+  text-decoration: underline;
+  min-height: 30px;
+}
+@container screenArea (max-width: 740px) {
+  .sc-week {
+    padding: 12px;
+  }
+  .sc-week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .sc-week-grid button {
+    font-size: 12px;
+  }
+  .sc-week-grid button b {
+    font-size: 14px;
+  }
+  .sc-week-grid span {
+    justify-content: center;
+    gap: 2px;
+  }
+}
+@container screenArea (max-width: 355px) {
+  .sc-week-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

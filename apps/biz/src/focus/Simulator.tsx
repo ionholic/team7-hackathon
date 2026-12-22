@@ -1,3 +1,4 @@
+import { WeatherCalendar } from './WeatherCalendar.tsx'
 import { useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRightLeft,
@@ -68,7 +69,9 @@ function Climate({ a }: { a: AssignmentInput }) {
   return (
     <div className="sc-weather-line">
       <span>
-        {a.weather === 0 ? '예보' : '재분석'} {dates[a.weather].slice(2).replaceAll('-', '.')}
+        {a.forecast
+          ? (a.forecast.saved ? '저장본 ' : '예보 ') + a.forecast.date.slice(2).replaceAll('-', '.')
+          : (a.weather === 0 ? '저장본 ' : '재분석 ') + dates[a.weather].slice(2).replaceAll('-', '.')}
       </span>
       {[
         points(w.temp) + '°C',
@@ -209,7 +212,10 @@ function DutyInputs({ a, set }: { a: AssignmentInput; set: (d: Partial<Assignmen
           })}
         </div>
       </Part>
-      <Part label="새벽 날씨" note="광양항 인근 · 저장 자료">
+      <Part
+        label="새벽 날씨"
+        note={a.forecast ? '캘린더 선택 중 · 아래는 저장 자료' : '광양항 인근 · 저장 자료'}
+      >
         <div className="sc-options sc-weather">
           {names.map((label, i) => {
             const Icon = wxIcons[i]
@@ -217,8 +223,8 @@ function DutyInputs({ a, set }: { a: AssignmentInput; set: (d: Partial<Assignmen
               <button
                 key={i}
                 title={dates[i] + ' ' + wxNames[i]}
-                onClick={() => set({ weather: i })}
-                aria-pressed={i === a.weather}
+                onClick={() => set({ weather: i, forecast: undefined })}
+                aria-pressed={!a.forecast && i === a.weather}
               >
                 <Icon size={19} />
                 {i === 3
@@ -511,7 +517,7 @@ function Details({ x }: { x: Case }) {
       </p>
       <p>
         같은 업무와 근무 길이에 해당하는 학습 인원은 {n.task}명, 유사 기상은 {n.weather}명입니다. 두
-        기준을 따로 집계하며 각각 10명 이상일 때만 표시합니다. 날씨는 Open-Meteo 12월 예보 저장본과
+        기준을 따로 집계하며 각각 10명 이상일 때만 표시합니다. 날씨는 Open-Meteo 예보, 12월 예보 저장본과
         2025년 ERA5 재분석입니다. 시간별 기온·풍속·강수의 구간 평균이 반영됩니다.
       </p>
     </details>
@@ -522,7 +528,10 @@ function diffRows(x: Case) {
   const a = x.duty,
     p = x.health
   return [
-    ['날씨', wxNames[a.weather]],
+    [
+      '날씨',
+      a.forecast ? a.forecast.date + (a.forecast.saved ? ' 저장본' : ' 예보') : wxNames[a.weather],
+    ],
     ['업무', tasks[a.task]],
     ['종료', endAt(a.hours)],
     ['시간당 실작업', (a.task === 3 ? 0 : a.pace) + '분'],
@@ -744,6 +753,7 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
               : '예시를 누르면 기준과 현재 조건이 함께 바뀝니다'}
           </span>
         </div>
+        <WeatherCalendar now={now} choose={(forecast) => update({ forecast })} />
         <div className="sc-layout" key={version}>
           <div className="sc-controls">
             {personal ? (
@@ -773,7 +783,7 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
                 <span>
                   <b>기준</b> {baselineLabel(ref, now, changes)}
                 </span>
-                <button disabled={!changed} onClick={swap}>
+                <button disabled={!changed || !readCase(now)} onClick={swap}>
                   <ArrowRightLeft size={15} />
                   맞바꾸기
                 </button>

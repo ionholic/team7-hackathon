@@ -53,13 +53,22 @@ export function readCase(x: Case) {
 }
 export function scenarioName(x: Case) {
   const a = x.duty
-  return names[a.weather] + ' · ' + tasks[a.task] + ' · ' + a.hours + '시간'
+  return (
+    (a.forecast
+      ? a.forecast.date.slice(5).replace('-', '/') + (a.forecast.saved ? ' 저장본' : ' 예보')
+      : names[a.weather]) +
+    ' · ' +
+    tasks[a.task] +
+    ' · ' +
+    a.hours +
+    '시간'
+  )
 }
 export function changedFields(ref: Case, now: Case) {
   const r = ref.duty,
     n = now.duty,
     items: string[] = []
-  if (r.weather !== n.weather) items.push('날씨')
+  if (r.forecast !== n.forecast || (!r.forecast && r.weather !== n.weather)) items.push('날씨')
   if (r.task !== n.task) items.push('업무')
   if (r.hours !== n.hours) items.push('종료 시각')
   if (n.task !== 3 && r.task !== 3 && r.pace !== n.pace) items.push('실작업 비중')
