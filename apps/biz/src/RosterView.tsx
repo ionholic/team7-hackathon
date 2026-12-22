@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import { Head, Rule, saveCSV, useBiz, type Scope } from './ui.tsx'
 import { offsetDate } from './operations.ts'
+import { WatchAction } from './WatchAction.tsx'
+import { durationOf } from './rosterSupport.ts'
 import { Preflight } from './Preflight.tsx'
 import {
   referenceDay,
@@ -378,7 +380,13 @@ function Controls({ p, date, personal, roster, apply }: Props & { apply: (action
           {waiting && <small>승인 전까지 기존 휴게 시간이 유지됩니다.</small>}
         </div>
       )}
-      {waiting ? (
+      {c.cover ? (
+        <div className="waBrief">
+          {c.cover.supportId && <b>호출 교대 · {member(c.cover.supportId).name}</b>}
+          {c.cover.result ? '기록상 휴게 ' + durationOf(c.cover.result) + '분' : '인계·복귀 미확인'}
+          {!personal && <small>다른 시간으로 바꾸려면 먼저 위에서 교대 기록을 초기화하세요.</small>}
+        </div>
+      ) : waiting ? (
         personal ? (
           <button className="outline" onClick={() => apply({ kind: '철회' })}>
             요청 철회
@@ -419,7 +427,7 @@ function Controls({ p, date, personal, roster, apply }: Props & { apply: (action
       {waiting && !available(roster, date, p, request.to) && (
         <small role="alert">지원 인원이 부족해 승인할 수 없습니다.</small>
       )}
-      {!personal && p.position < 12 && (
+      {!personal && !c.cover && p.position < 12 && (
         <small>
           선택 시간대에 교대 가능한 인원 {capacity(roster, date, p, waiting ? request.to : target)}명
         </small>
@@ -505,7 +513,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
               </button>
             )}
           </div>
-          <RosterCalendar {...props} />
+          {!record(roster, date, p).cover && <RosterCalendar {...props} />}
           <section id="roster-detail" className="card rMineAction">
             <h2>
               {dayName(date)} · {duties[duty(date, p.group)]}
@@ -518,6 +526,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
             )}
             <small>관리자에게는 배정 확인과 직접 보낸 휴게 요청만 표시됩니다.</small>
           </section>
+          {record(roster, date, p).cover && <RosterCalendar {...props} />}
           <div className="rTools">
             <button
               className="outline"
@@ -558,6 +567,19 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
           {p.name} 화면 보기
         </button>
       </Head>
+      <WatchAction
+        key={
+          date +
+          '_' +
+          id +
+          '_' +
+          record(roster, date, p).revision +
+          '_' +
+          !!record(roster, date, p).cover?.result
+        }
+        {...props}
+        openRole={openRole}
+      />
       {pending.length > 0 && (
         <div className="rQueue">
           <strong>휴게 조정 {pending.length}건</strong>
@@ -620,7 +642,7 @@ export function RosterView({ personal = false }: { personal?: boolean }) {
         </div>
       </div>
       <div className="rFooter">
-        <span>2026년 11월 – 2027년 1월 · 12월 1일 A조 주간 기준</span>
+        <span>2026년 12월 1일 A조 주간 기준 · 조회일에도 같은 가상 순환표 적용</span>
         <button className="link" onClick={() => go('plan')}>
           5·6월 선박별 근무 편성 <ChevronRight />
         </button>

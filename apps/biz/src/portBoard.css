@@ -594,3 +594,68 @@
     grid-column: 1/-1;
   }
 }
+
+.pwBasis {
+  font-size: 13px;
+  color: #536b7f;
+  font-weight: 520;
+  margin-top: -5px;
+}
+.pwShift .pwBars span[data-peak='true'] i {
+  box-shadow: inset 0 4px 0 #11354a;
+}
+.pwStatus {
+  display: flex;
+  align-items: center;
+  gap: 5px 14px;
+  flex-wrap: wrap;
+  color: #285460;
+  margin-top: 7px;
+  font-size: 14px;
+}
+.pwStatus b {
+  background: #fff;
+  border-radius: 6px;
+  padding: 2px 7px;
+  color: #006255;
+}
+.pw .pwFocus > div {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.pwFocus h3 {
+  display: block;
+  line-height: 1.5;
+}
+.pwFlag {
+  overflow-wrap: anywhere;
+}
+.pwEvidence {
+  border-radius: 13px;
+  background: white;
+  border: 1px solid #d8e6ec;
+  padding: 15px 18px;
+}
+.pwEvidence summary {
+  color: #006b61;
+  cursor: pointer;
+  font-weight: 680;
+}
+.pwEvidence[open] {
+  display: grid;
+  gap: 13px;
+}
+.pwEvidence[open] > * + * {
+  margin-top: 12px;
+}
+.pwEvidence p,
+.pwEvidence a {
+  font-size: 14px;
+}
+.pwEvidence select {
+  max-width: 100%;
+}
+.pwEvidence .mgNote {
+  background: #eff7f6;
+  border-left-color: #138879;
+}

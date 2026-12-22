@@ -1,0 +1,155 @@
+.wa {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px 24px;
+}
+.waLead,
+.waBrief,
+.waSteps {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.waLead {
+  justify-content: space-between;
+}
+.waBrief {
+  font-size: 14px;
+  padding: 10px 15px;
+  background: #ecf4f9;
+  color: #224865;
+  border-radius: 10px;
+}
+.waBrief strong {
+  color: #9b451f;
+}
+.waSteps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.waSteps span {
+  padding: 7px 5px;
+  text-align: center;
+  background: #edf2f5;
+  color: #506a7c;
+  font-size: 14px;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.waSteps [aria-current='step'] {
+  background: #123e52;
+  color: #fff;
+}
+.waPlan {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  align-items: start;
+  gap: 18px;
+}
+.waPlan > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.waPlan h3 {
+  flex-wrap: wrap;
+}
+.waPlan select,
+.waPlan input[type='time'] {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  min-height: 40px;
+}
+.waPlan select {
+  width: 100%;
+}
+.waForm {
+  border-radius: 13px;
+  background: #e9f6f2;
+  padding: 14px 17px;
+}
+.waForm label {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.waForm input {
+  accent-color: var(--teal);
+}
+.waPlan p {
+  font-size: 14px;
+}
+.waCounts {
+  color: #376173;
+  font-weight: 560;
+}
+.waTimes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.waTimes label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.waTimes input {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #aacac8;
+  border-radius: 6px;
+  background: white;
+}
+.waMeter {
+  height: 9px;
+  background: #ffd1b6;
+  border-radius: 6px;
+  margin: 9px 0;
+  overflow: hidden;
+}
+.waMeter i {
+  display: block;
+  height: 100%;
+  background: #007a6c;
+}
+.waForm .link {
+  margin-top: 6px;
+}
+@media (max-width: 920px) {
+  .waPlan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wa {
+    padding: 16px;
+  }
+  .waSteps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .wa {
+    padding: 13px;
+    gap: 10px;
+  }
+  .waForm {
+    padding: 12px;
+  }
+  .waTimes {
+    gap: 6px;
+  }
+  .waSteps span {
+    font-size: 13px;
+  }
+  .waPlan select {
+    font-size: 13px;
+  }
+  .waPlan h3 {
+    display: flex;
+    min-width: 0;
+  }
+}

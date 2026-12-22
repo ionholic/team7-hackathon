@@ -144,6 +144,28 @@ function compare(label, note, rows, first, second, classifier) {
   return { label, note, groups: groups.map((group, i) => summary([first, second][i], group)) }
 }
 
+// 같은 사람이 두 강도에서 응답했으면 강도 내 개인 평균을 먼저 내고 각 사람에게 같은 가중치를 준다.
+// 상승 여부를 만들 때 쓰는 목표 건수는 여기서 사용하지 않는다.
+export function pairedSummary(rows) {
+  const completed = rows.filter(answered)
+  const pairs = [...new Set(completed.map((x) => x.entry.staff))]
+    .map((id) =>
+      levels.map((level) => completed.filter((x) => x.entry.staff === id && x.entry.level === level)),
+    )
+    .filter((groups) => groups.every((group) => group.length))
+  if (pairs.length < minimumParticipants) return null
+  const mean = (arr, fn) => arr.reduce((sum, x) => sum + fn(x), 0) / arr.length
+  return {
+    people: pairs.length,
+    groups: levels.map((label, i) => ({
+      label,
+      burden: rounded(mean(pairs, (g) => mean(g[i], (x) => x.actualBurden))),
+      delta: rounded(mean(pairs, (g) => mean(g[i], (x) => x.after - x.before))),
+      count: pairs.reduce((n, g) => n + g[i].length, 0),
+    })),
+  }
+}
+
 export function aggregateStudy(rows = createStudy()) {
   const pre = rows.filter((row) => row.reportedBefore)
   const tested = pre.filter((row) => row.performedTest)
@@ -209,6 +231,7 @@ export function aggregateStudy(rows = createStudy()) {
       ),
     ),
     observations: comparisons.filter(Boolean),
+    paired: pairedSummary(rows),
     weather: conditions,
     gapReasons: gapReasons.map((label) => ({
       label,

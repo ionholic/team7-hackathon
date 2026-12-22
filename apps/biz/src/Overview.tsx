@@ -1,3 +1,4 @@
+import { PairedPanel } from './PortEvidence.tsx'
 import { FlowEntry } from './flow/Flow.tsx'
 import { useState } from 'react'
 import {
@@ -322,7 +323,9 @@ export function Dashboard() {
       <FlowEntry note="검수 사이 213분 중 28분만 비는 이유 보기" />
       <div className="monthlyNav flex wrap">
         <MonthlyTabs />
-        <small>편성 연습용 고정 표본 · 야간 {r.size}건 · 휴게 이행은 가상 입력값</small>
+        <small>
+          편성 연습용 고정 표본 · 야간 {r.size}건 · 가상 응답과 휴게 기록 · 공개 일정 및 교대 실습 제외
+        </small>
       </div>
       <div className="businessSplit">
         <FatiguePanel r={r} />
@@ -391,7 +394,12 @@ export function Analysis() {
   const slice = logs.filter((x) => !team || person(x.staff).team === team)
   return (
     <>
-      <Head title="피로·휴게 분석" caption={range(month) + ' · 예상 작업 강도별 집계'}>
+      <Head
+        title="피로·휴게 분석"
+        caption={
+          range(month) + ' · 가상 응답 · 예상 작업 강도별 집계 · 개인별 수면과 반응 기록은 비공개'
+        }
+      >
         <select aria-label="근무조 필터" value={team} onChange={(e) => setTeam(e.target.value)}>
           <option value="">전체 근무조</option>
           {teams.map((t) => (
@@ -410,6 +418,7 @@ export function Analysis() {
         <FatiguePanel r={r} />
         <ActualPanel logs={slice} />
       </div>
+      {!team && month === 4 && <PairedPanel />}
       {team && (
         <button className="outline businessResetTeam" onClick={() => setTeam('')}>
           전체 근무조 피로 통계 보기
