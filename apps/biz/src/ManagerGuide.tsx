@@ -3,10 +3,19 @@ import { ArrowRight, ArrowLeft, Download, Ship, ClipboardCheck, Check, CheckCirc
 import { shiftStudy as data } from './shiftStudy.ts'
 import { useBiz, type Page } from './ui.tsx'
 import './managerGuide.css'
-const chapters = ['주야간 비교', '작업 부담', '휴게 공백', '피로 변화', '편성 개선']
+const chapters = [
+  '자료 구분',
+  '주야간 비교',
+  '집중 시간',
+  '교대 기록',
+  '작업 부담',
+  '휴게 공백',
+  '피로 변화',
+  '편성 개선',
+]
 const link = 'https://ionholic.github.io/team7-hackathon/'
 function PageLink({ page, children }: { page: Page; children: ReactNode }) {
-  const { go } = useBiz()
+  const { go, changeMonth } = useBiz()
   return (
     <a
       className="mgJump"
@@ -14,6 +23,7 @@ function PageLink({ page, children }: { page: Page; children: ReactNode }) {
       onClick={(e) => {
         if (!e.metaKey && !e.ctrlKey) {
           e.preventDefault()
+          if (page === 'analysis') changeMonth(4)
           go(page)
         }
       }}
@@ -42,7 +52,10 @@ function Chapter({
     <article id={'guide-' + n} className="mgPage">
       <div className="mgMeta">
         <b>쉼표 비즈　/　관리자 매뉴얼</b>
-        <span>가상 사례　·　0{n} / 05</span>
+        <span>
+          {n === 1 ? '자료 안내' : n === 3 ? '공개 일정 예시' : '가상 사례'}　·　0{n} / 0
+          {chapters.length}
+        </span>
       </div>
       <header>
         <small>
@@ -143,8 +156,19 @@ function Checklist() {
 }
 export function ManagerGuide() {
   const { go } = useBiz()
-  const [index, select] = useState(0)
+  const [index, select] = useState(() =>
+    Number.isInteger(history.state?.guidePage) &&
+    history.state.guidePage >= 0 &&
+    history.state.guidePage < chapters.length
+      ? Number(history.state.guidePage)
+      : 0,
+  )
   const open = (i: number) => {
+    try {
+      history.replaceState({ ...history.state, guidePage: i }, '')
+    } catch {
+      /* 오프라인 파일 열람 */
+    }
     select(i)
     window.scrollTo(0, 0)
   }
@@ -172,6 +196,56 @@ export function ManagerGuide() {
       <div className={'mgSheets mgShow' + (index + 1)}>
         <Chapter
           n={1}
+          title="오늘 근무를 준비할 때, 어디부터 볼까요?"
+          lead="처음 맡은 야간반장 이지현은 오늘의 접안 계획부터 엽니다. 교대 연습과 월간 분석에는 서로 다른 예시 자료를 씁니다."
+          action={<PageLink page="port">선박과 날씨 열기</PageLink>}
+          tip={
+            <>
+              <b>오늘의 순서</b>　집중 시간 확인 → 휴게 편성 보기 → 지원 배정과 수신 → 인계·복귀 기록 →
+              부족한 시간 확인
+            </>
+          }
+        >
+          <div className="mgMap">
+            <div>
+              <strong>공개 조회</strong>
+              <b>08–20시 / 20–08시</b>
+              <p>
+                KIT 컨테이너 터미널의 접안·출항 예정과 상태를 봅니다. 기상청 광양시 관측과 부두 인근
+                예보를 구분하세요.
+              </p>
+              <PageLink page="port">선박과 날씨</PageLink>
+            </div>
+            <div>
+              <strong>제품부두 사례</strong>
+              <b>19시–익일 06시 · 61일</b>
+              <p>
+                2025년 4~5월 실제 입항 신고 시각을 2026년 가상 근무에 적용합니다. 검수·대기·교대는
+                가정입니다.
+              </p>
+              <PageLink page="flow">입항 변동과 근무</PageLink>
+            </div>
+            <div>
+              <strong>배정 연습</strong>
+              <b>가상 선박 2척 · 야간</b>
+              <p>
+                교대자 부재를 가정합니다. 김민수가 휴게 지원을 요청하고 반장이 인계와 복귀를 확인합니다.
+              </p>
+              <PageLink page="lab">야간 교대 실습</PageLink>
+            </div>
+            <div>
+              <strong>월간 분석</strong>
+              <b>가상 50명 · 4월 야간 180건</b>
+              <p>
+                업무 강도별로 피로 변화와 휴게 누락을 비교합니다. 공개 일정과 이번 연습 결과는 합산하지
+                않습니다.
+              </p>
+              <PageLink page="analysis">피로·휴게 분석</PageLink>
+            </div>
+          </div>
+        </Chapter>
+        <Chapter
+          n={2}
           title="어느 조에 지원 인력이 더 필요할까요?"
           lead="광양항의 이지현 반장은 먼저 선박이 겹치는 시간을 봅니다. 같은 12시간 근무라도 동시에 맡는 배가 다릅니다."
           tip={
@@ -191,13 +265,120 @@ export function ManagerGuide() {
             일한 시간과는 다릅니다.
           </div>
           <p className="mgFine">
-            평균 동시 접안이 2척 이상이면 높음, 1척 이상이면 보통입니다. 물량이 모두 확인되면 시간당 90개
-            초과는 높음, 50개 초과는 최소 보통입니다. 그림은 물량 미확정 예시입니다. 조회 화면의 주황
-            점은 기상 확인이 필요한 시간입니다.
+            평균 동시 접안이 2척 이상이면 높음, 1척 이상 2척 미만이면 보통입니다. 물량이 모두 확인되면
+            시간당 90개 초과는 높음, 50개 초과는 최소 보통입니다. 그림은 물량 미확정 예시입니다. 조회
+            화면의 주황 점은 기상 확인 시간입니다. 0.96척이면 1척 미만입니다.
+          </p>
+        </Chapter>
+
+        <Chapter
+          n={3}
+          title="같은 3척이라도, 다섯 시간 겹치는 구간부터"
+          lead="12월 22일 야간에는 20~21시와 23~04시의 평균 동시 접안이 모두 3척입니다. 그중 00~04시는 저시정 예보까지 겹칩니다."
+          tip={
+            <>
+              <b>‘야간 → 휴게 편성 보기’</b>를 누르세요. 집중 시간이나 기상 확인 구간과 휴게가 겹치는
+              가상 검수원부터 확인합니다.
+            </>
+          }
+          action={<PageLink page="port">시간대 비교하기</PageLink>}
+        >
+          <div className="mgNight">
+            <div className="mgChartTitle">
+              <b>12월 22일 20시 → 23일 08시</b>
+              <span>주황 점은 기상 확인 구간</span>
+            </div>
+            <div className="mgHours">
+              {[3, 2, 2.5, 3, 3, 3, 3, 3, 2, 2, 1, 0].map((v, i) => (
+                <div key={i}>
+                  <span>{i >= 4 && i <= 7 ? '●' : ''}</span>
+                  <div>
+                    <i style={{ height: (v / 3) * 100 + '%' }} data-focus={i >= 3 && i < 8}>
+                      {v || ''}
+                    </i>
+                  </div>
+                  <small>{String((20 + i) % 24).padStart(2, '0')}시</small>
+                </div>
+              ))}
+            </div>
+            <div className="mgNightKey">
+              <b>23:00–04:00　5시간</b>
+              <span>20:00–21:00　1시간</span>
+            </div>
+          </div>
+          <p className="mgFine">
+            2026년 12월 22일 08:52 수집한{' '}
+            <a
+              href="https://info.kitl.com/jsp/T01/sunsuk.jsp?mainType=T01&amp;subType=01"
+              target="_blank"
+              rel="noreferrer"
+            >
+              KIT 선석표
+            </a>
+            와 당시{' '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+              Open-Meteo 예보
+            </a>
+            를 재구성했습니다. 숫자는 시간당 평균 접안 척수입니다. 현재 조회 결과는 바뀔 수 있습니다.
+          </p>
+          <div className="mgNote">
+            <b>저시정은 현장 확인 신호입니다.</b>　‘시간별 접안·날씨 보기’에서 확인하세요. 표식을 다시
+            대조했거나 검수가 길어진 경우에 해당 작업의 기록을 조정합니다.
+          </div>
+        </Chapter>
+        <Chapter
+          n={4}
+          title="한 시간 배정했는데 45분만 쉬었다면"
+          lead="‘휴게 편성 보기’에서 열린 가상 근무표로 연습합니다. 예시 휴게는 익일 02~03시입니다. 다른 시간이 선택됐다면 해당 한 시간 안에서 입력하세요."
+          tip={
+            <>
+              <b>15분 부족</b>　남은 시간을 현장과 다시 조율하세요. ‘조회 화면에서 조치 결과 보기’로
+              돌아가 기록 건수와 부족 시간을 확인합니다.
+            </>
+          }
+          action={<PageLink page="port">조회부터 시작</PageLink>}
+        >
+          <div className="mgProcedure">
+            <div>
+              <b>1　지원 배정</b>
+              <p>
+                휴게 대상과 호출 지원자를 선택합니다. 응답·자격·도착 가능 여부를 확인한 뒤 배정합니다.
+              </p>
+            </div>
+            <div>
+              <b>2　배정 수신</b>
+              <p>
+                ‘근로자 배정 확인하기 → 배정 확인 → 관리자 시연’을 누릅니다. 같은 브라우저에서
+                연습합니다.
+              </p>
+            </div>
+            <div>
+              <b>3　인계·복귀 저장</b>
+              <p>
+                02:15에 인계하고 03:00에 복귀했다면 두 시각을 입력합니다. 수신만으로 휴게가 기록되지는
+                않습니다.
+              </p>
+            </div>
+          </div>
+          <div className="mgTimeCompare">
+            <span>예정 60분</span>
+            <div>
+              <b>인계 전 15분</b>
+              <strong>기록상 휴게 45분</strong>
+            </div>
+            <span className="mgTransfer">
+              <span>02:00</span>
+              <b>02:15</b>
+              <span>03:00</span>
+            </span>
+          </div>
+          <p className="mgFine">
+            응답이 없으면 지원을 확정하지 마세요. 쉬지 못한 사실을 확인한 경우에만 ‘휴게 미실시 기록’에서
+            사유를 골라 0분을 기록합니다. 확인 전은 미확인입니다.
           </p>
         </Chapter>
         <Chapter
-          n={2}
+          n={5}
           title="비가 오면 어떤 일이 늘어날까요?"
           lead="검수원 김민수는 젖은 표식을 다시 대조했습니다. 관리자는 추가 검수 시간과 작업 난이도 중 무엇이 달라졌는지 기록합니다."
           tip={
@@ -242,9 +423,9 @@ export function ManagerGuide() {
           </div>
         </Chapter>
         <Chapter
-          n={3}
+          n={6}
           title="대기 3시간 30분, 왜 한 번도 못 쉬었을까요?"
-          lead="첫 검수가 00시 30분에 끝나고 다음 검수는 04시입니다. 그 사이에도 김민수 혼자 무전에 응답해야 합니다."
+          lead="두 선박으로 연습합니다. 첫 검수는 00시 30분에 끝나고 다음 검수는 04시입니다. 그 사이에도 김민수 혼자 무전에 응답해야 합니다."
           tip={
             <>
               <b>02:15 인계 → 03:00 복귀</b>라면 기록상 휴게는 45분입니다. 부족한 15분을 다시 조율하세요.
@@ -271,21 +452,21 @@ export function ManagerGuide() {
                 <span>03:00</span>
                 <span>04:00</span>
               </div>
-              <p>① 지원자의 자격과 도착 가능 여부를 확인합니다.</p>
-              <p>② 배정을 전달하고 근로자의 수신을 확인합니다.</p>
-              <p>③ 실제로 무전을 넘기고 돌려받은 시각을 적습니다.</p>
+              <p>① ‘휴게 공백 → 변경 배정 전달’을 누릅니다.</p>
+              <p>② 근로자 화면에서 배정을 확인하고 지원을 요청합니다.</p>
+              <p>③ 반장이 자격과 도착을 확인해 지원을 확정합니다.</p>
             </div>
           </div>
           <p className="mgFine">
             4월 가상 휴게 누락 26건 중 {data.gapReasons[1].shifts}건은 교대 인력 공백,{' '}
             {data.gapReasons[0].shifts}건은 입항 변경 뒤 교대를 다시 맞추지 못한 상황으로 설정했습니다.
-            배정 확인만으로 휴게를 인정하지 않습니다.
+            근로자의 재수신 후 ‘현장 기록 보기’에서 입력합니다.
           </p>
         </Chapter>
         <Chapter
-          n={4}
+          n={7}
           title="피로가 크게 늘어난 근무를 셉니다"
-          lead="한 근무의 퇴근 후 피로에서 출근 전 피로를 뺍니다. 1~5점 척도에서 2점에서 4점으로 올랐다면 상승 1건입니다."
+          lead="한 근무의 퇴근 후 피로에서 출근 전 피로를 뺍니다. 1~5점 중 2점에서 4점으로 오르면 상승 1건입니다. 아래는 발표 비율에 맞춘 합성 응답입니다."
           tip={
             <>
               <b>스스로 점검하고, 관리자는 집단으로 봅니다.</b> 전후 응답이 없는 {data.shifts - r.pairs}
@@ -316,8 +497,8 @@ export function ManagerGuide() {
             </div>
           </div>
           <p className="mgFine">
-            높음과 보통은 배정 당시 작업 강도입니다. 아래는 조건별 피로 상승률입니다. 자발적으로 참여한
-            사람의 응답만 비교합니다.
+            높음과 보통은 배정 당시의 작업 강도입니다. 아래는 조건별 2점 이상 상승률입니다. 반응 테스트는
+            전후 피로 응답까지 있는 111건을 비교합니다.
           </p>
           <div className="mgFactors">
             {data.observations.map((o, i) => (
@@ -336,7 +517,7 @@ export function ManagerGuide() {
           </div>
         </Chapter>
         <Chapter
-          n={5}
+          n={8}
           title="다음 근무표에서 바꿀 한 가지"
           lead="이지현 반장은 고강도 야간에 휴게 누락이 더 잦은 것을 보고, 검수가 몰리는 시간에 호출을 맡을 지원자를 미리 지정합니다."
           tip={
@@ -373,6 +554,7 @@ export function ManagerGuide() {
           </div>
           <div className="mgRefs">
             <b>자료와 근거</b>
+            <PageLink page="analysis">4월 동일 참여자 {data.paired.people}명 비교</PageLink>
             <a
               href="https://github.com/ionholic/team7-hackathon/blob/main/docs/shift-study.md"
               target="_blank"
@@ -403,9 +585,14 @@ export function ManagerGuide() {
           <ArrowLeft />
           이전
         </button>
-        <span>{index + 1} / 5</span>
-        <button className="primary" onClick={() => (index < 4 ? open(index + 1) : go('port'))}>
-          {index < 4 ? chapters[index + 1] : '조회 화면으로'}
+        <span>
+          {index + 1} / {chapters.length}
+        </span>
+        <button
+          className="primary"
+          onClick={() => (index < chapters.length - 1 ? open(index + 1) : go('port'))}
+        >
+          {index < chapters.length - 1 ? chapters[index + 1] : '조회 화면으로'}
           <ArrowRight />
         </button>
       </div>

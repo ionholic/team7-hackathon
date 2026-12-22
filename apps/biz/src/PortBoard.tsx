@@ -1,3 +1,4 @@
+import { PortEvidence } from './PortEvidence.tsx'
 import { useEffect, useState } from 'react'
 import {
   ArrowRight,
@@ -15,6 +16,8 @@ import {
 } from 'lucide-react'
 import { useBiz } from './ui.tsx'
 import { dayName, rosterMonths, duty, workers } from './roster.ts'
+import { initialBoard, rememberBoard, passWatch } from './boardState.ts'
+import { overview } from './rosterSupport.ts'
 import { openWatchRoster } from './RosterView.tsx'
 import { offsetDate } from './operations.ts'
 import { Port } from './Port.tsx'
@@ -25,7 +28,10 @@ import {
   kitURL,
   kmaURL,
   graphURL,
-  kst,
+  countLabel,
+  rateLabel,
+  rangeLabel,
+  watchInfo,
   meteoURL,
   parseHourly,
   parseSnapshot,
@@ -140,15 +146,17 @@ function ShiftCard({
           <em>척</em>
         </strong>
         <span>
-          평균 동시 접안 <b>{s.grade === '확인 필요' ? '미확정' : s.avg.toFixed(1) + '척'}</b>
+          평균 동시 접안 <b>{s.grade === '확인 필요' ? '미확정' : countLabel(s.avg)}</b>
         </span>
-        <span>{s.perHour === null ? '물량 미확정' : '시간당 약 ' + Math.round(s.perHour) + '개'}</span>
+        <span>{s.perHour === null ? '물량 미확정' : '시간당 약 ' + rateLabel(s.perHour)}</span>
       </span>
+      <span className="pwBasis">{s.gradeBasis}</span>
       <span className="pwBars" aria-hidden="true">
         {s.grid.map((h) => (
           <span
             key={h.at}
-            title={clockAt(h.at) + ' · 평균 ' + h.value.toFixed(1) + '척 ' + h.flags.join(' ')}
+            data-peak={s.peaks.some((p) => h.at >= p.start && h.at < p.end)}
+            title={clockAt(h.at) + ' · 평균 ' + countLabel(h.value) + ' ' + h.flags.join(' ')}
           >
             <i style={{ height: h.value ? Math.max(4, (h.value / max) * 100) + '%' : '0%' }} />
             {!!h.flags.length && <u />}
@@ -181,17 +189,19 @@ function ShiftCard({
   )
 }
 export function PortBoard() {
-  const { go } = useBiz()
+  const { go, data } = useBiz()
   const { snapshot, pending, hours, refresh, error, now } = useBoard()
-  const [choice, choose] = useState(''),
-    [kind, pick] = useState<DutyKind>(() => {
-      const h = Number(kst(Date.now()).slice(11, 13))
-      return h >= 8 && h < 20 ? 'D' : 'N'
-    })
-  const [query, search] = useState(''),
-    [all, showAll] = useState(false)
+  const [saved] = useState(() => initialBoard())
+  const [choice, choose] = useState(saved.date),
+    [kind, pick] = useState<DutyKind>(saved.kind)
+  const [query, search] = useState(saved.query),
+    [all, showAll] = useState(saved.all),
+    [hourly, expand] = useState(saved.hourly)
   const base = workDate(now),
-    date = choice || base
+    date = choice >= offsetDate(base, -1) && choice <= offsetDate(base, 4) ? choice : base
+  useEffect(() => {
+    rememberBoard({ date, kind, query, all, hourly })
+  }, [date, kind, query, all, hourly])
   const feed = snapshot?.feed,
     station = snapshot?.station
   const stale =
@@ -209,7 +219,7 @@ export function PortBoard() {
     ? workers.find((p) => duty(date, p.group) === kind)
     : undefined
   const change = (d: string) => {
-    choose(d)
+    choose(d || base)
     showAll(false)
     search('')
   }
@@ -218,14 +228,23 @@ export function PortBoard() {
     showAll(false)
     search('')
   }
-  const peak = s.peak
-  const peakEnd = s.grid.find((h) => h.at > peak.at && h.value < peak.value)?.at ?? s.end
+  const info = watchInfo(s, date, feed?.fetchedAt || '')
+  const status = person ? overview(data.roster || {}, date, person.group, info) : null
+  const open = () => {
+    if (!person || !status) {
+      go('guide')
+      return
+    }
+    rememberBoard({ date, kind, query, all, hourly })
+    passWatch(info)
+    openWatchRoster(go, date, status.priority.p.id)
+  }
   return (
     <div className="pw">
       <div className="pwBetween pwHeader">
         <div>
           <h1>선박과 날씨</h1>
-          <small>허치슨포트광양(KIT) · 한국 시각 기준</small>
+          <small>광양항 KIT 컨테이너 터미널 · 접안·출항 예정 · 한국 시각</small>
         </div>
         <div className="row wrap">
           <button className="outline" onClick={() => go('flow')}>
@@ -314,15 +333,17 @@ export function PortBoard() {
       </div>
       <div className="pwBetween pwLegend">
         <small>
-          막대는 1시간 평균 접안 척수 · <i /> 기상 확인 구간 · 막대 아래는 근무 중 예보
+          막대는 시간당 평균 접안 척수 · 짙은 선은 집중 시간 · <i /> 기상 확인 구간 · 근무 중 예보
         </small>
         <details>
           <summary>추정 기준</summary>
           <p>
-            12시간 동안 선박별 접안 예정 시간이 겹친 만큼 더해 12로 나눕니다. 평균 2척 이상은 높음, 1척
-            이상은 보통입니다. 모든 항차의 물량이 있으면 각 선박의 물량을 접안 시간에 비례해 나눕니다.
-            시간당 90개 초과는 높음, 50개 초과는 최소 보통입니다. 물량 0은 미확정으로 보고 시간만
-            사용합니다.
+            KIT 공개 일정은 컨테이너 터미널의 계획입니다. 제품부두의 입항 기록과 별개이며, 근무표는
+            가상입니다. 휴게 교대 확인 인원은 집중·기상 구간에 휴게가 예정된 검수원 중 지원자나 결과가
+            기록되지 않은 인원입니다. 12시간 동안 선박별 접안 예정 시간이 겹친 만큼 더해 12로 나눕니다.
+            평균 2척 이상은 높음, 1척 이상은 보통입니다. 모든 항차의 물량이 있으면 각 선박의 물량을 접안
+            시간에 비례해 나눕니다. 시간당 90개 초과는 높음, 50개 초과는 최소 보통입니다. 물량 0은
+            미확정으로 보고 시간만 사용합니다.
           </p>
           <p>
             선박이 없거나 출항 시각이 빠지면 확인 필요로 표시합니다. 접안 중 시간당 비 1mm 이상, 바람
@@ -335,40 +356,58 @@ export function PortBoard() {
         <div>
           <h3>
             {label(kind)} ·{' '}
-            {s.grade !== '확인 필요'
-              ? clockAt(peak.at) + '–' + clockAt(peakEnd) + ' 접안 집중'
+            {s.peaks.length
+              ? '접안 집중 ' + s.peaks.map(rangeLabel).join(' / ')
               : '접안 일정을 확인하세요'}
           </h3>
-          <p>
-            {s.grade !== '확인 필요'
-              ? '평균 ' + peak.value.toFixed(1) + '척이 겹칩니다. 호출을 대신 받을 인원을 확인하세요.'
-              : '조회 가능한 접안 시간이 부족합니다.'}
-          </p>
-          {s.flags.length > 0 && (
-            <p className="pwFlag">
-              {s.attention.map((h) => clockAt(h.at) + ' ' + h.flags.join('·')).join(' / ')} 예보 · 현장
-              재확인
+          {s.peaks.length > 0 ? (
+            <p>
+              시간당 최대 평균 {countLabel(s.peak.value)} ·{' '}
+              {s.peaks.length > 1 ? '긴 구간부터 표시 · ' : ''}휴게와 겹치면 호출 담당을 확인하세요.
             </p>
+          ) : (
+            <p>조회 가능한 접안 시간이 부족합니다. 터미널 원문을 확인하세요.</p>
+          )}
+          {!!s.weatherPeriods.length && (
+            <p className="pwFlag">
+              {s.weatherPeriods.map((x) => rangeLabel(x) + ' ' + x.label).join(' / ')} 예보 · 현장 재확인
+            </p>
+          )}
+          {status && (
+            <div className="pwStatus">
+              <b>가상 {person?.group}조</b>
+              <span>집중·기상 구간에 교대 확인 필요 {status.gaps.length}명</span>
+              {!!(status.unconfirmed.length + status.waiting.length) && (
+                <span>
+                  수신 대기 {status.unconfirmed.length}명 · 인계 확인 {status.waiting.length}명
+                </span>
+              )}
+              {!!status.done.length && (
+                <span>
+                  기록 {status.done.length}건 · 부족 {status.short.length}건
+                  {status.short.length
+                    ? ' / ' + status.short.reduce((sum, x) => sum + 60 - (x.minutes ?? 0), 0) + '분'
+                    : ''}
+                </span>
+              )}
+            </div>
           )}
           {!pending && s.forecast.length < 12 && (
             <small>일부 예보를 불러오지 못했습니다. 기상 확인 표시가 제한됩니다.</small>
           )}
         </div>
-        <button
-          className="outline"
-          onClick={() => (person ? openWatchRoster(go, date, person.id) : go('guide'))}
-        >
+        <button className="outline" onClick={open}>
           {person ? person.group + '조 휴게 편성 보기 · 예시' : '교대 방법 보기'}
           <ArrowRight />
         </button>
       </section>
-      <details className="pwHourly">
+      <details className="pwHourly" open={hourly} onToggle={(e) => expand(e.currentTarget.open)}>
         <summary>{label(kind)} 시간별 접안·날씨 보기</summary>
         <div>
           {s.grid.map((h) => (
             <div key={h.at}>
               <b>{clockAt(h.at)}</b>
-              <span>{h.value.toFixed(1)}척</span>
+              <span>{countLabel(h.value)}</span>
               {h.wx ? (
                 <>
                   <span>{h.wx.temp}°C</span>
@@ -480,6 +519,7 @@ export function PortBoard() {
           게시 기준이며 선박 위치를 실시간 추적하지 않습니다.
         </small>
       </section>
+      <PortEvidence />
       <div className="pwSources">
         <span>선석·관측 수집 주기 약 2시간 · 예보는 조회 시 갱신</span>
         {[

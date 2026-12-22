@@ -128,6 +128,23 @@ export const shiftStudy = {
       ]
     }
   ],
+  "paired": {
+    "people": 38,
+    "groups": [
+      {
+        "label": "높음",
+        "burden": 28.6,
+        "delta": 0.7,
+        "count": 60
+      },
+      {
+        "label": "보통",
+        "burden": 24.4,
+        "delta": 0.4,
+        "count": 70
+      }
+    ]
+  },
   "weather": [
     {
       "label": "맑음",

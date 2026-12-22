@@ -44,7 +44,7 @@
 }
 .mgTabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: #e4ecf2;
   border-radius: 14px;
   padding: 5px;
@@ -74,7 +74,10 @@
 .mgShow2 #guide-2,
 .mgShow3 #guide-3,
 .mgShow4 #guide-4,
-.mgShow5 #guide-5 {
+.mgShow5 #guide-5,
+.mgShow6 #guide-6,
+.mgShow7 #guide-7,
+.mgShow8 #guide-8 {
   display: flex;
 }
 .mgMeta {
@@ -400,7 +403,7 @@
     gap: 14px;
   }
   .mgTabs {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
   .mgTabs button {
     font-size: 13px;
@@ -540,20 +543,202 @@
 }
 
 @media print {
-  #guide-4 {
+  #guide-7 {
     gap: 12px;
   }
-  #guide-4 .mgBody {
+  #guide-7 .mgBody {
     gap: 12px;
   }
-  #guide-4 .mgStat > div {
+  #guide-7 .mgStat > div {
     padding: 14px 20px;
     gap: 12px;
   }
-  #guide-2 {
+  #guide-5 {
     gap: 12px;
   }
-  #guide-2 .mgBody {
+  #guide-5 .mgBody {
     gap: 12px;
   }
+}
+
+.mgMap,
+.mgProcedure {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.mgMap > div,
+.mgProcedure > div {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  padding: 17px 20px;
+  border-radius: 13px;
+  background: #f0f6f8;
+}
+.mgMap strong,
+.mgProcedure b {
+  color: #006756;
+  font-size: 17px;
+}
+.mgMap p,
+.mgProcedure p {
+  font-size: 15px;
+}
+.mgMap .mgJump {
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 670;
+  margin-top: 3px;
+}
+.mgProcedure {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mgNight {
+  display: grid;
+  gap: 12px;
+  background: #112f46;
+  border-radius: 15px;
+  padding: 20px 24px;
+  color: #fff;
+}
+.mgChartTitle,
+.mgNightKey {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mgChartTitle span {
+  color: #ffc577;
+  font-size: 14px;
+}
+.mgHours {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+}
+.mgHours small {
+  color: #d9e5f3;
+}
+.mgHours div > span {
+  display: block;
+  color: #ffad4b;
+  height: 25px;
+}
+.mgHours > div > div {
+  height: 95px;
+  display: flex;
+  align-items: end;
+  background: #23475d;
+  border-radius: 6px;
+}
+.mgHours i {
+  background: #a6c9fa;
+  color: #102f47;
+  display: grid;
+  align-items: center;
+  width: 100%;
+  font-weight: 760;
+  font-style: normal;
+  border-radius: 6px;
+}
+.mgHours i[data-focus='true'] {
+  background: #6be0c8;
+}
+.mgNightKey {
+  border-top: 1px solid #467185;
+  padding-top: 12px;
+}
+.mgNightKey b {
+  color: #7fe6ce;
+}
+.mgTimeCompare {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+}
+.mgTimeCompare > div {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  font-size: 17px;
+  text-align: center;
+  color: #133c48;
+  border-radius: 11px;
+  overflow: hidden;
+}
+.mgTimeCompare b,
+.mgTimeCompare strong {
+  display: grid;
+  align-items: center;
+  background: #ffdaad;
+  padding: 15px 5px;
+}
+.mgTimeCompare strong {
+  background: #89e4cb;
+}
+.mgTimeCompare span {
+  font-size: 15px;
+  color: #415c72;
+}
+@media screen and (max-width: 780px) {
+  .mgMap,
+  .mgProcedure {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .mgMap > div,
+  .mgProcedure > div {
+    padding: 13px;
+  }
+  .mgHours {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .mgHours small {
+    font-size: 10px;
+  }
+  .mgHours > div > div {
+    height: 65px;
+  }
+  .mgNight {
+    padding: 15px 9px;
+  }
+  .mgTimeCompare > div {
+    font-size: 14px;
+  }
+  .mgNightKey {
+    font-size: 13px;
+  }
+  .mgHours i {
+    border-radius: 3px;
+  }
+}
+@media print {
+  #guide-1 {
+    gap: 12px;
+  }
+  #guide-1 .mgMap > div {
+    padding: 14px 18px;
+  }
+  #guide-7 .mgAction {
+    padding: 14px 18px;
+  }
+}
+.mgTimeCompare .mgTransfer {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  grid-column: 1/-1;
+}
+.mgTimeCompare .mgTransfer b {
+  position: absolute;
+  left: 25%;
+  transform: translateX(-50%);
+  background: none;
+  padding: 0;
+  color: #924a23;
 }

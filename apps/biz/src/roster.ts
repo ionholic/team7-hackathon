@@ -14,7 +14,17 @@ export const clocks = {
   N: { start: '20:00', end: '08:00' },
   OFF: { start: '00:00', end: '00:00' },
 } as const
-export const rosterMonths = ['2026-11', '2026-12', '2027-01']
+// 기존 시연 기간을 보존하고 실제 조회일 전후도 같은 가상 순환 규칙으로 표시한다.
+const todayKst = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)
+export const rosterMonths = [
+  ...new Set([
+    '2026-11',
+    '2026-12',
+    '2027-01',
+    ...[-31, 0, 31].map((n) => offsetDate(todayKst, n).slice(0, 7)),
+    ...[-2, 5].map((n) => offsetDate(todayKst, n).slice(0, 7)),
+  ]),
+].sort()
 export const workers = people.map(({ id, name }, i) => ({
   id,
   name,
@@ -49,6 +59,7 @@ export function nextWork(date: string, group: Group) {
   return d
 }
 export type Change = {
+  cover?: import('./rosterSupport.ts').Cover
   slot: number
   revision: number
   seen?: boolean
@@ -117,6 +128,7 @@ export function change(roster: Roster, date: string, id: string, action: Action)
     return roster
   const old = record(roster, date, p),
     pending = old.request?.state === '검토 중'
+  if (old.cover && action.kind !== '확인') return roster
   let value: Change
   if (action.kind === '확인') {
     if (old.seen) return roster

@@ -90,8 +90,16 @@ export function estimate(vessels: Vessel[], hours: Forecast[], date: string, typ
     const wx = p && next ? { ...p, rain: next.rain } : null
     return { at, value, wx, flags: value && wx ? weatherFlags(wx) : [] }
   })
-  const avg = grid.reduce((s, h) => s + h.value, 0) / 12
+  // 합산은 정수 밀리초로 처리해 정확히 한 척인 경우 경계에서 뒤집히지 않게 한다.
+  const avg = known.reduce((sum, v) => sum + overlap(v, start, end), 0) / (12 * hr)
   const peak = grid.reduce((a, h) => (a.value >= h.value ? a : h))
+  const periods =
+    peak.value > 0
+      ? mergePeriods(grid, (h) => (Math.abs(h.value - peak.value) < 1e-8 ? '접안 집중' : '')).sort(
+          (a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start,
+        )
+      : []
+  const weatherPeriods = mergePeriods(grid, (h) => h.flags.join('·'))
   const complete = known.length > 0 && calls.length === known.length && known.every((v) => !!v.boxes)
   const boxes = complete
     ? known.reduce(
@@ -99,7 +107,7 @@ export function estimate(vessels: Vessel[], hours: Forecast[], date: string, typ
         0,
       )
     : null
-  const perHour = boxes === null ? null : boxes / 12
+  const perHour = boxes === null ? null : Math.round((boxes / 12) * 1e8) / 1e8
   const grade =
     !known.length || calls.length !== known.length
       ? '확인 필요'
@@ -111,6 +119,77 @@ export function estimate(vessels: Vessel[], hours: Forecast[], date: string, typ
   const forecast = grid.flatMap((h) => (h.wx ? [h.wx] : []))
   const attention = grid.filter((h) => h.flags.length)
   const flags = [...new Set(attention.flatMap((h) => h.flags))]
-  return { type, start, end, grid, calls, avg, peak, perHour, grade, forecast, flags, attention }
+  const valid = grade !== '확인 필요'
+  const gradeBasis = !valid
+    ? calls.length
+      ? '출항 미정 · 등급 보류'
+      : '해당 구간 일정 없음'
+    : [
+        avg >= 2 ? '2척 이상' : avg >= 1 ? '1척 이상 2척 미만' : '1척 미만',
+        perHour === null
+          ? '시간만 적용'
+          : perHour > 90
+            ? '90개 초과'
+            : perHour > 50
+              ? '50개 초과'
+              : '50개 이하',
+      ].join(' · ')
+  return {
+    type,
+    start,
+    end,
+    grid,
+    calls,
+    avg,
+    peak,
+    peaks: valid ? periods : [],
+    weatherPeriods,
+    perHour,
+    grade,
+    gradeBasis,
+    forecast,
+    flags,
+    attention,
+  }
 }
 export type Estimate = ReturnType<typeof estimate>
+
+export type Period = { start: number; end: number; label: string }
+function mergePeriods<T extends { at: number }>(grid: T[], labelOf: (item: T) => string) {
+  const result: Period[] = []
+  for (const h of grid) {
+    const label = labelOf(h)
+    if (!label) continue
+    const last = result.at(-1)
+    if (last && last.end === h.at && last.label === label) last.end += hr
+    else result.push({ start: h.at, end: h.at + hr, label })
+  }
+  return result
+}
+export const rangeLabel = (p: Period) => clockAt(p.start) + '–' + clockAt(p.end)
+export function countLabel(x: number) {
+  // 작은 차이라도 반올림으로 1·2척의 분류 경계를 넘지 않게 한다.
+  for (const limit of [1, 2]) if (x < limit && Number(x.toFixed(2)) === limit) return limit + '척 미만'
+  return Number(x.toFixed(2)) + '척'
+}
+export function rateLabel(x: number) {
+  for (const limit of [50, 90]) if (x > limit && Number(x.toFixed(1)) === limit) return limit + '개 초과'
+  return Number(x.toFixed(1)) + '개'
+}
+export function watchInfo(s: Estimate, date: string, fetchedAt: string) {
+  return {
+    date,
+    type: s.type,
+    fetchedAt,
+    grade: s.grade,
+    peaks: s.peaks,
+    weather: s.weatherPeriods,
+    coverage: s.forecast.length,
+    slots: s.grid.map((h, i) => ({
+      i,
+      peak: s.peaks.some((p) => h.at >= p.start && h.at < p.end),
+      flags: h.flags,
+    })),
+  }
+}
+export type WatchInfo = ReturnType<typeof watchInfo>
