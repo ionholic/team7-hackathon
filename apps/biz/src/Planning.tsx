@@ -2,7 +2,7 @@ import './planner.css'
 import { gradeTasks } from './monthly.ts'
 import { SendDuty } from './SendDuty.tsx'
 import { waiting, sameShift } from './exchange.ts'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ArrowRight,
   CalendarCheck2,
@@ -38,9 +38,19 @@ const weekdays = '일월화수목금토'.split('')
 const span = (s: Sailing) => s.start + ' – ' + (s.end < s.start ? '익일 ' : '') + s.end
 export function Planner() {
   const { month, next, day, setDay, data, show, go } = useBiz()
+  const calendar = useRef<HTMLButtonElement>(null)
+  const detail = useRef<HTMLElement>(null)
+  function chooseDay(value: number, fromList = false) {
+    setDay(value)
+    if (fromList || window.matchMedia('(max-width: 900px)').matches) {
+      detail.current?.focus({ preventScroll: true })
+      detail.current?.scrollIntoView({ block: 'start' })
+    }
+  }
   const jobs = data.plans[next],
     actions = data.actions[next]
   const shift = jobs.filter((s) => dayNum(s.date) === day)
+  const needed = shift.filter((s) => !s.confirmed).reduce((n, s) => n + s.need, 0)
   const first = new Date(2026, next - 1, 1).getDay()
   const confirmed = jobs.filter((s) => s.confirmed).length
   return (
@@ -52,7 +62,7 @@ export function Planner() {
         <MonthSelectPlan />
         <button className="outline" onClick={() => go('roster')}>
           <CalendarCheck2 />
-          교대 근무표 보기
+          3조 교대 예시 보기
         </button>
         <button className="primary" onClick={() => show({ kind: 'import' })}>
           <FileUp />
@@ -72,6 +82,13 @@ export function Planner() {
             <progress aria-label="월간 배정 확정률" max={jobs.length || 1} value={confirmed} />
             <b>미확정 {jobs.length - confirmed}건</b>
           </div>
+          <button ref={calendar} className="selectedDay" onClick={() => chooseDay(day)}>
+            <b>
+              {next}월 {day}일
+            </b>
+            {shift.length === 0 ? '일정 없음' : needed ? '검수 ' + needed + '명 배정 필요' : '배정 완료'}
+            <ChevronRight />
+          </button>
           <div className="calendar">
             {weekdays.map((n) => (
               <small key={n}>{n}</small>
@@ -90,7 +107,7 @@ export function Planner() {
                   aria-pressed={i + 1 === day}
                   aria-label={next + '월 ' + (i + 1) + '일'}
                   aria-description={teams ? teams + '조 ' + (fixed ? '확정' : '미확정') : '일정 없음'}
-                  onClick={() => setDay(i + 1)}
+                  onClick={() => chooseDay(i + 1)}
                 >
                   <span>{i + 1}</span>
                   <span>{teams ? teams + '조' : '—'}</span>
@@ -100,7 +117,7 @@ export function Planner() {
               )
             })}
           </div>
-          <div className="row daykey">
+          <div className="row daykey wrap">
             <i />
             미확정
             <i className="fixed" />
@@ -109,12 +126,21 @@ export function Planner() {
             휴게 지원 배정
           </div>
         </section>
-        <section className="card panel planDay">
+        <section ref={detail} tabIndex={-1} aria-label="선택일 근무" className="card panel planDay">
           <div className="flex">
             <h2>
               {next}월 {day}일 ({weekdays[new Date(2026, next - 1, day).getDay()]})
             </h2>
             <span className="tag blue">근무 {shift.length}건</span>
+            <button
+              className="link backCalendar"
+              onClick={() => {
+                calendar.current?.focus({ preventScroll: true })
+                calendar.current?.scrollIntoView({ block: 'center' })
+              }}
+            >
+              달력 보기
+            </button>
           </div>
           {!shift.length && <p className="planEmpty">이날은 편성할 근무가 없습니다.</p>}
           {shift.map((s) => {
@@ -169,14 +195,24 @@ export function Planner() {
                     {person(a.cover).name} · 익일 02:00 – 03:00 지원
                   </div>
                 )}
-                <button className="outline" onClick={() => show({ kind: 'assign', id: keyOf(s) })}>
+                <button
+                  className={s.confirmed ? 'outline' : 'primary'}
+                  onClick={() => show({ kind: 'assign', id: keyOf(s) })}
+                >
                   <UserRoundCheck />
-                  {s.confirmed ? '배정 수정' : '검수 인원 편성'}
+                  {s.confirmed ? '배정 수정' : '검수 ' + s.need + '명 배정'}
                 </button>
                 {s.start >= '18:00' && s.end < s.start && s.end >= '03:00' && (
-                  <button className="primary" onClick={() => show({ kind: 'action', id: keyOf(s) })}>
+                  <button
+                    className={s.confirmed && !a ? 'primary' : 'outline'}
+                    onClick={() => show({ kind: 'action', id: keyOf(s) })}
+                  >
                     <Coffee />
-                    {a ? '휴게 지원 수정' : '휴게 지원 편성'}
+                    {a
+                      ? '휴게 지원 수정'
+                      : s.confirmed
+                        ? '휴게 지원 편성'
+                        : '검수와 휴게 지원 함께 편성'}
                   </button>
                 )}
               </article>
@@ -192,7 +228,7 @@ export function Planner() {
             개선 기록 {actions.length}건<ChevronRight />
           </button>
         </div>
-        <div className="scroll listScroll">
+        <div className="scroll listScroll heavyJobs">
           <table>
             <thead>
               <tr>
@@ -216,7 +252,7 @@ export function Planner() {
                       <td>
                         {s.team}조 · {span(s)}
                       </td>
-                      <td>
+                      <td data-label="배정 / 필요">
                         {s.crew.length} / {s.need}명
                       </td>
                       <td>
@@ -226,13 +262,12 @@ export function Planner() {
                       <td>
                         <Status kind={s.confirmed ? '확정' : '미확정'} />
                       </td>
-                      <td>{support ? person(support.cover).name : '미배정'}</td>
+                      <td data-label="휴게 지원">{support ? person(support.cover).name : '미배정'}</td>
                       <td>
                         <button
                           className="link"
                           onClick={() => {
-                            setDay(dayNum(s.date))
-                            window.scrollTo(0, 0)
+                            chooseDay(dayNum(s.date), true)
                           }}
                         >
                           해당일 보기
@@ -498,7 +533,11 @@ function AssignmentForm({ job, support }: { job: Sailing; support: boolean }) {
           }
           onClick={submit}
         >
-          {support ? '배정 및 조치 저장' : '배정 확정'}
+          {support
+            ? job.confirmed
+              ? '휴게 지원 및 조치 저장'
+              : '검수 ' + crew.length + '명과 휴게 지원 확정'
+            : '배정 확정'}
         </button>
       </SheetActions>
     </Dialog>

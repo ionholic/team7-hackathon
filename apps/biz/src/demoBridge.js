@@ -1,6 +1,6 @@
 // Shared demo transport. Only a publishable key and fictional shift commands are sent.
 const rpc = 'https://qvhaikojlfpzzmcaucke.supabase.co/rest/v1/rpc/swimpyo_demo'
-const apikey = 'sb_publishable_KQigfDyn3-yYCzYk8lq0Yw_vmy2oL5L'
+export const apikey = 'sb_publishable_KQigfDyn3-yYCzYk8lq0Yw_vmy2oL5L'
 
 // The two origins have separate sessionStorage. No personal app store or roster is read.
 const messages = {

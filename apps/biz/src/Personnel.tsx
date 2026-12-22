@@ -1,7 +1,8 @@
+import { ChangeEntry } from './ShiftChange.tsx'
 import { WorkEvidence } from './Monthly.tsx'
 import { ChangeList } from './Exchange.tsx'
 import { handover, shipLabel, shiftEnd } from './operations.ts'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, History, Search } from 'lucide-react'
 import {
   type Decision,
@@ -28,6 +29,9 @@ export function Workers() {
   const [filter, setFilter] = useState(selectedTeam),
     [q, setQ] = useState(''),
     [sort, setSort] = useState('id')
+  const [page, setPage] = useState(0)
+  const table = useRef<HTMLDivElement>(null)
+  const pageSize = 10
   const rows = people
     .filter((p) => (!filter || filter === p.team) && (p.name + p.id).includes(q.trim().toUpperCase()))
     .map((p) => ({ ...p, ...staffSummary(logs, p.id) }))
@@ -38,6 +42,26 @@ export function Workers() {
         ? b.lost - a.lost
         : a.id.localeCompare(b.id),
   )
+  const last = Math.max(0, Math.ceil(rows.length / pageSize) - 1)
+  const current = Math.min(last, page)
+  function changePage(value: number) {
+    setPage(value)
+    table.current?.scrollIntoView({ block: 'start' })
+    table.current?.focus({ preventScroll: true })
+  }
+  const pager = last > 0 && (
+    <div className="staffPager">
+      <button className="outline" onClick={() => changePage(current - 1)} disabled={!current}>
+        이전
+      </button>
+      <span aria-live="polite">
+        {current * pageSize + 1}–{Math.min(rows.length, (current + 1) * pageSize)} / {rows.length}명
+      </span>
+      <button className="outline" onClick={() => changePage(current + 1)} disabled={current === last}>
+        다음
+      </button>
+    </div>
+  )
   return (
     <>
       <Head
@@ -46,7 +70,7 @@ export function Workers() {
       >
         <MonthSelect />
       </Head>
-      <section className="card panel">
+      <section className="card panel staffRecords">
         <div className="flex wrap">
           <h2>검수원 {rows.length}명</h2>
           <div className="row wrap">
@@ -57,10 +81,20 @@ export function Workers() {
                 aria-label="검수원 검색"
                 placeholder="이름, 사번 검색"
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setPage(0)
+                  setQ(e.target.value)
+                }}
               />
             </label>
-            <select aria-label="근무조" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <select
+              aria-label="근무조"
+              value={filter}
+              onChange={(e) => {
+                setPage(0)
+                setFilter(e.target.value)
+              }}
+            >
               <option value="">전체 근무조</option>
               {teams.map((t) => (
                 <option key={t} value={t}>
@@ -68,7 +102,14 @@ export function Workers() {
                 </option>
               ))}
             </select>
-            <select aria-label="정렬" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <select
+              aria-label="정렬"
+              value={sort}
+              onChange={(e) => {
+                setPage(0)
+                setSort(e.target.value)
+              }}
+            >
               <option value="id">사번순</option>
               <option value="actual">누적 업무 부담순</option>
               <option value="lost">휴게 누락순</option>
@@ -81,7 +122,8 @@ export function Workers() {
           <b>4–5점</b>
           <span>· 개인 피로 응답 비공개</span>
         </div>
-        <div className="scroll">
+        {pager}
+        <div className="scroll" ref={table} tabIndex={-1} role="region" aria-label="검수원별 근무 기록">
           <table className="personTable">
             <thead>
               <tr>
@@ -100,16 +142,20 @@ export function Workers() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((p) => (
-                <tr key={p.id} onClick={() => show({ kind: 'worker', id: p.id })}>
+              {rows.map((p, i) => (
+                <tr
+                  data-offpage={Math.floor(i / pageSize) !== current}
+                  key={p.id}
+                  onClick={() => show({ kind: 'worker', id: p.id })}
+                >
                   <td>
                     <button>
                       <Persona {...p} />
                     </button>
                   </td>
-                  <td>{p.rows.length}회</td>
-                  <td>{duration(p.minutes)}</td>
-                  <td>
+                  <td data-label="야간">{p.rows.length}회</td>
+                  <td data-label="실작업">{duration(p.minutes)}</td>
+                  <td data-label="고강도">
                     <div className="jobTicks" aria-label={'실제 고강도 ' + p.high + '회'}>
                       {p.rows.map((e) => (
                         <span
@@ -123,11 +169,13 @@ export function Workers() {
                     </div>
                     {p.high} / {p.rows.length}회
                   </td>
-                  <td>
+                  <td data-label="부담 · 예상 → 실제">
                     {num(p.expected)} → <b>{num(p.actual)}</b>
                   </td>
-                  <td>{p.late}건</td>
-                  <td className={p.lost ? 'warn' : ''}>{p.lost}건</td>
+                  <td data-label="휴게 지연">{p.late}건</td>
+                  <td data-label="휴게 누락" className={p.lost ? 'warn' : ''}>
+                    {p.lost}건
+                  </td>
                   <td>
                     <ChevronRight size={16} />
                   </td>
@@ -136,6 +184,7 @@ export function Workers() {
             </tbody>
           </table>
         </div>
+        {pager}
         {!rows.length && <div className="empty">일치하는 검수원이 없습니다.</div>}
         <Rule>
           {month}월 누적 업무 부담은 작업시간과 강도의 곱을 합친 점·시간입니다. 고강도는 실제 강도
@@ -337,11 +386,12 @@ export function Inbox() {
   return (
     <>
       <Head
-        title="근무 조정·정정"
+        title="교체·근태 정정"
         caption="교체와 휴게 요청은 전체 일정, 근태 정정은 선택한 월 기준입니다."
       >
         <MonthSelect />
       </Head>
+      <ChangeEntry />
       <ChangeList />
       <section className="card panel">
         <h2>

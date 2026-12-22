@@ -1,8 +1,11 @@
+import { ChangeEntry } from './ShiftChange.tsx'
 import { ConditionStudy } from './ConditionStudy.tsx'
 import { PairedPanel } from './PortEvidence.tsx'
 import { FlowEntry } from './flow/Flow.tsx'
 import { useState } from 'react'
 import {
+  CalendarDays,
+  ClipboardList,
   ArrowRight,
   ChevronRight,
   ChartNoAxesColumnIncreasing,
@@ -304,7 +307,10 @@ function Pending() {
   )
 }
 export function Dashboard() {
-  const { month, logs, show, go } = useBiz()
+  const { month, next, data, logs, show, go } = useBiz()
+  const { live } = useLink()
+  const pending = pendingTotal(month, data, live.requested && !live.cover)
+  const remaining = data.plans[next].filter((job) => !job.confirmed).length
   const r = report(month, logs)
   return (
     <>
@@ -321,6 +327,43 @@ export function Dashboard() {
           월간 보고서
         </button>
       </Head>
+      <ChangeEntry />
+      <section className="workLinks" aria-label="주요 업무">
+        <button className="card" onClick={() => go('inbox')}>
+          <span className="workIcon">
+            <ClipboardList />
+          </span>
+          <span>
+            <small>교체·근태 정정</small>
+            <strong>
+              검토 대기 <b>{pending}건</b>
+            </strong>
+          </span>
+          <ChevronRight />
+        </button>
+        <button className="card" onClick={() => go('plan')}>
+          <span className="workIcon">
+            <CalendarDays />
+          </span>
+          <span>
+            <small>{next}월 근무 편성</small>
+            <strong>
+              미확정 <b>{remaining}건</b>
+            </strong>
+          </span>
+          <ChevronRight />
+        </button>
+        <button className="card" onClick={() => go('port')}>
+          <span className="workIcon">
+            <Ship />
+          </span>
+          <span>
+            <small>광양항 KIT · 공개 자료</small>
+            <strong>선박 현황</strong>
+          </span>
+          <ChevronRight />
+        </button>
+      </section>
       <ConditionStudy month={month} />
       <FlowEntry note="입항 전 준비와 출항 후 서류, 검수 분담 비교" />
       <div className="monthlyNav flex wrap">
@@ -397,7 +440,7 @@ export function Analysis() {
   return (
     <>
       <Head
-        title="피로·휴게 분석"
+        title="작업 강도와 피로"
         caption={
           range(month) + ' · 가상 응답 · 예상 작업 강도별 집계 · 개인별 수면과 반응 기록은 비공개'
         }
@@ -438,7 +481,7 @@ export function Analysis() {
             <ChevronRight />
           </button>
         </div>
-        <div className="scroll">
+        <div className="scroll wideReport" role="region" aria-label="강도별 집계" tabIndex={0}>
           <table>
             <thead>
               <tr>

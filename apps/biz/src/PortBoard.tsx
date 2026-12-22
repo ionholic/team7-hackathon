@@ -376,6 +376,19 @@ export function PortBoard() {
             </label>
           </div>
         </div>
+        {!all && s.calls.length > 0 && (
+          <div className="shiftBrief">
+            <b>
+              {label(kind)} 예상 강도 · {s.grade}
+            </b>
+            {s.peaks.length > 0 && (
+              <span>
+                접안 집중 {rangeLabel(s.peaks[0])}
+                {s.peaks.length > 1 ? ' 외 ' + (s.peaks.length - 1) + '구간' : ''}
+              </span>
+            )}
+          </div>
+        )}
         <div className="pwStates" role="group" aria-label="수집 시 상태 필터">
           {['전체', '접안 중', '예정', '출항 완료', '미확인'].map((key) => {
             const count =
@@ -422,7 +435,7 @@ export function PortBoard() {
                 <em>총물량 </em>
                 {v.boxes ? v.boxes.toLocaleString() + '개' : '미확정'}
               </span>
-              <span>
+              <span className="shipState">
                 <b data-state={v.status || '미확인'}>{v.status || '미확인'}</b>
               </span>
             </div>
