@@ -20,6 +20,7 @@ import {
   Moon,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
   UsersRound,
   X,
 } from 'lucide-react'
@@ -51,11 +52,13 @@ import './monthly.css'
 import { RosterView } from './RosterView.tsx'
 import './roster.css'
 import './weatherLab.css'
+import { WorkerTest } from './WorkerTest.tsx'
 import { personalUrl } from './appLinks.ts'
 
 const storage = 'swimpyo.biz.demo.v1'
 const links = [
   { key: 'home', name: '월간 대시보드', icon: LayoutDashboard },
+  { key: 'worker-test', name: '근로자 연동 테스트', icon: Smartphone },
   { key: 'analysis', name: '작업 강도와 피로', icon: ChartColumnIncreasing },
   { key: 'compare', name: '편성안 비교', icon: GitCompareArrows },
   { key: 'record', name: '개선 기록', icon: ClipboardCheck },
@@ -78,6 +81,8 @@ function initial() {
 }
 function Content({ page }: { page: Page }) {
   switch (page) {
+    case 'worker-test':
+      return <WorkerTest />
     case 'compare':
       return <Compare />
     case 'roster':
@@ -303,7 +308,7 @@ function App() {
                 {links.map(({ key, name, icon: Icon }, i) => (
                   <div key={key}>
                     {i === 0 && <small>운영 분석</small>}
-                    {i === 4 && <small>근무 관리</small>}
+                    {key === 'flow' && <small>근무 관리</small>}
                     <button
                       aria-current={
                         key === page ||
@@ -387,7 +392,7 @@ function App() {
                   </span>
                 </div>
                 <div className="row">
-                  {page !== 'port' && page !== 'guide' && (
+                  {page !== 'port' && page !== 'guide' && page !== 'worker-test' && (
                     <button className="startDemo" onClick={() => go(page === 'lab' ? 'port' : 'stage')}>
                       <CirclePlay /> {page === 'lab' ? '선박과 날씨' : '기상·근무 시연'}
                     </button>
