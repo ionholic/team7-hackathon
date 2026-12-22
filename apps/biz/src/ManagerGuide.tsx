@@ -186,6 +186,23 @@ export function ManagerGuide() {
           </a>
         </div>
       </div>
+      <details className="mgVideos">
+        <summary>영상 자료 보기 <span>관리자 해설과 전체 시연 영상</span></summary>
+        <div className="mgVideoContent">
+          <video controls preload="metadata" poster="./videos/assets/manager.jpg" aria-label="관리자 해설 영상">
+            <source src="./videos/manager.mp4" type="video/mp4" />
+            <track kind="captions" src="./videos/manager.vtt" srcLang="ko" label="한국어" default />
+            이 브라우저에서 영상을 재생할 수 없습니다.
+          </video>
+          <div>
+            <h2>무전 인수와 검수 분담, 언제 쓸까?</h2>
+            <p>관리자의 업무 조정과 인계 판단을 가상 사례로 살펴봅니다. 약 1분 43초 · 한국어 자막 제공</p>
+            <a href="./videos/#manager" target="_blank" rel="noreferrer">관리자 영상과 대본 보기 ↗</a>
+            <a href="./videos/#full" target="_blank" rel="noreferrer">전체 시연 영상 보기 ↗</a>
+            <a href="./videos/" target="_blank" rel="noreferrer">모든 영상 자료 보기 ↗</a>
+          </div>
+        </div>
+      </details>
       <div className="mgTabs">
         {chapters.map((c, i) => (
           <button key={c} aria-pressed={i === index} onClick={() => open(i)}>
