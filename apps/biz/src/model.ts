@@ -237,7 +237,7 @@ export type Sailing = {
 export const keyOf = (s: Sailing) => s.code.toUpperCase() + '-' + s.voyage.toUpperCase()
 export const minute = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
 export const dayNum = (s: string) => Number(s.slice(-2))
-function interval(s: Sailing) {
+export function interval(s: Sailing) {
   const start = Date.parse(s.date) / 60000 + minute(s.start)
   const duration = (minute(s.end) - minute(s.start) + 1440) % 1440
   return [start, start + duration]
@@ -316,7 +316,8 @@ export type Action = {
   note: string
   done: boolean
 }
-export type Decision = { status: '승인' | '반려'; reason: string }
+export type Decision = { status: '승인' | '반려'; reason: string; at?: string; before?: Edit }
+export type ReviewNote = { reason: string; at: string }
 export type Ticket = {
   requestId: string
   log: Entry
@@ -336,6 +337,7 @@ export type Store = {
   roster?: import('./roster.ts').Roster
   exchanges?: import('./exchange.ts').Exchange[]
   edits: Record<string, Edit>
+  holds?: Record<string, ReviewNote>
   decisions: Record<string, Decision>
   plans: Record<number, Sailing[]>
   actions: Record<number, Action[]>
@@ -428,11 +430,34 @@ export function requests(month: Month, data?: Store): Ticket[] {
   return ticket?.log.month === month ? [ticket, ...seeded] : seeded
 }
 
+export function holdReview(data: Store, id: string, reason: string): Store {
+  if (!reason.trim() || data.decisions[id]) return data
+  return {
+    ...data,
+    holds: { ...data.holds, [id]: { reason: reason.trim(), at: new Date().toISOString() } },
+  }
+}
+
+export function correctionReview(data: Store, q: Ticket) {
+  const e = q.log
+  const { first, actual, memo } = data.edits[e.id] ?? e
+  const before = { first, actual, memo }
+  const current = { ...e, ...before }
+  const after = { ...current, ...q.proposal }
+  const same = first === after.first && actual === after.actual
+  const stale = first !== e.first || actual !== e.actual || memo !== e.memo
+  return { before, current, after, same, stale }
+}
+
 export function decide(data: Store, q: Ticket, status: Decision['status'], reason: string): Store {
-  if (data.decisions[q.requestId] || (status === '반려' && !reason.trim())) return data
-  const memo = reason.trim() || q.memo || '현장 일지와 대조 완료'
-  const edits = status === '승인' ? { ...data.edits, [q.log.id]: { ...q.proposal, memo } } : data.edits
-  return { ...data, edits, decisions: { ...data.decisions, [q.requestId]: { status, reason: memo } } }
+  if (data.decisions[q.requestId] || !reason.trim()) return data
+  const { before, stale, same } = correctionReview(data, q)
+  if (status === '승인' && (stale || same)) return data
+  const decision = { status, reason: reason.trim(), before, at: new Date().toISOString() }
+  // 현장 메모와 관리자 판단은 별도로 보존한다.
+  const edits =
+    status === '승인' ? { ...data.edits, [q.log.id]: { ...q.proposal, memo: before.memo } } : data.edits
+  return { ...data, edits, decisions: { ...data.decisions, [q.requestId]: decision } }
 }
 
 export const trainingLog = '2026-04-04_GM023'
@@ -485,13 +510,17 @@ export function restartDemo(data: Store): Store {
     const current = data.edits[ticket.log.id]
     if (
       decision?.status === '승인' &&
-      current?.memo === decision.reason &&
+      current?.memo === (decision.before?.memo ?? decision.reason) &&
       current.first === ticket.proposal.first &&
       current.actual === ticket.proposal.actual
     ) {
       rest.edits = { ...data.edits }
       if (priorEdit) rest.edits[ticket.log.id] = priorEdit
       else delete rest.edits[ticket.log.id]
+    }
+    if (data.holds) {
+      rest.holds = { ...data.holds }
+      delete rest.holds[ticket.requestId]
     }
     rest.decisions = { ...data.decisions }
     delete rest.decisions[ticket.requestId]
@@ -513,5 +542,7 @@ export function resetDemoProgress(data: Store): Store {
   const ids = new Set([4, 5].flatMap((month) => requests(month as Month, data).map((q) => q.requestId)))
   const decisions = Object.fromEntries(Object.entries(data.decisions).filter(([id]) => !ids.has(id)))
   const { demo: _demo, ...saved } = data
+  if (data.holds)
+    saved.holds = Object.fromEntries(Object.entries(data.holds).filter(([id]) => !ids.has(id)))
   return { ...saved, decisions }
 }

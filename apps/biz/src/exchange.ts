@@ -1,4 +1,5 @@
 import {
+  interval,
   keyOf,
   people,
   overlap,
@@ -29,6 +30,8 @@ export type Exchange = {
   vessel: string
   cause: (typeof causes)[number]
   state: '검토 중' | '철회' | '승인' | '반려'
+  review?: string
+  reviewedAt?: string
   replacement?: string
   reason?: (typeof declines)[number]
 }
@@ -90,8 +93,29 @@ export function substitutes(d: Store, x: Exchange) {
       (a, b) => a.shifts - b.shifts || a.high - b.high || a.load - b.load || a.id.localeCompare(b.id),
     )
 }
+export function nearbyDuties(d: Store, job: Sailing, id: string) {
+  const [start, end] = interval(job)
+  const duties = [
+    ...Object.values(d.plans)
+      .flat()
+      .filter((s) => s.confirmed && s.crew.includes(id) && s !== job),
+    ...Object.values(d.actions)
+      .flat()
+      .filter((a) => a.cover === id)
+      .map((a) => relief(a.date)),
+  ]
+  const gaps = duties.map((s) => {
+    const [from, to] = interval(s)
+    return { s, before: start - to, after: from - end }
+  })
+  return {
+    previous: gaps.filter((g) => g.before >= 0).sort((a, b) => a.before - b.before)[0],
+    next: gaps.filter((g) => g.after >= 0).sort((a, b) => a.after - b.after)[0],
+    conflicts: duties.filter((s) => overlap(s, job)),
+  }
+}
 type Result =
-  | { state: '승인'; replacement: string }
+  | { state: '승인'; replacement: string; review: string }
   | { state: '반려'; reason: (typeof declines)[number] }
   | { state: '철회' }
 export function resolveExchange(d: Store, id: string, result: Result): Store {
@@ -101,12 +125,22 @@ export function resolveExchange(d: Store, id: string, result: Result): Store {
   if (!job) return d
   let plans = d.plans
   if (result.state === '승인') {
-    if (job.crew.length !== job.need || !substitutes(d, x).some((p) => p.id === result.replacement))
+    if (
+      !result.review?.trim() ||
+      job.crew.length !== job.need ||
+      !substitutes(d, x).some((p) => p.id === result.replacement)
+    )
       return d
     const crew = job.crew.map((code) => (code === x.staff ? result.replacement : code))
     if (new Set(crew).size !== job.need) return d
     plans = { ...plans, [x.month]: plans[x.month].map((s) => (s === job ? { ...job, crew } : s)) }
   }
   if (result.state === '반려' && !declines.includes(result.reason)) return d
-  return { ...d, plans, exchanges: d.exchanges!.map((row) => (row === x ? { ...x, ...result } : row)) }
+  return {
+    ...d,
+    plans,
+    exchanges: d.exchanges!.map((row) =>
+      row === x ? { ...x, ...result, reviewedAt: new Date().toISOString() } : row,
+    ),
+  }
 }

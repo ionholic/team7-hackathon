@@ -150,7 +150,8 @@ test('동일 요청함에서 정정 검토, 한 번 승인, 180건 유지, 재�
   const rejected = decide(pending, q, '반려', '현장 일지 재확인')
   assert.deepEqual(rejected.edits, {})
   assert.deepEqual(restartDemo(rejected), base)
-  const approved = decide(pending, q, '승인', '')
+  assert.equal(decide(pending, q, '승인', '  '), pending)
+  const approved = decide(pending, q, '승인', '작업 일지 대조')
   assert.equal(decide(approved, q, '반려', '이중 처리'), approved)
   const list = records(4, approved.edits)
   const corrected = list.find((e) => e.id === trainingLog)
@@ -194,7 +195,7 @@ test('시연 진행 초기화는 예시 요청을 다시 열고 저장된 기록
   data.decisions[sample.requestId] = { status: '승인', reason: '연습' }
   data.decisions['unrelated'] = { status: '승인', reason: '보존' }
   data.edits[trainingLog] = { first: 225, actual: 4, memo: '저장 기록' }
-  data.roster = { '2026-05': { 'GM001': { '2026-05-01': { type: 'N' } } } }
+  data.roster = { '2026-05': { GM001: { '2026-05-01': { type: 'N' } } } }
   const input = { ...data, demo: { job: aprilAssignment() } }
   const result = resetDemoProgress(input)
   assert.equal(result.decisions[sample.requestId], undefined)

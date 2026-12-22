@@ -1,3 +1,4 @@
+import { CorrectionEvidence, HoldNote, reviewTime } from './ReviewEvidence.tsx'
 import { ChangeEntry } from './ShiftChange.tsx'
 import { WorkEvidence } from './Monthly.tsx'
 import { ChangeList } from './Exchange.tsx'
@@ -8,6 +9,8 @@ import {
   type Decision,
   type Ticket,
   decide,
+  correctionReview,
+  holdReview,
   type Entry,
   burden,
   cargo,
@@ -409,6 +412,9 @@ export function Inbox() {
                 {month}월 {q.log.day}일　{q.field} · <ChangeText ticket={q} />
               </h3>
               <p>{q.memo}</p>
+              {!d && data.holds?.[q.requestId] && (
+                <p className="rv-warn">보류 중 · {data.holds[q.requestId].reason}</p>
+              )}
               {d && <p className="muted">처리 사유　{d.reason}</p>}
               <button className="link" onClick={() => show({ kind: 'request', id: q.requestId })}>
                 {d ? '처리 내용' : '요청 검토'}
@@ -427,6 +433,10 @@ export function Correction({ id }: { id: string }) {
     e = q.log
   const [reason, setReason] = useState(''),
     d = data.decisions[id]
+  const [checked, check] = useState(false)
+  const review = correctionReview(data, q)
+  const current = d ? { ...e, ...d.before } : review.current
+  const blocked = review.stale || review.same
   function process(status: Decision['status']) {
     save(
       decide(data, q, status, reason),
@@ -434,7 +444,7 @@ export function Correction({ id }: { id: string }) {
     )
   }
   return (
-    <Dialog title="근태 정정 검토">
+    <Dialog title="근태 정정 검토" wide>
       <div className="body">
         <div className="flex">
           <Persona {...person(e.staff)} />
@@ -443,32 +453,50 @@ export function Correction({ id }: { id: string }) {
         <h3>
           {month}월 {e.day}일 야간 · {shipName(e)}
         </h3>
-        <p>{q.memo}</p>
         <div className="notice">
           <b>
-            {q.field}　<ChangeText ticket={q} />
+            요청 · {q.field}　<ChangeText ticket={q} />
           </b>
-          <p>
-            업무 부담　{num(burden(e))} → {num(burden({ ...e, ...q.proposal }))}점·시간
-          </p>
+          <p>{q.memo}</p>
         </div>
+        <HoldNote note={data.holds?.[id]} />
+        <CorrectionEvidence ticket={q} current={current} />
         {d ? (
-          <p>
-            <History size={15} /> {d.reason}
-          </p>
+          <div className="rv-result">
+            <History size={15} /> {d.status} · {d.at ? reviewTime(d.at) : '이전 처리 기록'}
+            <p>{d.reason}</p>
+          </div>
         ) : (
-          <label>
-            처리 사유
-            <input
-              value={reason}
-              placeholder="비워 두면 요청 내용을 기록합니다"
-              maxLength={90}
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <small>반려할 때는 사유가 필요합니다.</small>
-          </label>
+          <>
+            {blocked && (
+              <p className="rv-warn" role="alert">
+                {review.same
+                  ? '요청값이 이미 기록되어 있습니다.'
+                  : '요청 당시와 현재 근무 기록이 다릅니다.'}{' '}
+                기존 기록 보호를 위해 승인을 중지했습니다. 보류하거나 반려하세요.
+              </p>
+            )}
+            <label>
+              판단 근거 또는 보류 사유
+              <input
+                value={reason}
+                placeholder="대조한 자료와 판단 이유를 작성하세요"
+                maxLength={160}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            {!blocked && (
+              <label className="rv-check">
+                <input type="checkbox" checked={checked} onChange={(e) => check(e.target.checked)} />
+                현장 기록과 요청 내용을 대조하고 변경 범위를 확인했습니다.
+              </label>
+            )}
+            <Rule>
+              승인하면 이 근무 한 건만 변경합니다. 보류는 사유를 저장하고 검토 대기로 남깁니다. 반려 시
+              기존 기록을 유지합니다.
+            </Rule>
+          </>
         )}
-        <Rule>승인 시 기존 근무를 한 번만 수정합니다. 개인 앱의 요청과 회신은 시연용입니다.</Rule>
       </div>
       {d ? (
         <footer className="actions">
@@ -478,10 +506,23 @@ export function Correction({ id }: { id: string }) {
         </footer>
       ) : (
         <SheetActions>
+          <button
+            className="outline rv-hold"
+            disabled={!reason.trim()}
+            onClick={() =>
+              save(holdReview(data, id, reason), '기존 기록을 유지하고 검토를 보류했습니다.')
+            }
+          >
+            보류
+          </button>
           <button className="outline warn" disabled={!reason.trim()} onClick={() => process('반려')}>
             반려
           </button>
-          <button className="primary" onClick={() => process('승인')}>
+          <button
+            className="primary"
+            disabled={blocked || !reason.trim() || !checked}
+            onClick={() => process('승인')}
+          >
             <Check />
             승인 후 반영
           </button>
