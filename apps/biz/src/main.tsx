@@ -27,7 +27,7 @@ import {
 import { Flow } from './flow/Flow.tsx'
 import { ScheduleBoard, Intensity } from './Monthly.tsx'
 import { ReviewExchange, pendingTotal } from './Exchange.tsx'
-import { empty, records, type Month, type Store } from './model.ts'
+import { empty, records, resetDemoProgress, type Month, type Store } from './model.ts'
 import { Actions, Assign, Planner } from './Planning.tsx'
 import { Help, Dashboard, Analysis } from './Overview.tsx'
 import { Workers, Worker, Log, Inbox, Correction } from './Personnel.tsx'
@@ -46,7 +46,7 @@ import { PortLab, Formula } from './PortLab.tsx'
 import { MyShift } from './MyShift.tsx'
 import { HistoryPage } from './History.tsx'
 import { LinkState, useDispatchState } from './link.tsx'
-import { initialDispatch } from './operations.ts'
+import { reviseDispatch } from './operations.ts'
 import './portLab.css'
 import './monthly.css'
 import { RosterView } from './RosterView.tsx'
@@ -142,9 +142,9 @@ function Panel({ m, reset }: { m: Modal; reset: () => void }) {
         <Dialog title="시연 초기화">
           <div className="body">
             <p>
-              이 브라우저에서 편집한 선박 일정, 배정, 근무 기록 및 개선 조치를 모두 초기 상태로
-              되돌릴까요? 선박 시뮬레이션도 초기화합니다. 근로자 수면·피로 기록은 개인 화면에서
-              복원하세요.
+              시연에서 처리한 예시 요청과 교대 진행 상태를 다시 시작할까요? 저장된 선박 일정,
+              근무표, 근무 기록과 개선 조치는 유지합니다. 선택한 시뮬레이션 조건도 유지합니다.
+              근로자 연동 테스트는 해당 화면에서 별도로 종료해 주세요.
             </p>
           </div>
           <SheetActions>
@@ -439,9 +439,8 @@ function App() {
             key={modal.kind}
             m={modal}
             reset={() => {
-              changeMonth(4)
-              link.send(initialDispatch(), '')
-              save(empty(), '시연 데이터를 초기화했습니다.')
+              link.send(reviseDispatch(link.live, link.live.conditions), '')
+              save(resetDemoProgress(data), '시연의 요청과 교대 진행 상태를 다시 시작했습니다.')
               go('home')
             }}
           />
