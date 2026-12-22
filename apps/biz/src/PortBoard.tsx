@@ -51,7 +51,7 @@ function readCache(): Snapshot | null {
     return null
   }
 }
-function useBoard() {
+export function useBoard(weather = true) {
   const [revision, reload] = useState(0),
     [pending, busy] = useState(true)
   const [snapshot, save] = useState(readCache),
@@ -85,14 +85,16 @@ function useBoard() {
       .catch(() => {
         if (!job.signal.aborted) warn('선석표를 갱신하지 못했습니다. 저장된 내역과 원문을 확인하세요.')
       })
-    const wx = get(meteoURL)
-      .then(parseHourly)
-      .then((h) => {
-        if (!job.signal.aborted) forecast(h)
-      })
-      .catch(() => {
-        if (!job.signal.aborted) forecast([])
-      })
+    const wx =
+      weather &&
+      get(meteoURL)
+        .then(parseHourly)
+        .then((h) => {
+          if (!job.signal.aborted) forecast(h)
+        })
+        .catch(() => {
+          if (!job.signal.aborted) forecast([])
+        })
     Promise.all([data, wx]).then(() => {
       if (!job.signal.aborted) {
         busy(false)
@@ -104,7 +106,7 @@ function useBoard() {
       job.abort()
       clearInterval(id)
     }
-  }, [revision])
+  }, [revision, weather])
   return { pending, snapshot, hours, error, now, refresh: () => reload((x) => x + 1) }
 }
 
@@ -197,8 +199,15 @@ export function PortBoard() {
   const [query, search] = useState(saved.query),
     [all, showAll] = useState(saved.all),
     [hourly, expand] = useState(saved.hourly)
-  const base = workDate(now),
-    date = choice >= offsetDate(base, -1) && choice <= offsetDate(base, 4) ? choice : base
+  const base = workDate(now)
+  const latest = (snapshot?.feed.vessels ?? []).reduce(
+    (last, v) => {
+      const day = workDate(v.etd ? Date.parse(v.etd) - 1 : Date.parse(v.eta))
+      return day > last && day <= offsetDate(base, 31) ? day : last
+    },
+    offsetDate(base, 4),
+  )
+  const date = choice >= offsetDate(base, -1) && (choice <= latest || pending) ? choice : base
   useEffect(() => {
     rememberBoard({ date, kind, query, all, hourly })
   }, [date, kind, query, all, hourly])
@@ -251,6 +260,9 @@ export function PortBoard() {
           <small>광양항 KIT 컨테이너 터미널 · 접안·출항 예정 · 한국 시각</small>
         </div>
         <div className="row wrap">
+          <button className="outline" onClick={() => go('schedule')}>
+            입항·근무 시간표
+          </button>
           <button className="outline" onClick={() => go('flow')}>
             제품부두 가상 근무
           </button>
@@ -326,7 +338,7 @@ export function PortBoard() {
             </button>
             <button
               aria-label="다음 근무일"
-              disabled={date >= offsetDate(base, 4)}
+              disabled={date >= latest}
               onClick={() => change(offsetDate(date, 1))}
             >
               <ChevronRight />

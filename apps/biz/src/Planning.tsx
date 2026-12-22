@@ -1,3 +1,4 @@
+import { MonthOps } from './MonthOps.tsx'
 import './planner.css'
 import { gradeTasks } from './monthly.ts'
 import { SendDuty } from './SendDuty.tsx'
@@ -38,6 +39,7 @@ const weekdays = '일월화수목금토'.split('')
 const span = (s: Sailing) => s.start + ' – ' + (s.end < s.start ? '익일 ' : '') + s.end
 export function Planner() {
   const { month, next, day, setDay, data, show, go } = useBiz()
+  const [kit, setKit] = useState(location.hash.startsWith('#plan?kit='))
   const calendar = useRef<HTMLButtonElement>(null)
   const detail = useRef<HTMLElement>(null)
   function chooseDay(value: number, fromList = false) {
@@ -56,235 +58,268 @@ export function Planner() {
   return (
     <>
       <Head
-        title={next + '월 근무 편성'}
-        caption={month + '월 업무 기록을 참고해 야간 검수 인원과 휴게 지원을 배정합니다.'}
+        title={kit ? '근무 편성 · 광양항 KIT' : next + '월 근무 편성'}
+        caption={
+          kit
+            ? '수집 선석표 기준 · 주간과 야간 검수 편성'
+            : month + '월 업무 기록을 참고해 야간 검수 인원과 휴게 지원을 배정합니다.'
+        }
       >
-        <MonthSelectPlan />
+        {!kit && <MonthSelectPlan />}
         <button className="outline" onClick={() => go('roster')}>
           <CalendarCheck2 />
           3조 교대 예시 보기
         </button>
-        <button className="primary" onClick={() => show({ kind: 'import' })}>
-          <FileUp />
-          편성용 일정 등록
-        </button>
+        {!kit && (
+          <button className="primary" onClick={() => show({ kind: 'import' })}>
+            <FileUp />
+            편성용 일정 등록
+          </button>
+        )}
       </Head>
 
-      <div className="planGrid">
-        <section className="card panel">
-          <div className="flex wrap">
-            <h2>2026년 {next}월</h2>
-            <small>
-              배정 확정 {confirmed} / {jobs.length}건
-            </small>
-          </div>
-          <div className="planProgress">
-            <progress aria-label="월간 배정 확정률" max={jobs.length || 1} value={confirmed} />
-            <b>미확정 {jobs.length - confirmed}건</b>
-          </div>
-          <button ref={calendar} className="selectedDay" onClick={() => chooseDay(day)}>
-            <b>
-              {next}월 {day}일
-            </b>
-            {shift.length === 0 ? '일정 없음' : needed ? '검수 ' + needed + '명 배정 필요' : '배정 완료'}
-            <ChevronRight />
-          </button>
-          <div className="calendar">
-            {weekdays.map((n) => (
-              <small key={n}>{n}</small>
-            ))}
-            {Array.from({ length: first }, (_, i) => (
-              <div key={'pad' + i} />
-            ))}
-            {Array.from({ length: monthDays(next) }, (_, i) => {
-              const date = iso(next, i + 1),
-                list = jobs.filter((j) => j.date === date)
-              const fixed = list.length > 0 && list.every((x) => x.confirmed)
-              const teams = [...new Set(list.map((x) => x.team))].join('·')
-              return (
-                <button
-                  key={i}
-                  aria-pressed={i + 1 === day}
-                  aria-label={next + '월 ' + (i + 1) + '일'}
-                  aria-description={teams ? teams + '조 ' + (fixed ? '확정' : '미확정') : '일정 없음'}
-                  onClick={() => chooseDay(i + 1)}
-                >
-                  <span>{i + 1}</span>
-                  <span>{teams ? teams + '조' : '—'}</span>
-                  {!!list.length && <i className={fixed ? 'fixed' : ''} />}
-                  {actions.some((a) => a.date === date) && <Coffee size={13} />}
-                </button>
-              )
-            })}
-          </div>
-          <div className="row daykey wrap">
-            <i />
-            미확정
-            <i className="fixed" />
-            확정
-            <Coffee />
-            휴게 지원 배정
-          </div>
-        </section>
-        <section ref={detail} tabIndex={-1} aria-label="선택일 근무" className="card panel planDay">
-          <div className="flex">
-            <h2>
-              {next}월 {day}일 ({weekdays[new Date(2026, next - 1, day).getDay()]})
-            </h2>
-            <span className="tag blue">근무 {shift.length}건</span>
-            <button
-              className="link backCalendar"
-              onClick={() => {
-                calendar.current?.focus({ preventScroll: true })
-                calendar.current?.scrollIntoView({ block: 'center' })
-              }}
-            >
-              달력 보기
-            </button>
-          </div>
-          {!shift.length && <p className="planEmpty">이날은 편성할 근무가 없습니다.</p>}
-          {shift.map((s) => {
-            const change = waiting(data).find((x) => sameShift(x, s))
-            const a = actions.find((a) => a.key === keyOf(s))
-            const gap = staffingGap(s, data)
-            return (
-              <article className="job" key={keyOf(s)}>
-                <div className="flex">
-                  <h3>
-                    <UserRoundCheck />
-                    {s.team}조 · {span(s)}
-                  </h3>
-                  <Status kind={s.confirmed ? '확정' : '미확정'} />
-                </div>
-                <div className="planCrew">
-                  <span>검수 인원</span>
-                  <strong>
-                    {s.crew.length} / {s.need}명
-                  </strong>
-                  <span>{s.crew.map((id) => person(id).name).join(' · ') || '배정 대기'}</span>
-                </div>
+      <MonthOps
+        key={next}
+        kit={kit}
+        onMode={(v) => {
+          setKit(v)
+          history.replaceState(null, '', v ? '#plan?kit=' : '#plan')
+        }}
+      />
+      {!kit && (
+        <>
+          <div className="planGrid">
+            <section className="card panel">
+              <div className="flex wrap">
+                <h2>2026년 {next}월</h2>
                 <small>
-                  {s.vessel} · {s.code} · {s.voyage}항차 · {s.berth} · {s.cargo}
+                  배정 확정 {confirmed} / {jobs.length}건
                 </small>
-                <dl>
-                  <dt>예상 강도</dt>
-                  <dd>
-                    {s.grade} / 5 · {gradeTasks[s.grade]}
-                  </dd>
-                </dl>
-                {change && (
-                  <button
-                    className="switchNotice"
-                    onClick={() => show({ kind: 'exchange', id: change.id })}
-                  >
-                    {person(change.staff).name} · 교체 요청 검토 <ArrowRight size={15} />
-                  </button>
-                )}
-                {gap && (
-                  <div className="shipShortage">
-                    <b>
-                      {gap.at} {s.team}조 {gap.required - gap.capacity}명 부족
-                    </b>
-                    검수와 확정된 휴게 지원에 동시에 {gap.required}명이 필요합니다. 조원 {gap.capacity}
-                    명의 배정을 검토하세요.
-                  </div>
-                )}
-                {a && (
-                  <div className="cover">
-                    <Coffee />
-                    {person(a.cover).name} · 익일 02:00 – 03:00 지원
-                  </div>
-                )}
-                <button
-                  className={s.confirmed ? 'outline' : 'primary'}
-                  onClick={() => show({ kind: 'assign', id: keyOf(s) })}
-                >
-                  <UserRoundCheck />
-                  {s.confirmed ? '배정 수정' : '검수 ' + s.need + '명 배정'}
-                </button>
-                {s.start >= '18:00' && s.end < s.start && s.end >= '03:00' && (
-                  <button
-                    className={s.confirmed && !a ? 'primary' : 'outline'}
-                    onClick={() => show({ kind: 'action', id: keyOf(s) })}
-                  >
-                    <Coffee />
-                    {a
-                      ? '휴게 지원 수정'
-                      : s.confirmed
-                        ? '휴게 지원 편성'
-                        : '검수와 휴게 지원 함께 편성'}
-                  </button>
-                )}
-              </article>
-            )
-          })}
-        </section>
-      </div>
-      <SendDuty month={iso(next, 1).slice(0, 7)} />
-      <section className="card panel">
-        <div className="flex wrap">
-          <h2>이달의 고강도 야간 배정</h2>
-          <button className="link" onClick={() => go('record')}>
-            개선 기록 {actions.length}건<ChevronRight />
-          </button>
-        </div>
-        <div className="scroll listScroll heavyJobs">
-          <table>
-            <thead>
-              <tr>
-                {['근무일', '근무조 / 시간', '배정 / 필요', '선박 / 화물', '편성', '휴게 지원', ''].map(
-                  (t) => (
-                    <th key={t}>{t}</th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {jobs
-                .filter((s) => s.grade >= 4)
-                .map((s) => {
-                  const support = actions.find((a) => a.key === keyOf(s))
+              </div>
+              <div className="planProgress">
+                <progress aria-label="월간 배정 확정률" max={jobs.length || 1} value={confirmed} />
+                <b>미확정 {jobs.length - confirmed}건</b>
+              </div>
+              <button ref={calendar} className="selectedDay" onClick={() => chooseDay(day)}>
+                <b>
+                  {next}월 {day}일
+                </b>
+                {shift.length === 0
+                  ? '일정 없음'
+                  : needed
+                    ? '검수 ' + needed + '명 배정 필요'
+                    : '배정 완료'}
+                <ChevronRight />
+              </button>
+              <div className="calendar">
+                {weekdays.map((n) => (
+                  <small key={n}>{n}</small>
+                ))}
+                {Array.from({ length: first }, (_, i) => (
+                  <div key={'pad' + i} />
+                ))}
+                {Array.from({ length: monthDays(next) }, (_, i) => {
+                  const date = iso(next, i + 1),
+                    list = jobs.filter((j) => j.date === date)
+                  const fixed = list.length > 0 && list.every((x) => x.confirmed)
+                  const teams = [...new Set(list.map((x) => x.team))].join('·')
                   return (
-                    <tr key={keyOf(s)}>
-                      <td>
-                        {next}월 {dayNum(s.date)}일
-                      </td>
-                      <td>
-                        {s.team}조 · {span(s)}
-                      </td>
-                      <td data-label="배정 / 필요">
-                        {s.crew.length} / {s.need}명
-                      </td>
-                      <td>
-                        {s.vessel} · {s.cargo}
-                      </td>
-
-                      <td>
-                        <Status kind={s.confirmed ? '확정' : '미확정'} />
-                      </td>
-                      <td data-label="휴게 지원">{support ? person(support.cover).name : '미배정'}</td>
-                      <td>
-                        <button
-                          className="link"
-                          onClick={() => {
-                            chooseDay(dayNum(s.date), true)
-                          }}
-                        >
-                          해당일 보기
-                          <ChevronRight />
-                        </button>
-                      </td>
-                    </tr>
+                    <button
+                      key={i}
+                      aria-pressed={i + 1 === day}
+                      aria-label={next + '월 ' + (i + 1) + '일'}
+                      aria-description={
+                        teams ? teams + '조 ' + (fixed ? '확정' : '미확정') : '일정 없음'
+                      }
+                      onClick={() => chooseDay(i + 1)}
+                    >
+                      <span>{i + 1}</span>
+                      <span>{teams ? teams + '조' : '—'}</span>
+                      {!!list.length && <i className={fixed ? 'fixed' : ''} />}
+                      {actions.some((a) => a.date === date) && <Coffee size={13} />}
+                    </button>
                   )
                 })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <Rule>
-        별도 편성 시나리오입니다. 확정된 월간 비교 표본은 다시 쓰지 않습니다. 배정과 인수는 실제 현장에
-        전송되지 않습니다.
-      </Rule>
+              </div>
+              <div className="row daykey wrap">
+                <i />
+                미확정
+                <i className="fixed" />
+                확정
+                <Coffee />
+                휴게 지원 배정
+              </div>
+            </section>
+            <section ref={detail} tabIndex={-1} aria-label="선택일 근무" className="card panel planDay">
+              <div className="flex">
+                <h2>
+                  {next}월 {day}일 ({weekdays[new Date(2026, next - 1, day).getDay()]})
+                </h2>
+                <span className="tag blue">근무 {shift.length}건</span>
+                <button
+                  className="link backCalendar"
+                  onClick={() => {
+                    calendar.current?.focus({ preventScroll: true })
+                    calendar.current?.scrollIntoView({ block: 'center' })
+                  }}
+                >
+                  달력 보기
+                </button>
+              </div>
+              {!shift.length && <p className="planEmpty">이날은 편성할 근무가 없습니다.</p>}
+              {shift.map((s) => {
+                const change = waiting(data).find((x) => sameShift(x, s))
+                const a = actions.find((a) => a.key === keyOf(s))
+                const gap = staffingGap(s, data)
+                return (
+                  <article className="job" key={keyOf(s)}>
+                    <div className="flex">
+                      <h3>
+                        <UserRoundCheck />
+                        {s.team}조 · {span(s)}
+                      </h3>
+                      <Status kind={s.confirmed ? '확정' : '미확정'} />
+                    </div>
+                    <div className="planCrew">
+                      <span>검수 인원</span>
+                      <strong>
+                        {s.crew.length} / {s.need}명
+                      </strong>
+                      <span>{s.crew.map((id) => person(id).name).join(' · ') || '배정 대기'}</span>
+                    </div>
+                    <small>
+                      {s.vessel} · {s.code} · {s.voyage}항차 · {s.berth} · {s.cargo}
+                    </small>
+                    <dl>
+                      <dt>예상 강도</dt>
+                      <dd>
+                        {s.grade} / 5 · {gradeTasks[s.grade]}
+                      </dd>
+                    </dl>
+                    {change && (
+                      <button
+                        className="switchNotice"
+                        onClick={() => show({ kind: 'exchange', id: change.id })}
+                      >
+                        {person(change.staff).name} · 교체 요청 검토 <ArrowRight size={15} />
+                      </button>
+                    )}
+                    {gap && (
+                      <div className="shipShortage">
+                        <b>
+                          {gap.at} {s.team}조 {gap.required - gap.capacity}명 부족
+                        </b>
+                        검수와 확정된 휴게 지원에 동시에 {gap.required}명이 필요합니다. 조원{' '}
+                        {gap.capacity}
+                        명의 배정을 검토하세요.
+                      </div>
+                    )}
+                    {a && (
+                      <div className="cover">
+                        <Coffee />
+                        {person(a.cover).name} · 익일 02:00 – 03:00 지원
+                      </div>
+                    )}
+                    <button
+                      className={s.confirmed ? 'outline' : 'primary'}
+                      onClick={() => show({ kind: 'assign', id: keyOf(s) })}
+                    >
+                      <UserRoundCheck />
+                      {s.confirmed ? '배정 수정' : '검수 ' + s.need + '명 배정'}
+                    </button>
+                    {s.start >= '18:00' && s.end < s.start && s.end >= '03:00' && (
+                      <button
+                        className={s.confirmed && !a ? 'primary' : 'outline'}
+                        onClick={() => show({ kind: 'action', id: keyOf(s) })}
+                      >
+                        <Coffee />
+                        {a
+                          ? '휴게 지원 수정'
+                          : s.confirmed
+                            ? '휴게 지원 편성'
+                            : '검수와 휴게 지원 함께 편성'}
+                      </button>
+                    )}
+                  </article>
+                )
+              })}
+            </section>
+          </div>
+          <SendDuty month={iso(next, 1).slice(0, 7)} />
+          <section className="card panel">
+            <div className="flex wrap">
+              <h2>이달의 고강도 야간 배정</h2>
+              <button className="link" onClick={() => go('record')}>
+                개선 기록 {actions.length}건<ChevronRight />
+              </button>
+            </div>
+            <div className="scroll listScroll heavyJobs">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      '근무일',
+                      '근무조 / 시간',
+                      '배정 / 필요',
+                      '선박 / 화물',
+                      '편성',
+                      '휴게 지원',
+                      '',
+                    ].map((t) => (
+                      <th key={t}>{t}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {jobs
+                    .filter((s) => s.grade >= 4)
+                    .map((s) => {
+                      const support = actions.find((a) => a.key === keyOf(s))
+                      return (
+                        <tr key={keyOf(s)}>
+                          <td>
+                            {next}월 {dayNum(s.date)}일
+                          </td>
+                          <td>
+                            {s.team}조 · {span(s)}
+                          </td>
+                          <td data-label="배정 / 필요">
+                            {s.crew.length} / {s.need}명
+                          </td>
+                          <td>
+                            {s.vessel} · {s.cargo}
+                          </td>
+
+                          <td>
+                            <Status kind={s.confirmed ? '확정' : '미확정'} />
+                          </td>
+                          <td data-label="휴게 지원">
+                            {support ? person(support.cover).name : '미배정'}
+                          </td>
+                          <td>
+                            <button
+                              className="link"
+                              onClick={() => {
+                                chooseDay(dayNum(s.date), true)
+                              }}
+                            >
+                              해당일 보기
+                              <ChevronRight />
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <Rule>
+            별도 편성 시나리오입니다. 확정된 월간 비교 표본은 다시 쓰지 않습니다. 배정과 인수는 실제
+            현장에 전송되지 않습니다.
+          </Rule>
+        </>
+      )}
     </>
   )
 }

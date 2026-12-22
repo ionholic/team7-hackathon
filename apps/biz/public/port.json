@@ -2,7 +2,7 @@
   "feed": {
     "source": "허치슨포트광양(KIT) 선석배정현황",
     "url": "https://info.kitl.com/jsp/T01/sunsuk.jsp?mainType=T01&subType=01&year=2026&month=12&day=21",
-    "fetchedAt": "2026-12-22T08:30:32+09:00",
+    "fetchedAt": "2026-12-22T13:41:11+09:00",
     "vessels": [
       {
         "id": "kitl-JWON12",
@@ -12,6 +12,8 @@
         "etd": "2026-12-21T22:55:00+09:00",
         "status": "출항 완료",
         "boxes": 152,
+        "inBoxes": 30,
+        "outBoxes": 122,
         "voyage": "JWON12"
       },
       {
@@ -19,19 +21,23 @@
         "name": "BELAWAN",
         "berth": "12",
         "eta": "2026-12-22T07:30:00+09:00",
-        "etd": "2026-12-22T17:00:00+09:00",
+        "etd": "2026-12-22T18:00:00+09:00",
         "status": "접안 중",
         "boxes": 484,
+        "inBoxes": 332,
+        "outBoxes": 152,
         "voyage": "KBLW12"
       },
       {
         "id": "kitl-PHAR24",
         "name": "PANCON HARMONY",
         "berth": "10",
-        "eta": "2026-12-22T07:30:00+09:00",
-        "etd": "2026-12-22T10:30:00+09:00",
-        "status": "접안 중",
+        "eta": "2026-12-22T08:10:00+09:00",
+        "etd": "2026-12-22T09:38:00+09:00",
+        "status": "출항 완료",
         "boxes": 56,
+        "inBoxes": 56,
+        "outBoxes": 0,
         "voyage": "PHAR24"
       },
       {
@@ -39,9 +45,11 @@
         "name": "EASLINE KWANGYANG",
         "berth": "11",
         "eta": "2026-12-22T09:30:00+09:00",
-        "etd": "2026-12-22T17:00:00+09:00",
-        "status": "예정",
+        "etd": "2026-12-22T17:30:00+09:00",
+        "status": "접안 중",
         "boxes": 309,
+        "inBoxes": 96,
+        "outBoxes": 213,
         "voyage": "EAKY32"
       },
       {
@@ -50,88 +58,106 @@
         "berth": "10",
         "eta": "2026-12-22T12:30:00+09:00",
         "etd": "2026-12-22T21:00:00+09:00",
-        "status": "예정",
+        "status": "접안 중",
         "boxes": 272,
+        "inBoxes": 72,
+        "outBoxes": 200,
         "voyage": "DJET30"
       },
       {
         "id": "kitl-KKPS14",
         "name": "KMTC PUSAN",
         "berth": "11",
-        "eta": "2026-12-22T18:30:00+09:00",
+        "eta": "2026-12-22T19:00:00+09:00",
         "etd": "2026-12-23T04:00:00+09:00",
         "status": "예정",
         "boxes": 569,
+        "inBoxes": 357,
+        "outBoxes": 212,
         "voyage": "KKPS14"
       },
       {
         "id": "kitl-EAYT32",
         "name": "EASLINE YANTAI",
         "berth": "12",
-        "eta": "2026-12-22T18:30:00+09:00",
-        "etd": "2026-12-23T06:00:00+09:00",
+        "eta": "2026-12-22T19:30:00+09:00",
+        "etd": "2026-12-23T05:00:00+09:00",
         "status": "예정",
         "boxes": 272,
+        "inBoxes": 164,
+        "outBoxes": 108,
         "voyage": "EAYT32"
       },
       {
         "id": "kitl-CKSV31",
         "name": "SKY VICTORIA",
-        "berth": "10",
-        "eta": "2026-12-22T22:30:00+09:00",
-        "etd": "2026-12-23T07:00:00+09:00",
+        "berth": "11",
+        "eta": "2026-12-23T06:30:00+09:00",
+        "etd": "2026-12-23T12:00:00+09:00",
         "status": "예정",
         "boxes": 204,
+        "inBoxes": 70,
+        "outBoxes": 134,
         "voyage": "CKSV31"
       },
       {
         "id": "kitl-PVIC47",
         "name": "PANCON VICTORY",
         "berth": "10",
-        "eta": "2026-12-23T11:00:00+09:00",
-        "etd": "2026-12-23T18:00:00+09:00",
+        "eta": "2026-12-23T09:00:00+09:00",
+        "etd": "2026-12-23T16:00:00+09:00",
         "status": "예정",
         "boxes": 181,
+        "inBoxes": 64,
+        "outBoxes": 117,
         "voyage": "PVIC47"
       },
       {
         "id": "kitl-KKBK10",
         "name": "KMTC BANGKOK",
         "berth": "11",
-        "eta": "2026-12-23T21:30:00+09:00",
-        "etd": "2026-12-24T06:00:00+09:00",
+        "eta": "2026-12-23T19:30:00+09:00",
+        "etd": "2026-12-24T01:00:00+09:00",
         "status": "예정",
-        "boxes": 0,
+        "boxes": 364,
+        "inBoxes": 153,
+        "outBoxes": 211,
         "voyage": "KKBK10"
-      },
-      {
-        "id": "kitl-HOMI04",
-        "name": "HMM MIR",
-        "berth": "12",
-        "eta": "2026-12-24T00:00:00+09:00",
-        "etd": "2026-12-24T20:00:00+09:00",
-        "status": "예정",
-        "boxes": 0,
-        "voyage": "HOMI04"
       },
       {
         "id": "kitl-CKIR19",
         "name": "SKY IRIS",
         "berth": "10",
         "eta": "2026-12-24T00:30:00+09:00",
-        "etd": "2026-12-24T06:00:00+09:00",
+        "etd": "2026-12-24T07:00:00+09:00",
         "status": "예정",
-        "boxes": 0,
+        "boxes": 291,
+        "inBoxes": 91,
+        "outBoxes": 200,
         "voyage": "CKIR19"
+      },
+      {
+        "id": "kitl-HOMI04",
+        "name": "HMM MIR",
+        "berth": "12",
+        "eta": "2026-12-24T01:00:00+09:00",
+        "etd": "2026-12-24T21:00:00+09:00",
+        "status": "예정",
+        "boxes": 1250,
+        "inBoxes": 650,
+        "outBoxes": 600,
+        "voyage": "HOMI04"
       },
       {
         "id": "kitl-KKSG12",
         "name": "KMTC SINGAPORE",
         "berth": "11",
-        "eta": "2026-12-24T07:30:00+09:00",
-        "etd": "2026-12-24T18:00:00+09:00",
+        "eta": "2026-12-24T02:30:00+09:00",
+        "etd": "2026-12-24T12:00:00+09:00",
         "status": "예정",
-        "boxes": 0,
+        "boxes": 255,
+        "inBoxes": 145,
+        "outBoxes": 110,
         "voyage": "KKSG12"
       },
       {
@@ -142,6 +168,8 @@
         "etd": "2026-12-25T02:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "NSSK02"
       },
       {
@@ -152,16 +180,20 @@
         "etd": "2026-12-25T03:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "CKSC15"
       },
       {
         "id": "kitl-HOTP11",
         "name": "HMM TOPAZ",
         "berth": "12",
-        "eta": "2026-12-24T23:00:00+09:00",
+        "eta": "2026-12-25T00:00:00+09:00",
         "etd": "2026-12-25T18:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "HOTP11"
       },
       {
@@ -172,6 +204,8 @@
         "etd": "2026-12-25T11:00:00+09:00",
         "status": "예정",
         "boxes": 215,
+        "inBoxes": 115,
+        "outBoxes": 100,
         "voyage": "CQYH15"
       },
       {
@@ -182,17 +216,9 @@
         "etd": "2026-12-25T12:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "EAOS47"
-      },
-      {
-        "id": "kitl-JKTB01",
-        "name": "TS JAKARTA",
-        "berth": "11",
-        "eta": "2026-12-25T11:30:00+09:00",
-        "etd": "2026-12-25T18:00:00+09:00",
-        "status": "예정",
-        "boxes": 0,
-        "voyage": "JKTB01"
       },
       {
         "id": "kitl-HRON08",
@@ -202,6 +228,8 @@
         "etd": "2026-12-25T18:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "HRON08"
       },
       {
@@ -212,6 +240,8 @@
         "etd": "2026-12-25T23:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "CSYH30"
       },
       {
@@ -222,7 +252,21 @@
         "etd": "2026-12-26T14:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "XCGU07"
+      },
+      {
+        "id": "kitl-JKTB01",
+        "name": "TS JAKARTA",
+        "berth": "10",
+        "eta": "2026-12-26T02:30:00+09:00",
+        "etd": "2026-12-26T07:00:00+09:00",
+        "status": "예정",
+        "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
+        "voyage": "JKTB01"
       },
       {
         "id": "kitl-NSDC14",
@@ -232,6 +276,8 @@
         "etd": "2026-12-26T18:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "NSDC14"
       },
       {
@@ -242,6 +288,8 @@
         "etd": "2026-12-26T17:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "NSPR25"
       },
       {
@@ -252,27 +300,33 @@
         "etd": "2026-12-26T23:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "VRVE10"
+      },
+      {
+        "id": "kitl-EAPR49",
+        "name": "PROSRICH",
+        "berth": "10",
+        "eta": "2026-12-26T12:30:00+09:00",
+        "etd": "2026-12-26T20:00:00+09:00",
+        "status": "예정",
+        "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
+        "voyage": "EAPR49"
       },
       {
         "id": "kitl-HODA04",
         "name": "HMM DAON",
         "berth": "12",
-        "eta": "2026-12-26T14:00:00+09:00",
-        "etd": "2026-12-27T00:00:00+09:00",
+        "eta": "2026-12-26T16:00:00+09:00",
+        "etd": "2026-12-27T07:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "HODA04"
-      },
-      {
-        "id": "kitl-HAHM15",
-        "name": "HEUNG-A HOCHIMINH",
-        "berth": "10",
-        "eta": "2026-12-26T18:00:00+09:00",
-        "etd": "2026-12-27T03:00:00+09:00",
-        "status": "예정",
-        "boxes": 0,
-        "voyage": "HAHM15"
       },
       {
         "id": "kitl-CKSV32",
@@ -282,6 +336,8 @@
         "etd": "2026-12-27T07:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "CKSV32"
       },
       {
@@ -292,6 +348,8 @@
         "etd": "2026-12-27T10:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "PSUN19"
       },
       {
@@ -302,37 +360,21 @@
         "etd": "2026-12-27T12:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "EADL40"
-      },
-      {
-        "id": "kitl-EAPR49",
-        "name": "PROSRICH",
-        "berth": "10",
-        "eta": "2026-12-27T07:00:00+09:00",
-        "etd": "2026-12-27T15:00:00+09:00",
-        "status": "예정",
-        "boxes": 0,
-        "voyage": "EAPR49"
       },
       {
         "id": "kitl-EAYT33",
         "name": "EASLINE YANTAI",
-        "berth": "10",
+        "berth": "11",
         "eta": "2026-12-27T07:00:00+09:00",
         "etd": "2026-12-27T15:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "EAYT33"
-      },
-      {
-        "id": "kitl-KSAC19",
-        "name": "SUNNY ACACIA",
-        "berth": "10",
-        "eta": "2026-12-27T12:00:00+09:00",
-        "etd": "2026-12-27T18:00:00+09:00",
-        "status": "예정",
-        "boxes": 0,
-        "voyage": "KSAC19"
       },
       {
         "id": "kitl-SMSH02",
@@ -342,6 +384,8 @@
         "etd": "2026-12-28T12:00:00+09:00",
         "status": "예정",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "SMSH02"
       },
       {
@@ -351,6 +395,8 @@
         "eta": "2026-12-28T07:30:00+09:00",
         "etd": "2026-12-28T14:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "PVIC48"
       },
       {
@@ -360,6 +406,8 @@
         "eta": "2026-12-28T08:30:00+09:00",
         "etd": "2026-12-28T17:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "KKNG15"
       },
       {
@@ -369,7 +417,20 @@
         "eta": "2026-12-28T09:00:00+09:00",
         "etd": "2026-12-28T17:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "NSSU17"
+      },
+      {
+        "id": "kitl-HAHM15",
+        "name": "HEUNG-A HOCHIMINH",
+        "berth": "11",
+        "eta": "2026-12-28T15:00:00+09:00",
+        "etd": "2026-12-29T00:00:00+09:00",
+        "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
+        "voyage": "HAHM15"
       },
       {
         "id": "kitl-KKMU05",
@@ -378,6 +439,8 @@
         "eta": "2026-12-29T00:00:00+09:00",
         "etd": "2026-12-29T14:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "KKMU05"
       },
       {
@@ -387,6 +450,8 @@
         "eta": "2026-12-29T00:30:00+09:00",
         "etd": "2026-12-29T11:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "EAKY33"
       },
       {
@@ -396,6 +461,8 @@
         "eta": "2026-12-29T09:00:00+09:00",
         "etd": "2026-12-29T18:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "SWVG04"
       },
       {
@@ -405,6 +472,8 @@
         "eta": "2026-12-29T10:30:00+09:00",
         "etd": "2026-12-29T18:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "KSKJ19"
       },
       {
@@ -414,7 +483,20 @@
         "eta": "2026-12-29T20:00:00+09:00",
         "etd": "2026-12-30T07:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "JKTB02"
+      },
+      {
+        "id": "kitl-EAPR50",
+        "name": "PROSRICH",
+        "berth": "10",
+        "eta": "2026-12-30T12:30:00+09:00",
+        "etd": "2026-12-30T20:00:00+09:00",
+        "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
+        "voyage": "EAPR50"
       },
       {
         "id": "kitl-EAOS48",
@@ -423,6 +505,8 @@
         "eta": "2026-12-30T13:00:00+09:00",
         "etd": "2026-12-30T18:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "EAOS48"
       },
       {
@@ -432,6 +516,8 @@
         "eta": "2026-12-30T23:30:00+09:00",
         "etd": "2026-12-31T12:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "KKLC01"
       },
       {
@@ -441,6 +527,8 @@
         "eta": "2026-12-31T00:00:00+09:00",
         "etd": "2026-12-31T10:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "CSYH31"
       },
       {
@@ -450,7 +538,20 @@
         "eta": "2026-12-31T00:00:00+09:00",
         "etd": "2026-12-31T14:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "HOTQ12"
+      },
+      {
+        "id": "kitl-KSAC19",
+        "name": "SUNNY ACACIA",
+        "berth": "10",
+        "eta": "2026-12-31T05:00:00+09:00",
+        "etd": "2026-12-31T12:00:00+09:00",
+        "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
+        "voyage": "KSAC19"
       },
       {
         "id": "kitl-HOEM01",
@@ -459,6 +560,8 @@
         "eta": "2026-12-31T07:00:00+09:00",
         "etd": "2027-01-01T18:00:00+09:00",
         "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
         "voyage": "HOEM01"
       },
       {
@@ -468,14 +571,27 @@
         "eta": "2026-12-31T12:00:00+09:00",
         "etd": "2027-01-01T04:00:00+09:00",
         "boxes": 306,
+        "inBoxes": 306,
+        "outBoxes": 0,
         "voyage": "CAQD03"
+      },
+      {
+        "id": "kitl-JHGO14",
+        "name": "HONOR GLORY",
+        "berth": "10",
+        "eta": "2026-12-31T19:00:00+09:00",
+        "etd": "2026-12-31T23:00:00+09:00",
+        "boxes": 0,
+        "inBoxes": 0,
+        "outBoxes": 0,
+        "voyage": "JHGO14"
       }
     ]
   },
   "station": {
-    "time": "2026-12-22T08:00+09:00",
-    "temp": -0.7,
-    "wind": 0.5,
-    "visibility": 18.5
+    "time": "2026-12-22T13:00+09:00",
+    "temp": 9.5,
+    "wind": 1,
+    "visibility": 17.3
   }
 }

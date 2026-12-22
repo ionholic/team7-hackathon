@@ -74,7 +74,13 @@ export function readPage(document) {
       id: `kitl-${voyage}`,
       name: fields[nameIndex],
       berth: fields[berthIndex],
-      ...(count ? { boxes: Number(count[1]) + Number(count[2]) } : {}),
+      ...(count
+        ? {
+            boxes: Number(count[1]) + Number(count[2]),
+            inBoxes: Number(count[1]),
+            outBoxes: Number(count[2]),
+          }
+        : {}),
       eta: plannedTime(fields[etaIndex]),
       ...(departure ? { etd: plannedTime(departure) } : {}),
       voyage,

@@ -28,7 +28,7 @@ export function initialBoard(now = Date.now()): Filters {
     typeof v.query === 'string' &&
     typeof v.date === 'string' &&
     v.date >= offsetDate(day, -1) &&
-    v.date <= offsetDate(day, 4) &&
+    v.date <= offsetDate(day, 31) &&
     /^\d{4}-\d\d-\d\d$/.test(v.date)
   )
     return v
@@ -37,7 +37,7 @@ export function initialBoard(now = Date.now()): Filters {
 export function rememberBoard(v: Filters) {
   last = v
   remember('kit.filters.v2', v)
-  if (location.hash === '#port')
+  if (location.hash === '#port' || location.hash === '#schedule')
     try {
       history.replaceState({ ...history.state, portView: v }, '')
     } catch {

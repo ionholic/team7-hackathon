@@ -6,6 +6,8 @@ export type Vessel = {
   etd?: string
   status?: '접안 중' | '출항 완료' | '예정'
   boxes?: number
+  inBoxes?: number
+  outBoxes?: number
   voyage?: string
 }
 
@@ -67,7 +69,11 @@ export function parseVesselFeed(raw: unknown): VesselFeed {
   const ids = new Set<string>()
   for (const item of feed.vessels) {
     const label = `항차 ${vessels.length + 1}`
-    const row = record(item, ['id', 'name', 'berth', 'eta', 'etd', 'status', 'boxes', 'voyage'], label)
+    const row = record(
+      item,
+      ['id', 'name', 'berth', 'eta', 'etd', 'status', 'boxes', 'inBoxes', 'outBoxes', 'voyage'],
+      label,
+    )
     const vessel: Vessel = {
       id: text(row.id, `${label} 식별자`),
       name: text(row.name, `${label} 선박명`),
@@ -91,6 +97,21 @@ export function parseVesselFeed(raw: unknown): VesselFeed {
       )
         throw Error('물량 오류')
       vessel.boxes = row.boxes
+    }
+    if (row.inBoxes !== undefined || row.outBoxes !== undefined) {
+      const { inBoxes, outBoxes } = row
+      if (
+        typeof inBoxes !== 'number' ||
+        typeof outBoxes !== 'number' ||
+        !Number.isSafeInteger(inBoxes) ||
+        !Number.isSafeInteger(outBoxes) ||
+        inBoxes < 0 ||
+        outBoxes < 0 ||
+        inBoxes + outBoxes !== vessel.boxes
+      )
+        throw Error('IN/OUT 물량 오류')
+      vessel.inBoxes = inBoxes
+      vessel.outBoxes = outBoxes
     }
     if (row.voyage !== undefined) vessel.voyage = text(row.voyage, `${label} 항차번호`)
     ids.add(vessel.id)
