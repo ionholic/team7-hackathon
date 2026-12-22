@@ -1,3 +1,4 @@
+import {ShiftProof} from './RequestProof.tsx'
 import { apikey } from './demoBridge.js'
 import { useEffect, useState, useRef } from 'react'
 import { ArrowRight, Check, Clock, UserRoundCheck, ArrowLeftRight } from 'lucide-react'
@@ -418,6 +419,7 @@ export function ShiftChange() {
             </ol>
           )}
           {active && <Review data={data} />}
+          {active && !done && data.stage!=='cancelled' && location.hostname==='ionholic.github.io' && <ShiftProof key={data.key} manager={data.key}/>}
           {data.stage === 'requested' && (
             <section className="panel card">
               <h2>

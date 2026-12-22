@@ -1,3 +1,4 @@
+import {RequestProof} from './RequestProof.tsx'
 import { CorrectionEvidence, HoldNote, reviewTime } from './ReviewEvidence.tsx'
 import { ChangeEntry } from './ShiftChange.tsx'
 import { WorkEvidence } from './Monthly.tsx'
@@ -394,6 +395,7 @@ export function Inbox() {
       >
         <MonthSelect />
       </Head>
+      <RequestProof />
       <ChangeEntry />
       <ChangeList />
       <section className="card panel">
