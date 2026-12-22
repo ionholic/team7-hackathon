@@ -16,6 +16,8 @@ type Case = {
   stage: 'requested' | 'offered' | 'accepted' | 'final' | 'cancelled'
   version: number
   key: string
+  shared?: { status?: 'poor'; sleepMinutes?: number; fatigue?: number; trend?: number[]; note?: string }
+  consecutiveHigh?: number
   reason: string
   name?: string
   offer?: string
@@ -34,14 +36,179 @@ const stages = {
   cancelled: '요청 취소',
 }
 const badCode = '사용했거나 만료된 코드입니다. 사용자 화면의 새 코드를 확인하세요.'
+const nextAction = {
+  requested: '근무 조정 검토 필요',
+  offered: '대체 근무 수락 대기',
+  accepted: '관리자 확정 필요',
+  final: '조정 완료 · 김민수 휴무',
+  cancelled: '요청 취소 · 기존 근무 유지',
+}
+function Segments({ value, count }: { value: number; count: number }) {
+  return (
+    <div className="shiftSegments" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <i key={i} className={i < value ? 'filled' : ''} />
+      ))}
+    </div>
+  )
+}
+function Review({ data }: { data: Case }) {
+  const shared = data.shared
+  const high = data.consecutiveHigh
+  const pending = data.stage === 'requested'
+  return (
+    <section className="card shiftReview" aria-label="요청 당시 근무 상태">
+      <div className="reviewHeading">
+        <h2>{nextAction[data.stage]}</h2>
+        <span>요청 당시 · 가상 근무 기록</span>
+      </div>
+      {data.stage !== 'final' &&
+        (shared ? (
+          <section className="sharedSnapshot" aria-label="근로자 공유 정보">
+            <h3>직접 공유한 정보 · {Object.keys(shared).length}건</h3>
+            <div className="sharedGrid">
+              {shared.status && (
+                <div data-field="status">
+                  <span>컨디션 상태</span>
+                  <b className="reviewPoor">나쁨</b>
+                </div>
+              )}
+              {shared.sleepMinutes != null && (
+                <div data-field="sleepMinutes">
+                  <span>최근 수면 시간</span>
+                  <b>
+                    {Math.floor(shared.sleepMinutes / 60)}시간 {shared.sleepMinutes % 60}분
+                  </b>
+                  <div className="sleepLine" aria-hidden="true">
+                    <i style={{ width: (shared.sleepMinutes / 720) * 100 + '%' }} />
+                  </div>
+                  <small>0 – 12시간</small>
+                </div>
+              )}
+              {shared.fatigue != null && (
+                <div data-field="fatigue">
+                  <span>자가 피로도</span>
+                  <b>{shared.fatigue} / 10</b>
+                  <Segments value={shared.fatigue} count={10} />
+                </div>
+              )}
+              {shared.trend && (
+                <div data-field="trend">
+                  <span>지난 7일 컨디션 · 12월</span>
+                  <div className="trendBars">
+                    {shared.trend.map((v, i) => (
+                      <div key={i}>
+                        <small>{['', '나쁨', '보통', '좋음'][v]}</small>
+                        <i
+                          style={{
+                            height: v * 10,
+                            background: ['', '#bc4d2f', '#bf8213', '#008578'][v],
+                          }}
+                        />
+                        <small>{15 + i}일</small>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            {shared.note && (
+              <div data-field="note">
+                <span>추가 의견</span>
+                <p>{shared.note}</p>
+              </div>
+            )}
+          </section>
+        ) : (
+          <p>컨디션 정보 미공유</p>
+        ))}
+      <div className="reviewMetrics">
+        <div>
+          <span>연속 고강도 근무</span>
+          <b>
+            {high == null ? '기록 없음' : high + '회'}{' '}
+            {high != null && high >= 3 && <small>검토 기준 3회 도달</small>}
+          </b>
+          {high != null && <Segments value={high} count={3} />}
+        </div>
+        <div>
+          <span>조정 대상 근무 강도</span>
+          <b>
+            {data.slot.grade} / 5{' '}
+            <small>
+              {data.slot.start} – 익일 {data.slot.end}
+            </small>
+          </b>
+          <Segments value={data.slot.grade} count={5} />
+        </div>
+      </div>
+      {pending && (
+        <p>
+          {high != null && high >= 3 ? '고강도 근무가 ' + high + '회 이어졌습니다. ' : ''}요청 사유와
+          근무 이력을 확인한 뒤 대체 근무자를 선택하세요.
+        </p>
+      )}
+    </section>
+  )
+}
+async function managerCall(fields: Record<string, unknown>, signal: AbortSignal) {
+  const payload = { ...fields, role: 'manager' }
+  const remote = location.hostname === 'ionholic.github.io'
+  const url = remote
+    ? 'https://qvhaikojlfpzzmcaucke.supabase.co/rest/v1/rpc/swimpyo_shift_change'
+    : '/api/shift-change'
+  const r = await fetch(url, {
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    method: 'POST',
+    headers: { ...(remote ? { apikey } : {}), 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify(remote ? { payload } : payload),
+  })
+  if (!r.ok) throw Error()
+  return r.json()
+}
 export function ChangeEntry() {
   const { go } = useBiz()
+  const [stage, setStage] = useState<Case['stage']>()
+  useEffect(() => {
+    const key = sessionStorage.getItem(store)
+    if (!key) return
+    let stopped = false
+    let running = false
+    const poll = async () => {
+      if (document.hidden || running) return
+      running = true
+      try {
+        const next = await managerCall({ key, op: 'read' }, AbortSignal.timeout(7000))
+        if (stopped || key !== sessionStorage.getItem(store)) return
+        if (next.error === 'expired') sessionStorage.removeItem(store)
+        setStage(next.stage)
+      } catch {
+        if (!stopped) setStage(undefined)
+      } finally {
+        running = false
+      }
+    }
+    void poll()
+    const timer = setInterval(poll, 10000)
+    document.addEventListener('visibilitychange', poll)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', poll)
+    }
+  }, [])
   return (
     <button className="changeEntry" onClick={() => go('shift-change')}>
       <ArrowLeftRight />
       <span>근무 조정 시연</span>
       <strong>
-        {sessionStorage.getItem(store) ? '연결한 요청 확인' : '피로 누적 요청 · 대체 인력 배정'}
+        {stage
+          ? nextAction[stage]
+          : sessionStorage.getItem(store)
+            ? '연결한 요청 확인'
+            : '요청 코드 연결 · 대체 인력 배정'}
       </strong>
       <ArrowRight />
     </button>
@@ -66,28 +233,14 @@ export function ShiftChange() {
     const task = new AbortController()
     controller.current = task
     try {
-      const remote = location.hostname === 'ionholic.github.io'
       const payload = {
-        role: 'manager',
         key: key(),
         op,
         version: data?.version,
         code: invite,
         name: pick,
       }
-      const url = remote
-        ? 'https://qvhaikojlfpzzmcaucke.supabase.co/rest/v1/rpc/swimpyo_shift_change'
-        : '/api/shift-change'
-      const r = await fetch(url, {
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        method: 'POST',
-        headers: { ...(remote ? { apikey } : {}), 'Content-Type': 'application/json' },
-        signal: AbortSignal.any([task.signal, AbortSignal.timeout(7000)]),
-        body: JSON.stringify(remote ? { payload } : payload),
-      })
-      if (!r.ok) throw Error()
-      const next = await r.json()
+      const next = await managerCall(payload, AbortSignal.any([task.signal, AbortSignal.timeout(7000)]))
       if (!live.current || task.signal.aborted) return
       if (next.error) {
         if (next.error === 'expired') {
@@ -172,7 +325,10 @@ export function ShiftChange() {
   const eligible = data?.candidates.filter((c) => !c.blocked) ?? []
   return (
     <div className="changePage">
-      <Head title="근무 조정 요청" caption="12월 22일 야간 · 가상 배정 1건 · 개인 수면·피로 점수 비공개">
+      <Head
+        title="근무 조정 요청"
+        caption="12월 22일 야간 · 가상 배정 1건 · 근로자가 선택한 정보만 공유"
+      >
         {(!data || workerHere) && (
           <a className="outline" href={personal + '#shift-change'}>
             김민수 화면 <ArrowRight />
@@ -253,60 +409,79 @@ export function ShiftChange() {
               })}
             </ol>
           )}
+          {active && <Review data={data} />}
           {data.stage === 'requested' && (
             <section className="panel card">
               <h2>
                 대기근무자 추천 <small>배정 가능 {eligible.length}명</small>
               </h2>
               <p className="changeSub">
-                최근 7일 업무 부담이 낮은 순입니다. 동점이면 연속 고강도가 적고 휴식 간격이 긴 사람을
-                우선합니다.
+                최근 7일 업무 부담이 낮은 순입니다. 막대의 세로선은 제외 기준인 80점·시간입니다. 동점이면
+                연속 고강도가 적고 휴식 간격이 긴 사람을 우선합니다.
               </p>
               <details>
                 <summary>추천 및 제외 기준</summary>업무 부담은 작업 시간과 강도를 곱한 합계입니다.
                 대기·자격 충족자 중 휴식 12시간 미만, 부담 80점·시간 이상, 연속 고강도 3회 이상 또는
                 거절한 사람은 제외합니다. 시연용 기준입니다.
               </details>
-              <div className="changeList" role="group" aria-label="대체 근무 후보">
-                {data.candidates.map((c, i) => (
-                  <button
-                    key={c.name}
-                    disabled={!!c.blocked || busy}
-                    aria-pressed={pick === c.name}
-                    onClick={() => setPick(c.name)}
-                  >
-                    <span>
-                      <b>{c.name}</b>
-                      <small>
-                        {c.status} · {c.qualified ? '자격 충족' : '자격 미충족'}
-                      </small>
-                    </span>
-                    <span>
-                      업무 부담<b>{c.load}점·시간</b>
-                    </span>
-                    <span>
-                      연속 고강도<b>{c.heavy}회</b>
-                    </span>
-                    <span>
-                      휴식 간격<b>{c.rest}시간</b>
-                    </span>
-                    <strong>{c.blocked || (i === 0 ? '1순위 추천' : i + 1 + '순위')}</strong>
-                  </button>
-                ))}
-              </div>
-              {eligible.length ? (
-                <button
-                  className="primary offerAction"
-                  disabled={busy || !pick}
-                  onClick={() => send('offer')}
-                >
-                  {pick} 님에게 대체 근무 제안 <ArrowRight />
-                </button>
-              ) : (
-                <p className="warn">
-                  가능한 대기자가 없습니다. 기존 배정을 유지하고 추가 인력 또는 휴게 지원을 검토하세요.
-                </p>
-              )}
+              {[eligible, data.candidates.filter((c) => c.blocked)].map((group, index) => {
+                const blocked = index === 1
+                if (blocked && !group.length) return null
+                return (
+                  <div key={index}>
+                    {blocked && <h3 className="excludedTitle">배정 제외 · {group.length}명</h3>}
+                    <div
+                      className="changeList"
+                      role="group"
+                      aria-label={blocked ? '제외된 후보' : '대체 근무 후보'}
+                    >
+                      {group.map((c, i) => (
+                        <button
+                          key={c.name}
+                          disabled={!!c.blocked || busy}
+                          aria-pressed={pick === c.name}
+                          onClick={() => setPick(c.name)}
+                        >
+                          <span>
+                            <b>{c.name}</b>
+                            <small>
+                              {c.status} · {c.qualified ? '자격 충족' : '자격 미충족'}
+                            </small>
+                          </span>
+                          <span>
+                            업무 부담<b>{c.load}점·시간</b>
+                            <i className="loadTrack" aria-hidden="true">
+                              <i style={{ width: Math.min(100, (c.load / 120) * 100) + '%' }} />
+                            </i>
+                          </span>
+                          <span>
+                            연속 고강도<b>{c.heavy}회</b>
+                          </span>
+                          <span>
+                            휴식 간격<b>{c.rest}시간</b>
+                          </span>
+                          <strong>{c.blocked || (i === 0 ? '1순위 추천' : i + 1 + '순위')}</strong>
+                        </button>
+                      ))}
+                    </div>
+                    {!blocked &&
+                      (eligible.length ? (
+                        <button
+                          className="primary offerAction"
+                          disabled={busy || !pick}
+                          onClick={() => send('offer')}
+                        >
+                          {pick} 님에게 대체 근무 제안 <ArrowRight />
+                        </button>
+                      ) : (
+                        <p className="warn">
+                          가능한 대기자가 없습니다. 기존 배정을 유지하고 추가 인력 또는 휴게 지원을
+                          검토하세요.
+                        </p>
+                      ))}
+                  </div>
+                )
+              })}
             </section>
           )}
           {data.stage === 'offered' && (
