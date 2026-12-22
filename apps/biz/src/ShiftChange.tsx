@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { ArrowRight, Check, Clock, UserRoundCheck, ArrowLeftRight } from 'lucide-react'
 import { Head, useBiz } from './ui.tsx'
 import './shiftChange.css'
+import { MinsuManagerDemo } from './MinsuManagerDemo.tsx'
 type Candidate = {
   name: string
   load: number
@@ -215,6 +216,7 @@ export function ChangeEntry() {
   )
 }
 export function ShiftChange() {
+  const [demo, setDemo] = useState(false)
   const [data, setData] = useState<Case | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -323,6 +325,7 @@ export function ShiftChange() {
   const active = data && data.stage !== 'cancelled'
   const standby = personal + '#standby' + (data?.offer ? '?code=' + data.offer : '')
   const eligible = data?.candidates.filter((c) => !c.blocked) ?? []
+  if (demo) return <MinsuManagerDemo close={() => setDemo(false)} />
   return (
     <div className="changePage">
       <Head
@@ -340,6 +343,11 @@ export function ShiftChange() {
           </button>
         )}
       </Head>
+      <section className="card panel changeDecision">
+        <h2>김민수 근무 조정 시연</h2>
+        <p>가상 요청을 검토하고 동료 인수부터 변경 결과까지 관리자 화면에서 직접 확인합니다.</p>
+        <button className="primary" onClick={() => setDemo(true)}>관리자 시연 시작 <ArrowRight /></button>
+      </section>
       {error && (
         <div role="alert" className="notice">
           {error}{' '}
