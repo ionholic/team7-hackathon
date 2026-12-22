@@ -53,7 +53,7 @@
 @media (max-width: 700px) { .mgVideoContent { grid-template-columns: 1fr; } .mgVideos summary span { display: block; margin: 4px 0 0; } }
 .mgTabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   background: #e4ecf2;
   border-radius: 14px;
   padding: 5px;
@@ -86,7 +86,8 @@
 .mgShow5 #guide-5,
 .mgShow6 #guide-6,
 .mgShow7 #guide-7,
-.mgShow8 #guide-8 {
+.mgShow8 #guide-8,
+.mgShow9 #guide-9 {
   display: flex;
 }
 .mgMeta {
@@ -481,6 +482,7 @@
   body:has(.mg) aside,
   body:has(.mg) .top,
   body:has(.mg) .toast,
+  .mgVideos,
   .mgTabs,
   .mgTop,
   .mgBottom {
@@ -552,20 +554,20 @@
 }
 
 @media print {
-  #guide-7 {
+  #guide-8 {
     gap: 12px;
   }
-  #guide-7 .mgBody {
+  #guide-8 .mgBody {
     gap: 12px;
   }
-  #guide-7 .mgStat > div {
+  #guide-8 .mgStat > div {
     padding: 14px 20px;
     gap: 12px;
   }
-  #guide-5 {
+  #guide-6 {
     gap: 12px;
   }
-  #guide-5 .mgBody {
+  #guide-6 .mgBody {
     gap: 12px;
   }
 }
@@ -727,13 +729,13 @@
   }
 }
 @media print {
-  #guide-1 {
+  #guide-2 {
     gap: 12px;
   }
-  #guide-1 .mgMap > div {
+  #guide-2 .mgMap > div {
     padding: 14px 18px;
   }
-  #guide-7 .mgAction {
+  #guide-8 .mgAction {
     padding: 14px 18px;
   }
 }
@@ -750,4 +752,20 @@
   background: none;
   padding: 0;
   color: #924a23;
+}
+
+.mgRotation table { width:100%; text-align:center; table-layout:fixed; border-spacing:4px; }
+.mgRotation caption {text-align:left;font-weight:700;padding-bottom:9px;color:#17566a}
+.mgRotation td,.mgRotation th {padding:10px 0;border-radius:6px;background:#edf3f7}
+.mgRotation th:first-child {width:14%}
+.mgRotation small {font-weight:500}
+.mgRotation td {font-weight:750}
+.mgRotation td[data-kind=D]{background:#ffebbc;color:#734b08}
+.mgRotation td[data-kind=N]{background:#e3e0ff;color:#373878}
+.mgRotation td[data-kind=S]{background:#b4f1df;color:#005949}
+.mgRotation p {line-height:1.55;margin:10px 0 0;word-break:keep-all}
+@media screen and (max-width:700px){
+ .mgRotation table {font-size:12px;border-spacing:2px}
+ .mgRotation small {display:block;font-size:11px}
+ .mgTabs button:last-child {grid-column:1/-1}
 }
