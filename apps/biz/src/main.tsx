@@ -63,12 +63,12 @@ const links = [
   { key: 'analysis', name: '작업 강도와 피로', icon: ChartColumnIncreasing },
   { key: 'compare', name: '편성안 비교', icon: GitCompareArrows },
   { key: 'record', name: '개선 기록', icon: ClipboardCheck },
-  { key: 'flow', name: '입항 변동과 근무', icon: Waves },
-  { key: 'port', name: '선박과 날씨', icon: Ship },
-  { key: 'roster', name: '교대 근무표', icon: CalendarRange },
   { key: 'plan', name: '근무 편성', icon: CalendarDays },
+  { key: 'roster', name: '교대 근무표', icon: CalendarRange },
   { key: 'staff', name: '근무 기록', icon: UsersRound },
   { key: 'inbox', name: '근무 조정·정정', icon: FilePenLine },
+  { key: 'port', name: '선박 현황', icon: Ship },
+  { key: 'flow', name: '입항 변동과 근무', icon: Waves },
   { key: 'data', name: '가상 데이터', icon: Database },
 ] as const
 function initial() {
@@ -310,7 +310,9 @@ function App() {
                 {links.map(({ key, name, icon: Icon }, i) => (
                   <div key={key}>
                     {i === 0 && <small>운영 분석</small>}
-                    {key === 'flow' && <small>근무 관리</small>}
+                    {key === 'plan' && <small>근무 관리</small>}
+                    {key === 'port' && <small>항만 정보</small>}
+                    {key === 'data' && <small>데이터 관리</small>}
                     <button
                       aria-current={
                         key === page ||
@@ -403,7 +405,7 @@ function App() {
                 <div className="row">
                   {page !== 'port' && page !== 'guide' && page !== 'worker-test' && (
                     <button className="startDemo" onClick={() => go(page === 'lab' ? 'port' : 'stage')}>
-                      <CirclePlay /> {page === 'lab' ? '선박과 날씨' : '기상·근무 시연'}
+                      <CirclePlay /> {page === 'lab' ? '선박 현황' : '기상·근무 시연'}
                     </button>
                   )}
                   <span className="sample">

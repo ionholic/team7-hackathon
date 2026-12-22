@@ -179,7 +179,7 @@ export function ManagerGuide() {
         <h1>관리자 매뉴얼</h1>
         <div className="row wrap">
           <button className="outline" onClick={() => go('port')}>
-            <Ship /> 선박과 날씨
+            <Ship /> 선박 현황
           </button>
           <a href="./manager-guide.pdf" download="쉼표비즈_관리자_매뉴얼.pdf" className="primary">
             <Download size={16} /> PDF 저장
@@ -198,7 +198,7 @@ export function ManagerGuide() {
           n={1}
           title="오늘 근무를 준비할 때, 어디부터 볼까요?"
           lead="처음 맡은 야간반장 이지현은 오늘의 접안 계획부터 엽니다. 교대 연습과 월간 분석에는 서로 다른 예시 자료를 씁니다."
-          action={<PageLink page="port">선박과 날씨 열기</PageLink>}
+          action={<PageLink page="port">선박 현황 열기</PageLink>}
           tip={
             <>
               <b>오늘의 순서</b>　집중 시간 확인 → 휴게 편성 보기 → 지원 배정과 수신 → 인계·복귀 기록 →
@@ -214,7 +214,7 @@ export function ManagerGuide() {
                 KIT 컨테이너 터미널의 접안·출항 예정과 상태를 봅니다. 기상청 광양시 관측과 부두 인근
                 예보를 구분하세요.
               </p>
-              <PageLink page="port">선박과 날씨</PageLink>
+              <PageLink page="port">선박 현황</PageLink>
             </div>
             <div>
               <strong>제품부두 사례</strong>
@@ -250,7 +250,7 @@ export function ManagerGuide() {
           lead="광양항의 이지현 반장은 먼저 선박이 겹치는 시간을 봅니다. 같은 12시간 근무라도 동시에 맡는 배가 다릅니다."
           tip={
             <>
-              <b>선박과 날씨</b>에서 날짜와 근무조를 선택하세요. 막대가 높은 시간대에 쉴 사람과 호출을
+              <b>선박 현황</b>에서 날짜와 근무조를 선택하세요. 막대가 높은 시간대에 쉴 사람과 호출을
               받을 사람을 확인합니다.
             </>
           }

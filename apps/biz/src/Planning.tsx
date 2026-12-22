@@ -1,3 +1,4 @@
+import './planner.css'
 import { gradeTasks } from './monthly.ts'
 import { SendDuty } from './SendDuty.tsx'
 import { waiting, sameShift } from './exchange.ts'
@@ -55,17 +56,21 @@ export function Planner() {
         </button>
         <button className="primary" onClick={() => show({ kind: 'import' })}>
           <FileUp />
-          선박 일정 등록
+          편성용 일정 등록
         </button>
       </Head>
-      <SendDuty month={iso(next, 1).slice(0, 7)} />
+
       <div className="planGrid">
         <section className="card panel">
           <div className="flex wrap">
             <h2>2026년 {next}월</h2>
             <small>
-              선박 {jobs.length}건 · 배정 확정 {confirmed}건
+              배정 확정 {confirmed} / {jobs.length}건
             </small>
+          </div>
+          <div className="planProgress">
+            <progress aria-label="월간 배정 확정률" max={jobs.length || 1} value={confirmed} />
+            <b>미확정 {jobs.length - confirmed}건</b>
           </div>
           <div className="calendar">
             {weekdays.map((n) => (
@@ -77,16 +82,19 @@ export function Planner() {
             {Array.from({ length: monthDays(next) }, (_, i) => {
               const date = iso(next, i + 1),
                 list = jobs.filter((j) => j.date === date)
+              const fixed = list.length > 0 && list.every((x) => x.confirmed)
+              const teams = [...new Set(list.map((x) => x.team))].join('·')
               return (
                 <button
                   key={i}
                   aria-pressed={i + 1 === day}
                   aria-label={next + '월 ' + (i + 1) + '일'}
+                  aria-description={teams ? teams + '조 ' + (fixed ? '확정' : '미확정') : '일정 없음'}
                   onClick={() => setDay(i + 1)}
                 >
                   <span>{i + 1}</span>
-                  <span>{[...new Set(list.map((x) => x.team))].join('·')}조</span>
-                  <i className={list.every((x) => x.confirmed) ? 'fixed' : ''} />
+                  <span>{teams ? teams + '조' : '—'}</span>
+                  {!!list.length && <i className={fixed ? 'fixed' : ''} />}
                   {actions.some((a) => a.date === date) && <Coffee size={13} />}
                 </button>
               )
@@ -106,8 +114,9 @@ export function Planner() {
             <h2>
               {next}월 {day}일 ({weekdays[new Date(2026, next - 1, day).getDay()]})
             </h2>
-            <span className="tag blue">선박 {shift.length}건</span>
+            <span className="tag blue">근무 {shift.length}건</span>
           </div>
+          {!shift.length && <p className="planEmpty">이날은 편성할 근무가 없습니다.</p>}
           {shift.map((s) => {
             const change = waiting(data).find((x) => sameShift(x, s))
             const a = actions.find((a) => a.key === keyOf(s))
@@ -116,28 +125,25 @@ export function Planner() {
               <article className="job" key={keyOf(s)}>
                 <div className="flex">
                   <h3>
-                    <Ship />
-                    {s.vessel}
+                    <UserRoundCheck />
+                    {s.team}조 · {span(s)}
                   </h3>
                   <Status kind={s.confirmed ? '확정' : '미확정'} />
                 </div>
+                <div className="planCrew">
+                  <span>검수 인원</span>
+                  <strong>
+                    {s.crew.length} / {s.need}명
+                  </strong>
+                  <span>{s.crew.map((id) => person(id).name).join(' · ') || '배정 대기'}</span>
+                </div>
                 <small>
-                  {s.code} · {s.voyage}항차 · {s.berth}
+                  {s.vessel} · {s.code} · {s.voyage}항차 · {s.berth} · {s.cargo}
                 </small>
                 <dl>
-                  <dt>배정 시간</dt>
-                  <dd>{span(s)}</dd>
-                  <dt>화물</dt>
-                  <dd>
-                    {s.cargo} · {s.team}조
-                  </dd>
                   <dt>예상 강도</dt>
                   <dd>
                     {s.grade} / 5 · {gradeTasks[s.grade]}
-                  </dd>
-                  <dt>배정 / 필요</dt>
-                  <dd>
-                    {s.crew.length} / {s.need}명
                   </dd>
                 </dl>
                 {change && (
@@ -156,9 +162,6 @@ export function Planner() {
                     검수와 확정된 휴게 지원에 동시에 {gap.required}명이 필요합니다. 조원 {gap.capacity}
                     명의 배정을 검토하세요.
                   </div>
-                )}
-                {s.confirmed && (
-                  <p className="names">{s.crew.map((id) => person(id).name).join(' · ')}</p>
                 )}
                 {a && (
                   <div className="cover">
@@ -181,6 +184,7 @@ export function Planner() {
           })}
         </section>
       </div>
+      <SendDuty month={iso(next, 1).slice(0, 7)} />
       <section className="card panel">
         <div className="flex wrap">
           <h2>이달의 고강도 야간 배정</h2>
@@ -192,9 +196,11 @@ export function Planner() {
           <table>
             <thead>
               <tr>
-                {['근무일', '선박 / 화물', '근무조', '편성', '휴게 지원', ''].map((t) => (
-                  <th key={t}>{t}</th>
-                ))}
+                {['근무일', '근무조 / 시간', '배정 / 필요', '선박 / 화물', '편성', '휴게 지원', ''].map(
+                  (t) => (
+                    <th key={t}>{t}</th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
@@ -208,9 +214,15 @@ export function Planner() {
                         {next}월 {dayNum(s.date)}일
                       </td>
                       <td>
+                        {s.team}조 · {span(s)}
+                      </td>
+                      <td>
+                        {s.crew.length} / {s.need}명
+                      </td>
+                      <td>
                         {s.vessel} · {s.cargo}
                       </td>
-                      <td>{s.team}조</td>
+
                       <td>
                         <Status kind={s.confirmed ? '확정' : '미확정'} />
                       </td>

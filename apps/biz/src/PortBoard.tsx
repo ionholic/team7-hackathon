@@ -212,20 +212,24 @@ export function PortBoard() {
     night = estimate(calls, hours, date, 'N'),
     s = kind === 'D' ? day : night
   const max = Math.max(3, ...day.grid.concat(night.grid).map((h) => h.value))
-  const rows = (all ? calls : s.calls).filter((v) =>
+  const [state, filterState] = useState('전체')
+  const matches = (all ? calls : s.calls).filter((v) =>
     [v.name, v.voyage, v.berth].some((x) => x?.toLowerCase().includes(query.trim().toLowerCase())),
   )
+  const rows = matches.filter((v) => state === '전체' || (v.status || '미확인') === state)
   const person = rosterMonths.includes(date.slice(0, 7))
     ? workers.find((p) => duty(date, p.group) === kind)
     : undefined
   const change = (d: string) => {
     choose(d || base)
     showAll(false)
+    filterState('전체')
     search('')
   }
   const select = (t: DutyKind) => {
     pick(t)
     showAll(false)
+    filterState('전체')
     search('')
   }
   const info = watchInfo(s, date, feed?.fetchedAt || '')
@@ -243,7 +247,7 @@ export function PortBoard() {
     <div className="pw">
       <div className="pwBetween pwHeader">
         <div>
-          <h1>선박과 날씨</h1>
+          <h1>선박 현황</h1>
           <small>광양항 KIT 컨테이너 터미널 · 접안·출항 예정 · 한국 시각</small>
         </div>
         <div className="row wrap">
@@ -298,28 +302,159 @@ export function PortBoard() {
         <Port sky={station?.visibility != null && station.visibility < 1 ? 'fog' : 'clear'} />
       </section>
       <div className="pwBetween pwPeriod">
-        <h2>주야간 예상 업무 강도</h2>
-        <div className="pwDate">
-          <button
-            aria-label="이전 근무일"
-            disabled={date <= offsetDate(base, -1)}
-            onClick={() => change(offsetDate(date, -1))}
-          >
-            <ChevronLeft />
+        <h2>
+          {all
+            ? '전체 수집 기간'
+            : label(kind) + (kind === 'D' ? ' 08:00 – 20:00' : ' 20:00 – 익일 08:00')}
+        </h2>
+        {all ? (
+          <button className="outline" onClick={() => change('')}>
+            오늘 근무일 보기
           </button>
-          <button title="현재 근무일로 이동" onClick={() => change('')}>
-            {dayName(date)}
-            {base === date ? ' · 당일' : ''}
-          </button>
-          <button
-            aria-label="다음 근무일"
-            disabled={date >= offsetDate(base, 4)}
-            onClick={() => change(offsetDate(date, 1))}
-          >
-            <ChevronRight />
-          </button>
-        </div>
+        ) : (
+          <div className="pwDate">
+            <button
+              aria-label="이전 근무일"
+              disabled={date <= offsetDate(base, -1)}
+              onClick={() => change(offsetDate(date, -1))}
+            >
+              <ChevronLeft />
+            </button>
+            <button title="현재 근무일로 이동" onClick={() => change('')}>
+              {dayName(date)}
+              {base === date ? ' · 당일' : ''}
+            </button>
+            <button
+              aria-label="다음 근무일"
+              disabled={date >= offsetDate(base, 4)}
+              onClick={() => change(offsetDate(date, 1))}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        )}
       </div>
+      <section className="pwList card">
+        <div className="pwBetween">
+          <div>
+            <h2>
+              입출항 일정 <span>{feed ? rows.length + '척' : '—'}</span>
+            </h2>
+            <small>
+              {feed
+                ? 'KIT 수집 ' + stampLabel(feed.fetchedAt) + ' · 접안·출항 예정 시각'
+                : pending
+                  ? '공개 일정 조회 중'
+                  : '공개 일정 미수신'}
+            </small>
+          </div>
+          <div className="row wrap">
+            <div className="pwToggle">
+              {(['D', 'N', 'all'] as const).map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={t === 'all' ? all : !all && t === kind}
+                  onClick={() => {
+                    if (t !== 'all') return select(t)
+                    filterState('전체')
+                    showAll(true)
+                  }}
+                >
+                  {t === 'all' ? '전체 일정' : label(t)}
+                </button>
+              ))}
+            </div>
+            <label className="pwSearch">
+              <Search size={16} />
+              <input
+                type="search"
+                aria-label="선박명·항차·선석 검색"
+                placeholder="선박명·항차·선석"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+        <div className="pwStates" role="group" aria-label="수집 시 상태 필터">
+          {['전체', '접안 중', '예정', '출항 완료', '미확인'].map((key) => {
+            const count =
+              key === '전체'
+                ? matches.length
+                : matches.filter((v) => (v.status || '미확인') === key).length
+            if (key === '미확인' && !count && state !== key) return null
+            return (
+              <button key={key} aria-pressed={state === key} onClick={() => filterState(key)}>
+                {key}
+                <strong>{feed ? count : '—'}</strong>
+              </button>
+            )
+          })}
+        </div>
+        <div className="pwRows" tabIndex={0} role="region" aria-label="입출항 일정 목록">
+          <div className="pwLine pwLabels">
+            <span>선박명 / 항차</span>
+            <span>선석</span>
+            <span>접안 예정</span>
+            <span>출항 예정</span>
+            <span>총물량</span>
+            <span>수집 시 상태</span>
+          </div>
+          {rows.map((v) => (
+            <div className="pwLine" key={v.id}>
+              <span>
+                <b>{v.name}</b>
+                <small>{v.voyage}</small>
+              </span>
+              <span>
+                <em>선석 </em>
+                {v.berth}
+              </span>
+              <span>
+                <em>접안 예정 </em>
+                {stampLabel(v.eta)}
+              </span>
+              <span>
+                <em>출항 예정 </em>
+                {v.etd ? stampLabel(v.etd) : '미정'}
+              </span>
+              <span>
+                <em>총물량 </em>
+                {v.boxes ? v.boxes.toLocaleString() + '개' : '미확정'}
+              </span>
+              <span>
+                <b data-state={v.status || '미확인'}>{v.status || '미확인'}</b>
+              </span>
+            </div>
+          ))}
+        </div>
+        {!rows.length && (
+          <p className="pwEmpty">
+            {pending
+              ? '조회 중…'
+              : !feed
+                ? '공개 일정을 받지 못했습니다. 새로고침하거나 KIT 선석표를 확인하세요.'
+                : query || state !== '전체'
+                  ? '조건에 맞는 선박이 없습니다.'
+                  : '이 구간의 공개 일정이 없습니다.'}
+            <button
+              className="link"
+              onClick={() => {
+                filterState('전체')
+                search('')
+                showAll(true)
+              }}
+            >
+              전체 일정 보기
+            </button>
+          </p>
+        )}
+        <small>
+          접안은 배가 부두에 닿는 시점입니다. 총물량은 항차 전체의 반입·반출 합계입니다. 상태는 터미널
+          게시 기준이며 선박 위치를 실시간 추적하지 않습니다.
+        </small>
+      </section>
+      <h2>{dayName(date)} · 주야간 예상 업무 강도</h2>
       <div className="pwPair">
         {[day, night].map((x) => (
           <ShiftCard
@@ -423,102 +558,6 @@ export function PortBoard() {
           ))}
         </div>
       </details>
-      <section className="pwList card">
-        <div className="pwBetween">
-          <div>
-            <h2>
-              입출항 일정 <span>{rows.length}척</span>
-            </h2>
-            <small>
-              {feed
-                ? 'KIT 수집 ' + stampLabel(feed.fetchedAt) + ' · 접안·출항 예정 시각'
-                : pending
-                  ? '공개 일정 조회 중'
-                  : '공개 일정 미수신'}
-            </small>
-          </div>
-          <div className="row wrap">
-            <div className="pwToggle">
-              {(['D', 'N', 'all'] as const).map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={t === 'all' ? all : !all && t === kind}
-                  onClick={() => (t === 'all' ? showAll(true) : select(t))}
-                >
-                  {t === 'all' ? '전체 일정' : label(t)}
-                </button>
-              ))}
-            </div>
-            <label className="pwSearch">
-              <Search size={16} />
-              <input
-                type="search"
-                aria-label="선박명·항차·선석 검색"
-                placeholder="선박명·항차·선석"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-            </label>
-          </div>
-        </div>
-        <div className="pwLine pwLabels">
-          <span>선박명 / 항차</span>
-          <span>선석</span>
-          <span>접안 예정</span>
-          <span>출항 예정</span>
-          <span>총물량</span>
-          <span>수집 시 상태</span>
-        </div>
-        {rows.map((v) => (
-          <div className="pwLine" key={v.id}>
-            <span>
-              <b>{v.name}</b>
-              <small>{v.voyage}</small>
-            </span>
-            <span>
-              <em>선석 </em>
-              {v.berth}
-            </span>
-            <span>
-              <em>접안 예정 </em>
-              {stampLabel(v.eta)}
-            </span>
-            <span>
-              <em>출항 예정 </em>
-              {v.etd ? stampLabel(v.etd) : '미정'}
-            </span>
-            <span>
-              <em>총물량 </em>
-              {v.boxes ? v.boxes.toLocaleString() + '개' : '미확정'}
-            </span>
-            <span>
-              <b data-state={v.status}>{v.status || '미확인'}</b>
-            </span>
-          </div>
-        ))}
-        {!rows.length && (
-          <p className="pwEmpty">
-            {pending
-              ? '조회 중…'
-              : query
-                ? '검색 결과가 없습니다. 선박명이나 항차를 확인하세요.'
-                : '이 구간의 공개 일정이 없습니다.'}
-            <button
-              className="link"
-              onClick={() => {
-                search('')
-                showAll(true)
-              }}
-            >
-              전체 일정 보기
-            </button>
-          </p>
-        )}
-        <small>
-          접안은 배가 부두에 닿는 시점입니다. 총물량은 항차 전체의 반입·반출 합계입니다. 상태는 터미널
-          게시 기준이며 선박 위치를 실시간 추적하지 않습니다.
-        </small>
-      </section>
       <PortEvidence />
       <div className="pwSources">
         <span>선석·관측 수집 주기 약 2시간 · 예보는 조회 시 갱신</span>
