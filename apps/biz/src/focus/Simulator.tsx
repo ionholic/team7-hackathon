@@ -1,6 +1,6 @@
 import { initialPlan, dawnWindow, type ShiftPlan } from './shiftPlan.ts'
 import { ShiftPlanner } from './ShiftPlanner.tsx'
-import { WeatherCalendar } from './WeatherCalendar.tsx'
+import { WeatherCalendar, useForecastDays } from './WeatherCalendar.tsx'
 import { useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRightLeft,
@@ -290,6 +290,38 @@ function DutyInputs({ a, set }: { a: AssignmentInput; set: (d: Partial<Assignmen
     </>
   )
 }
+function SleepInputs({ p, set }: { p: Health; set: (v: Partial<Health>) => void }) {
+  return (
+    <Part label="최근 수면" note="가상 일지">
+      <Adjust
+        name="실제 잔 시간"
+        min={180}
+        max={600}
+        step={15}
+        value={p.sleep}
+        on={(sleep) => set({ sleep })}
+      />
+      <Adjust
+        name="중간에 깬 횟수"
+        value={p.wakes}
+        min={0}
+        max={6}
+        format={(n) => n + '회'}
+        on={(wakes) => set({ wakes })}
+      />
+      {p.wakes > 0 && (
+        <Adjust
+          name="깨어 있던 합계"
+          min={p.wakes}
+          max={75}
+          value={p.awake}
+          on={(awake) => set({ awake })}
+        />
+      )}
+      <Adjust name="잠들기까지" min={1} max={75} value={p.onset} on={(onset) => set({ onset })} />
+    </Part>
+  )
+}
 function HealthInputs({ p, set }: { p: Health; set: (v: Partial<Health>) => void }) {
   return (
     <>
@@ -297,34 +329,7 @@ function HealthInputs({ p, set }: { p: Health; set: (v: Partial<Health>) => void
         <LockKeyhole size={17} />
         근무는 그대로 두고 수면이나 응답을 바꿔 보세요. 관리자 화면으로 돌아가면 개인 입력은 지워집니다.
       </div>
-      <Part label="최근 수면" note="가상 일지">
-        <Adjust
-          name="실제 잔 시간"
-          min={180}
-          max={600}
-          step={15}
-          value={p.sleep}
-          on={(sleep) => set({ sleep })}
-        />
-        <Adjust
-          name="중간에 깬 횟수"
-          value={p.wakes}
-          min={0}
-          max={6}
-          format={(n) => n + '회'}
-          on={(wakes) => set({ wakes })}
-        />
-        {p.wakes > 0 && (
-          <Adjust
-            name="깨어 있던 합계"
-            min={p.wakes}
-            max={75}
-            value={p.awake}
-            on={(awake) => set({ awake })}
-          />
-        )}
-        <Adjust name="잠들기까지" min={1} max={75} value={p.onset} on={(onset) => set({ onset })} />
-      </Part>
+      <SleepInputs p={p} set={set} />
       <Part label="지금 느끼는 피로" note="01:40 자가 점검">
         <div className="sc-options">
           {levels.map((l, i) => (
@@ -649,8 +654,8 @@ function LinkedDawn({ plan, now }: { plan: ShiftPlan; now: Case }) {
       </p>
       <div className="sp-totals">
         {[1, 2].map((hours) => {
-          const { active, pace, reason } = dawnWindow(plan, hours)
-          const incompatible = reason || (pace > 0 && now.duty.task === 3 ? '검수 업무 선택' : null)
+          const { active, pace, reason } = dawnWindow(plan, hours, now.duty.task)
+          const incompatible = reason
           const score = incompatible
             ? null
             : readCase(withDuty(now, { hours, pace, task: pace === 0 ? 3 : now.duty.task }))
@@ -666,12 +671,14 @@ function LinkedDawn({ plan, now }: { plan: ShiftPlan; now: Case }) {
       </div>
       <p>
         새벽 설문 모형은 시간당 평균 30·45·60분 또는 지원 대기만 지원합니다. 휴게·인계가 포함되면 점수를
-        생략합니다. 아래에서 직접 조정하는 비교안은 근무표를 변경하지 않습니다.
+        생략합니다. 날씨·업무·연속 야간·개인 수면은 11시간 그래프와 공유합니다. 아래 업무 구간과 실작업
+        비중은 새벽 비교에만 적용됩니다.
       </p>
     </div>
   )
 }
 export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: () => void }) {
+  const calendar = useForecastDays()
   const [night, setNight] = useState(initialPlan)
   const [planning, setPlanning] = useState(lab)
   const [pair, put] = useState(() => example(0, false)),
@@ -756,7 +763,7 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
             </svg>
             근무 시뮬레이터
           </div>
-          {lab && !planning && (
+          {lab && (
             <div className="sc-tabs sc-roles" role="group" aria-label="시점 전환">
               <button aria-pressed={!personal} onClick={() => role(false)}>
                 <UsersRound size={16} />
@@ -789,7 +796,16 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
           </button>
         </div>
         <div hidden={!planning}>
-          <ShiftPlanner night={night} setNight={setNight} />
+          <ShiftPlanner
+            night={night}
+            setNight={setNight}
+            now={now}
+            update={update}
+            calendar={calendar}
+            sleepInputs={
+              now.health ? <SleepInputs p={now.health} set={(p) => change(withHealth(now, p))} /> : null
+            }
+          />
         </div>
         {!planning && (
           <>
@@ -811,7 +827,7 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
                   : '예시를 누르면 기준과 현재 조건이 함께 바뀝니다'}
               </span>
             </div>
-            <WeatherCalendar now={now} choose={(forecast) => update({ forecast })} />
+            <WeatherCalendar calendar={calendar} now={now} choose={(forecast) => update({ forecast })} />
             <div className="sc-layout" key={version}>
               <div className="sc-controls">
                 {personal ? (
