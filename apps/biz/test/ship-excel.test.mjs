@@ -80,12 +80,14 @@ test('동시 필요 인원과 지원자만 합산하고 대체 배정 시점에 
   const data = empty()
   const base = data.plans[5][6]
   const added = reviewRows([template], 5, data.plans[5])[0]
+  added.team = base.team
+  added.need = 12
   data.plans[5].push(added)
-  assert.deepEqual(staffingGap(base, data), { at: '19:30', required: 11, capacity: 10 })
-  added.need = 4
+  assert.deepEqual(staffingGap(base, data), { at: '19:30', required: 18, capacity: 17 })
+  added.need = 11
   assert.equal(staffingGap(base, data), null)
-  data.actions[5].push({ key: keyOf(base), date: base.date, cover: 'GM007' })
-  assert.deepEqual(staffingGap(base, data), { at: '익일 02:00', required: 11, capacity: 10 })
+  data.actions[5].push({ key: keyOf(base), date: base.date, cover: 'GM024' })
+  assert.deepEqual(staffingGap(base, data), { at: '익일 02:00', required: 18, capacity: 17 })
   added.end = '02:00'
   assert.equal(staffingGap(base, data), null)
 })

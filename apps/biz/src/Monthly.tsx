@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronRight, ChevronLeft, CloudSun, Ship } from 'lucide-react'
-import { burden, num, pct, person, time, type Entry } from './model.ts'
+import { teams, burden, num, pct, person, time, type Entry } from './model.ts'
 import { compact, segments, type Call } from './operations.ts'
 import {
   eased,
@@ -382,7 +382,10 @@ export function SampleScheduleBoard() {
   }
   return (
     <>
-      <Head title="가상 데이터 · 월간 시간표" caption="야간 근무 시작일 기준 · 한국시간 · ⁺¹은 다음 날입니다.">
+      <Head
+        title="가상 데이터 · 월간 시간표"
+        caption="야간 근무 시작일 기준 · 한국시간 · ⁺¹은 다음 날입니다."
+      >
         <MonthSelect />
         <button className="outline" onClick={() => go('data')}>
           항차 원본
@@ -613,7 +616,7 @@ export function Intensity() {
           }}
         >
           <option value="">전체 근무조</option>
-          {['A', 'B', 'C', 'D', 'E'].map((t) => (
+          {teams.map((t) => (
             <option value={t} key={t}>
               {t}조
             </option>

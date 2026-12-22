@@ -158,7 +158,7 @@ export function createDesk(now = Date.now) {
       }
     }
     const final = s.stage === 'final'
-    const slot = { date: '2026-12-22', start: '20:00', end: '08:00', grade: 4, job: 'A선 컨테이너 검수' }
+    const slot = { date: '2026-12-22', start: '19:00', end: '06:00', grade: 4, job: 'A선 컨테이너 검수' }
     const assigned = final ? s.name : '김민수'
     return {
       key: s[role],

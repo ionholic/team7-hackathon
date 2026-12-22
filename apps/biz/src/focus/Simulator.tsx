@@ -161,7 +161,7 @@ function History({ a, set }: { a: AssignmentInput; set: (d: Partial<AssignmentIn
   return (
     <>
       <div className="sc-hint">
-        20:00부터 01:40까지 340분입니다. 입항 전 목록 확인과 배정된 서류 대조도 실작업에 포함하세요. 호출
+        19시 출근 후 분석 구간은 20:00부터 01:40까지 340분입니다. 입항 전 목록 확인과 배정된 서류 대조도 실작업에 포함하세요. 호출
         대기는 별도입니다. 01:40–04:00은 입력 범위에서 제외됩니다.
       </div>
       <div className="sc-line">
@@ -246,7 +246,7 @@ function DutyInputs({ a, set }: { a: AssignmentInput; set: (d: Partial<Assignmen
         </div>
         <Climate a={a} />
       </Part>
-      <Part label="새벽 업무 구간" note={'익일 04:00–' + endAt(a.hours)}>
+      <Part label="새벽 업무 구간 · 06시 이후는 연장 가정" note={'익일 04:00–' + endAt(a.hours)}>
         <div className="sc-options sc-times">
           {[1, 2, 3, 4].map((h) => (
             <button key={h} aria-pressed={a.hours === h} onClick={() => set({ hours: h })}>
@@ -648,7 +648,7 @@ function LinkedDawn({ plan, now }: { plan: ShiftPlan; now: Case }) {
         비교 조건을 사용합니다. 전 구간 대기는 지원 대기로 봅니다.
       </p>
       <div className="sp-totals">
-        {[1, 2, 3, 4].map((hours) => {
+        {[1, 2].map((hours) => {
           const { active, pace, reason } = dawnWindow(plan, hours)
           const incompatible = reason || (pace > 0 && now.duty.task === 3 ? '검수 업무 선택' : null)
           const score = incompatible

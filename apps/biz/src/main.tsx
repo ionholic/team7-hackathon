@@ -1,3 +1,4 @@
+import { upgradeCrews } from './model.ts'
 import { ShiftChange } from './ShiftChange.tsx'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -80,7 +81,16 @@ const links = [
 function initial() {
   try {
     const value: Store = JSON.parse(localStorage.getItem(storage) || 'null')
-    if (value?.actions?.[5] && value.plans?.[6] && value.edits && value.decisions) return value
+    if (value?.actions?.[5] && value.plans?.[6] && value.edits && value.decisions) {
+      if (!value.threeCrews) {
+        try {
+          localStorage.setItem(storage + '.beforeThreeCrews', JSON.stringify(value))
+        } catch {
+          return value
+        }
+      }
+      return upgradeCrews(value)
+    }
   } catch {
     /* 시크릿 창에서는 메모리로 시연할 수 있다. */
   }
@@ -416,7 +426,7 @@ function App() {
                         ? '3조 2교대'
                         : page === 'guide'
                           ? '관리자 교육'
-                          : '야간조'}
+                          : '3조 2교대'}
                   </span>
                 </div>
                 <div className="row">

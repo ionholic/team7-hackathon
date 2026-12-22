@@ -41,7 +41,16 @@ test('수집한 선석표 전체를 교대별로 분리하고 검수 중복·휴
       }
     }
   for (const v of vessels)
-    if (v.etd && v.boxes) assert.equal(totals.get(v.id), Date.parse(v.etd) - Date.parse(v.eta))
+    if (v.etd && v.boxes) {
+      const first = Date.parse(v.eta),
+        last = Date.parse(v.etd)
+      let included = 0
+      for (let at = first; at < last; at += 60000) {
+        const hour = new Date(at + 9 * hr).getUTCHours()
+        if (hour !== 6 && hour !== 18) included += Math.min(60000, last - at)
+      }
+      assert.equal(totals.get(v.id) ?? 0, included)
+    }
 })
 test('IN/OUT 원본 보존 및 합계 검증, 기존 총물량 자료와 출항 미정·0개 처리', () => {
   const row = (xs) => '<tr class="list_td8">' + xs.map((x) => '<td>' + x + '</td>').join('') + '</tr>'
@@ -66,7 +75,7 @@ test('동시 작업이 가능한 인원을 초과하면 미배정으로 남긴�
     ...vessels[0],
     id: String(i),
     eta: '2026-12-22T20:00:00+09:00',
-    etd: '2026-12-23T08:00:00+09:00',
+    etd: '2026-12-23T06:00:00+09:00',
     boxes: 30,
   }))
   const { jobs } = kitPlan(calls, '2026-12-22', 'N', {})

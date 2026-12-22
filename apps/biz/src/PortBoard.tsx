@@ -1,3 +1,4 @@
+import {groupOn} from './rotation.ts'
 import { PortEvidence } from './PortEvidence.tsx'
 import { useEffect, useState } from 'react'
 import {
@@ -15,7 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { useBiz } from './ui.tsx'
-import { dayName, rosterMonths, duty, workers } from './roster.ts'
+import { dayName, rosterMonths, workers } from './roster.ts'
 import { initialBoard, rememberBoard, passWatch } from './boardState.ts'
 import { overview } from './rosterSupport.ts'
 import { openWatchRoster } from './RosterView.tsx'
@@ -136,7 +137,7 @@ function ShiftCard({
       <span className="pwBetween">
         <span className="pwLabel">
           {night ? <MoonStar /> : <Sun />} {label(s.type)}{' '}
-          <small>{night ? '20:00 – 익일 08:00' : '08:00 – 20:00'}</small>
+          <small>{night ? '19:00 – 익일 06:00' : '07:00 – 18:00'}</small>
         </span>
         <span className="pwGrade" data-grade={s.grade}>
           {s.grade}
@@ -166,12 +167,12 @@ function ShiftCard({
         ))}
       </span>
       <span className="pwTicks">
-        {[0, 3, 6, 9, 12].map((h) => (
+        {[0, 3, 6, 9, 11].map((h) => (
           <span key={h}>{clockAt(s.start + hr * h).slice(0, 2)}시</span>
         ))}
       </span>
       <span className="pwWx">
-        {wx.length === 12 ? (
+        {wx.length === 11 ? (
           <>
             <span>
               {Math.min(...wx.map((p) => p.temp))}~{Math.max(...wx.map((p) => p.temp))}°C
@@ -184,7 +185,7 @@ function ShiftCard({
             </span>
           </>
         ) : (
-          <span>시간별 예보 {wx.length}/12시간 제공</span>
+          <span>시간별 예보 {wx.length}/11시간 제공</span>
         )}
       </span>
     </button>
@@ -227,7 +228,7 @@ export function PortBoard() {
   )
   const rows = matches.filter((v) => state === '전체' || (v.status || '미확인') === state)
   const person = rosterMonths.includes(date.slice(0, 7))
-    ? workers.find((p) => duty(date, p.group) === kind)
+    ? workers.find((p) => p.group === groupOn(date,kind))
     : undefined
   const change = (d: string) => {
     choose(d || base)
@@ -317,7 +318,7 @@ export function PortBoard() {
         <h2>
           {all
             ? '전체 수집 기간'
-            : label(kind) + (kind === 'D' ? ' 08:00 – 20:00' : ' 20:00 – 익일 08:00')}
+            : label(kind) + (kind === 'D' ? ' 07:00 – 18:00' : ' 19:00 – 익일 06:00')}
         </h2>
         {all ? (
           <button className="outline" onClick={() => change('')}>
@@ -500,7 +501,7 @@ export function PortBoard() {
           <p>
             KIT 공개 일정은 컨테이너 터미널의 계획입니다. 제품부두의 입항 기록과 별개이며, 근무표는
             가상입니다. 휴게 교대 확인 인원은 집중·기상 구간에 휴게가 예정된 검수원 중 지원자나 결과가
-            기록되지 않은 인원입니다. 12시간 동안 선박별 접안 예정 시간이 겹친 만큼 더해 12로 나눕니다.
+            기록되지 않은 인원입니다. 11시간 동안 선박별 접안 예정 시간이 겹친 만큼 더해 11로 나눕니다.
             평균 2척 이상은 높음, 1척 이상은 보통입니다. 모든 항차의 물량이 있으면 각 선박의 물량을 접안
             시간에 비례해 나눕니다. 시간당 90개 초과는 높음, 50개 초과는 최소 보통입니다. 물량 0은
             미확정으로 보고 시간만 사용합니다.
@@ -552,7 +553,7 @@ export function PortBoard() {
               )}
             </div>
           )}
-          {!pending && s.forecast.length < 12 && (
+          {!pending && s.forecast.length < 11 && (
             <small>일부 예보를 불러오지 못했습니다. 기상 확인 표시가 제한됩니다.</small>
           )}
         </div>

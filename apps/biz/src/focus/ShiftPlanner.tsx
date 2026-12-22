@@ -30,15 +30,15 @@ export function ShiftPlanner({
     <section className="sp-panel">
       <div className="sc-options" aria-label="근무조" role="group">
         <button aria-pressed={kind === 'D'} onClick={() => choose('D')}>
-          주간 08:00–20:00
+          주간 07:00–18:00
         </button>
         <button aria-pressed={kind === 'N'} onClick={() => choose('N')}>
-          야간 20:00–익일 08:00
+          야간 19:00–익일 06:00
         </button>
       </div>
       <div className="sp-card">
         <div className="sp-heading">
-          <strong>한 사람의 근무 12시간</strong>
+          <strong>한 사람의 근무 11시간</strong>
           <button onClick={() => set(initialPlan())}>이 조만 초기화</button>
         </div>
         <div className="sp-totals" aria-live="polite">

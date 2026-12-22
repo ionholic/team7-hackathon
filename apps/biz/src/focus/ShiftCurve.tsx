@@ -14,10 +14,10 @@ export function ShiftCurve({
   scores: number[]
   set: (patch: Partial<ShiftPlan>) => void
 }) {
-  const [selected, select] = useState(12)
+  const [selected, select] = useState(11)
   const baseline = fatigueSeries(kind, { ...initialPlan(), startFatigue: plan.startFatigue })
   const peak = Math.max(...scores)
-  const time = (i: number) => (kind === 'N' && i >= 4 ? '익일 ' : '') + clockAt(kind, i)
+  const time = (i: number) => (kind === 'N' && i >= 5 ? '익일 ' : '') + clockAt(kind, i)
   const index = selected - 1
   const row = shiftTotals(plan).rows[index]
   const delta = difference(scores[selected], baseline[selected])
@@ -26,7 +26,7 @@ export function ShiftCurve({
   return (
     <div className="sp-card sp-curve">
       <div className="sp-heading">
-        <strong>12시간 예상 피로 변화</strong>
+        <strong>11시간 예상 피로 변화</strong>
         <label>
           시작 피로{' '}
           <select
@@ -50,7 +50,7 @@ export function ShiftCurve({
           최고 <b>{points(peak)}점</b> · {time(scores.indexOf(peak))}
         </span>
         <span>
-          종료 <b>{points(scores[12])}점</b>
+          종료 <b>{points(scores[11])}점</b>
         </span>
       </div>
       <div className="sp-key">
@@ -59,7 +59,7 @@ export function ShiftCurve({
         <span>휴게</span>
       </div>
       <div className="sp-plot">
-        <div className="sp-band" style={{ left: (plan.pause * 100) / 12 + '%' }} />
+        <div className="sp-band" style={{ left: (plan.pause * 100) / 11 + '%' }} />
         {[0, 25, 50, 75, 100].map((n) => (
           <div className="sp-guide" key={n} style={{ top: y(n) + '%' }}>
             <span>{n}</span>
@@ -68,7 +68,7 @@ export function ShiftCurve({
         <svg
           width="100%"
           height="100%"
-          viewBox="0 0 120 100"
+          viewBox="0 0 110 100"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
@@ -95,13 +95,13 @@ export function ShiftCurve({
             aria-pressed={selected === i}
             aria-label={time(i) + ' 피로 ' + points(v) + '점'}
             onClick={() => select(i)}
-            style={{ left: (i * 100) / 12 + '%', top: y(v) + '%' }}
+            style={{ left: (i * 100) / 11 + '%', top: y(v) + '%' }}
           />
         ))}
         {scores.map(
           (_, i) =>
             i % 2 === 0 && (
-              <span key={i} className="sp-tick" style={{ left: (i * 100) / 12 + '%' }}>
+              <span key={i} className="sp-tick" style={{ left: (i * 100) / 11 + '%' }}>
                 {clockAt(kind, i).slice(0, 2)}시
               </span>
             ),

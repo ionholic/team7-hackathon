@@ -32,15 +32,15 @@ test('끊긴 최대 구간은 긴 순, 길이가 같으면 시작 순으로 모�
   assert.deepEqual(night([{ eta: time(2) }, call(2, 6)]).peaks, [])
 })
 test('1~2척 및 50·90개 경계에서 등급과 표시가 어긋나지 않는다', () => {
-  const n = night([call(0, 3), call(4.5, 12), call(11, 12)])
+  const n = night([call(0, 3), call(4.5, 10), call(8, 10)])
   assert.equal(n.grade, '낮음')
-  assert.equal(countLabel(n.avg), '0.96척')
+  assert.equal(countLabel(n.avg), '0.95척')
   assert.match(n.gradeBasis, /1척 미만.*시간만/)
   assert.equal(countLabel(1.999), '2척 미만')
   assert.equal(rateLabel(50.001), '50개 초과')
   assert.equal(rateLabel(90.01), '90개 초과')
-  assert.equal(night([call(0, 12)]).grade, '보통')
-  assert.equal(night([call(0, 12), call(0, 12)]).grade, '높음')
+  assert.equal(night([call(-1, 10)]).grade, '보통')
+  assert.equal(night([call(-1, 10), call(-1, 10)]).grade, '높음')
   assert.equal(night([call(0, 1, 1081)]).grade, '높음')
 })
 test('지원자 자격 확인, 같은 조, 지원 역할과 시간대 중복을 확인한다', () => {
@@ -92,12 +92,12 @@ test('미확인과 미실시를 구분하고 근무조와 날짜별로 기록을
 test('동일 참여자별 평균은 전체 표본을 반복해도 같고 소수 집단에 대해서는 제공하지 않는다', () => {
   const rows = createStudy(),
     m = pairedSummary(rows)
-  assert.equal(m.people, 38)
+  assert.equal(m.people, 37)
   assert.deepEqual(
     m.groups.map((g) => [g.count, g.burden, g.delta]),
     [
-      [60, 28.6, 0.7],
-      [70, 24.4, 0.4],
+      [58, 29.3, 0.7],
+      [66, 24.4, 0.5],
     ],
   )
   assert.equal(pairedSummary(rows.slice(0, 8)), null)

@@ -168,7 +168,10 @@ async function managerCall(fields: Record<string, unknown>, signal: AbortSignal)
     body: JSON.stringify(remote ? { payload } : payload),
   })
   if (!r.ok) throw Error()
-  return r.json()
+  const result = await r.json()
+  // 기존 시연 서버의 이전 교대 시간도 동일한 근무표 기준으로 표시한다.
+  if (result.slot?.date === '2026-12-22') Object.assign(result.slot, { start: '19:00', end: '06:00' })
+  return result
 }
 export function ChangeEntry() {
   const { go } = useBiz()

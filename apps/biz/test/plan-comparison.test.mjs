@@ -19,19 +19,19 @@ test('같은 항차·배정 자리·인원을 유지하며 같은 조에서만 �
   assert.equal(result.before.slots, 166)
   assert.equal(result.after.slots, 166)
   assert.equal(result.before.repeats, 74)
-  assert.equal(result.after.repeats, 64)
+  assert.equal(result.after.repeats, 53)
   assert.equal(result.before.gap, 13 * 60)
   assert.equal(result.after.gap, 13 * 60)
   assert.equal(result.after.missingMinutes, 0)
   assert.equal(result.after.short, 0)
-  assert.equal(result.changes.length, 14)
+  assert.equal(result.changes.length, 20)
   const stripCrew = ({ crew, ...job }) => job
   assert.deepEqual(result.original.map(stripCrew), result.improved.map(stripCrew))
   assert.deepEqual(
     result.before.workers.map((w) => w.shifts),
     result.after.workers.map((w) => w.shifts),
   )
-  for (const team of ['A', 'B', 'C', 'D', 'E']) {
+  for (const team of ['A', 'B', 'C']) {
     const total = ({ workers }, key) =>
       workers.filter((w) => w.team === team).reduce((s, w) => s + w[key], 0)
     assert.equal(total(result.before, 'high'), total(result.after, 'high'))
@@ -41,9 +41,9 @@ test('같은 항차·배정 자리·인원을 유지하며 같은 조에서만 �
   assert.equal(updated.plans[5].filter((job) => job.confirmed).length, 31)
   assert.equal(updated.plans[6], data.plans[6])
   const worker = readComparison(updated, 5, 'GM001')
-  assert(worker.added.some((job) => job.date === '2026-05-12' && job.grade === 3))
+  assert(worker.added.some((job) => job.date === '2026-05-09' && job.grade === 3))
   assert(!worker.added.some((job) => job.date === '2026-05-17'))
-  assert.equal(worker.removed.length, 0)
+  assert.equal(worker.removed.length, 2)
 })
 
 test('조정 검토 중인 항차를 고정하고, 편성 변경 전의 비교로 확정할 수 없다', () => {

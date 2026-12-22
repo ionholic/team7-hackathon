@@ -1,6 +1,7 @@
 // 컨테이너 터미널이 공개하는 선석배정 엑셀을 쉼표 비즈의 선박 일정 양식으로 바꾼다.
 // 실제 연동 전 단계다. 관리자가 터미널에서 내려받은 파일을 올리면 야간조 검수 구간만 추린다.
-import { groupAt, pad } from './model.ts'
+import {groupOn} from './rotation.ts'
+import { pad } from './model.ts'
 
 // 열 이름은 터미널마다 다르다. 공백을 뺀 이름으로 비교한다.
 // 공개 선석배정 현황표의 열 이름을 참고했다. 실제 내려받은 파일로 다시 확인해야 한다.
@@ -103,7 +104,6 @@ export function fromTerminal(table: string[][]): Converted | null {
     }
     if (!boxes) estimated++
     parts.forEach(([from, to, shift], k) => {
-      const day = Number(shift.slice(-2))
       rows.push([
         code,
         voyage ? voyage + (parts.length > 1 ? '-' + (k + 1) : '') : '',
@@ -114,7 +114,7 @@ export function fromTerminal(table: string[][]): Converted | null {
         dateOf(from),
         clock(from),
         clock(to),
-        groupAt(day),
+        groupOn(shift,'N'),
         String(grade),
       ])
     })

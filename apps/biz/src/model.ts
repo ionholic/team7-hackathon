@@ -1,7 +1,8 @@
+import { groups, groupOn } from './rotation.ts'
 // 운영 이력과 공개 가능한 집계만 합성한다. 개인별 피로 응답은 만들지 않는다.
 export type Month = 4 | 5
 export type Level = '높음' | '보통'
-export const teams = ['A', 'B', 'C', 'D', 'E']
+export const teams: string[] = [...groups]
 export const levels: Level[] = ['높음', '보통']
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const iso = (m: number, d: number) => `2026-${pad(m)}-${pad(d)}`
@@ -26,7 +27,7 @@ export const people = (
   .map((name, i) => ({
     name,
     id: 'GM' + String(i + 1).padStart(3, '0'),
-    team: teams[Math.floor(i / 10)],
+    team: groups[Math.floor(i / 17)],
   }))
 export type Person = (typeof people)[number]
 export const person = (id: string) => people.find((p) => p.id === id)!
@@ -57,7 +58,7 @@ export function vesselNumber(e: Entry, second = false) {
 }
 export const shipName = (e: Entry) => '가상해운' + pad(vesselNumber(e)) + '호'
 export const cargo = (e: Entry) => (e.level === '높음' ? '컨테이너' : '벌크')
-export const groupAt = (day: number) => teams[(day + 3) % 5]
+export const groupAt = (day: number, month = 5) => groupOn(iso(month, day), 'N')
 export const isLate = (e: Entry) => e.rest === '지연'
 export const missed = (e: Entry) => e.rest === '누락'
 
@@ -72,28 +73,32 @@ export function siteWeather(month: Month, day: number) {
 // 변동 시뮬레이션과 61일 자료는 flow/night.ts의 업무 구간으로 독립 계산한다.
 function seed(month: Month) {
   const rows: Entry[] = []
+  const turns = new Map<string, number>()
   // 매일 6명씩 순환한다. 한 사람이 두 선박을 검수해도 근무는 한 건이다.
   for (let d = 1; d <= monthDays(month); d++) {
-    const team = people.filter((p) => p.team === groupAt(d))
-    const start = Math.floor((d - 1) / 5) * 3
+    const group = groupAt(d, month)
+    const team = people.filter((p) => p.team === group)
+    // 4월 2일 첫 검수원은 기존 시연의 김민수로 유지한다.
+    const start = turns.get(group) ?? (group === 'A' && groupAt(1, month) === 'A' ? team.length - 6 : 0)
+    turns.set(group, (start + 6) % team.length)
     for (let k = 0; k < 6; k++) {
-      const staff = team[(start + k) % 10].id
+      const staff = team[(start + k) % team.length].id
       // 이번 시연의 작업 지시서에서만 개별 번호·봉인 확인을 4점으로 놓는다.
       const itemCheck = k < (d > 30 ? 0 : d % 3 ? 3 : 2)
       const expected = itemCheck ? 4 : 3
       const high = expected >= 4
       const anchor = d === 2 && k === 0
-      // 조별 여건이 다른 가상 사례. A조는 재확인, D조는 물량 감소가 더 잦다.
+      // 기존 날짜별 물량·재확인 사례는 조 배치와 독립적으로 유지한다.
       const variance = (d * 7 + k * 3 + month) % 10
-      const crewIndex = teams.indexOf(groupAt(d))
+      const scenario = (d + 3) % 5
       const delta =
-        variance < [8, 4, 6, 1, 3][crewIndex] ? 1 : variance >= 10 - [0, 2, 1, 5, 1][crewIndex] ? -1 : 0
+        variance < [8, 4, 6, 1, 3][scenario] ? 1 : variance >= 10 - [0, 2, 1, 5, 1][scenario] ? -1 : 0
       const verified = d === 4 && k === 1 ? 0 : anchor ? 1 : delta
       // 가상 작업일지의 예외는 한 구간에 한 번만 반영한다. 횟수에 비례해 더하지 않는다.
       const checks = verified === 1 ? 2 + ((month + d * 3 + k) % 5) : 0
       const reduced = verified === -1
       const actual = expected + Number(checks > 0) - Number(reduced)
-      const first = anchor || crewIndex === 0 ? 300 : 300 - ((d + k * 3) % 4) * 15
+      const first = anchor || scenario === 0 ? 300 : 300 - ((d + k * 3) % 4) * 15
       const note =
         actual === 5
           ? {
@@ -280,7 +285,7 @@ export const suggested = (cargo: string) =>
 export function schedule(month: number): Sailing[] {
   const list: Sailing[] = []
   for (let d = 1; d <= monthDays(month); d++) {
-    const team = groupAt(d),
+    const team = groupAt(d, month),
       first = d % 3 !== 0
     const type = first ? '컨테이너' : '벌크'
     const confirmed = d <= 5
@@ -332,6 +337,7 @@ export type Walkthrough = {
   priorPlan?: { job: Sailing; action?: Action }
 }
 export type Store = {
+  threeCrews?: boolean
   monthlyOps?: Record<string, import('./monthOps.ts').Book>
   released?: Record<string, Record<string, number>>
   appliedComparisons?: Partial<Record<number, import('./planComparison.ts').AppliedComparison>>
@@ -345,11 +351,39 @@ export type Store = {
   demo?: Walkthrough
 }
 export const empty = (): Store => ({
+  threeCrews: true,
   edits: {},
   decisions: {},
   plans: { 5: schedule(5), 6: schedule(6) },
   actions: { 5: [], 6: [] },
 })
+// 기존 시연 일정 중 변경하지 않은 기본 배정만 새 편성으로 교체한다.
+export function upgradeCrews(data: Store): Store {
+  if (data.threeCrews) return data
+  const plans = { ...data.plans }
+  for (const month of [5, 6]) {
+    const defaults = schedule(month)
+    plans[month] = plans[month].map((job) => {
+      const day = Number(job.date.slice(-2))
+      const sample = defaults[day - 1]
+      const old = (day + 3) % 5
+      const legacy = sample && {
+        ...sample,
+        team: 'ABCDE'[old],
+        crew: sample.crew.map((_, i) => people[old * 10 + i].id),
+      }
+      const linked =
+        data.exchanges?.some((x) => x.key === keyOf(job)) ||
+        data.actions[month]?.some((a) => a.key === keyOf(job)) ||
+        data.appliedComparisons?.[month]
+      if (!linked && legacy && JSON.stringify(legacy) === JSON.stringify(job)) return sample
+      if (teams.includes(job.team)) return job
+      const assigned = people.filter((p) => job.crew.includes(p.id))
+      return { ...job, team: assigned[0]?.team ?? groupOn(job.date, 'N') }
+    })
+  }
+  return { ...data, plans, threeCrews: true }
+}
 export function candidates(
   sailing: Sailing,
   logs: Entry[],
@@ -461,7 +495,7 @@ export function decide(data: Store, q: Ticket, status: Decision['status'], reaso
   return { ...data, edits, decisions: { ...data.decisions, [q.requestId]: decision } }
 }
 
-export const trainingLog = '2026-04-04_GM023'
+export const trainingLog = raw[4].find((e) => e.day === 4 && e.level === '높음' && e.first === 270)!.id
 export const trainingPlan = 'AR01-0507'
 export function aprilAssignment(): Sailing {
   const shift = raw[4].filter((e) => e.day === 4 && e.level === '높음')

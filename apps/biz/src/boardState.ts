@@ -32,7 +32,7 @@ export function initialBoard(now = Date.now()): Filters {
     /^\d{4}-\d\d-\d\d$/.test(v.date)
   )
     return v
-  return { date: day, kind: h >= 8 && h < 20 ? 'D' : 'N', query: '', all: false, hourly: false }
+  return { date: day, kind: h >= 7 && h < 19 ? 'D' : 'N', query: '', all: false, hourly: false }
 }
 export function rememberBoard(v: Filters) {
   last = v
@@ -52,7 +52,7 @@ export function watchFor(date: string, type: string): WatchInfo | undefined {
   const b = briefing ?? stored('kit.briefing.v2')
   return b?.date === date &&
     b.type === type &&
-    b.slots?.length === 12 &&
+    b.slots?.length === 11 &&
     Array.isArray(b.peaks) &&
     Array.isArray(b.weather)
     ? b

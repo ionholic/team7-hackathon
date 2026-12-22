@@ -68,7 +68,7 @@ export function Planner() {
         {!kit && <MonthSelectPlan />}
         <button className="outline" onClick={() => go('roster')}>
           <CalendarCheck2 />
-          3조 교대 예시 보기
+          3조 2교대 근무표
         </button>
         {!kit && (
           <button className="primary" onClick={() => show({ kind: 'import' })}>

@@ -40,7 +40,7 @@ export function supportPool(roster: Roster, date: string, p: Worker) {
   )
 }
 export function slotStart(date: string, p: Worker, slot: number) {
-  return (((duty(date, p.group) === 'D' ? 8 : 20) + slot) % 24) * 60
+  return (((duty(date, p.group) === 'D' ? 7 : 19) + slot) % 24) * 60
 }
 export function minutes(clock: string) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock)) return NaN

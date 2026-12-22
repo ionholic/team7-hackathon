@@ -1,17 +1,16 @@
+import { isSupport } from './rotation.ts'
 // 12월 교대 편성 예시. 4·5월의 가상 야간 실적과 인원 식별자만 공유한다.
 import { pad, people } from './model.ts'
 import { offsetDate } from './operations.ts'
 
 export const referenceDay = '2026-12-21'
-export const groups = ['A', 'B', 'C'] as const
-export type Group = (typeof groups)[number]
-const cycle = ['D', 'D', 'N', 'N', 'OFF', 'OFF'] as const
-export type Duty = (typeof cycle)[number]
+import { groups, duty, type Group, type Duty } from './rotation.ts'
+export { groups, duty, type Group, type Duty } from './rotation.ts'
 export const codes = { D: '주', N: '야', OFF: '휴' } as const
 export const duties = { D: '주간', N: '야간', OFF: '휴무' } as const
 export const clocks = {
-  D: { start: '08:00', end: '20:00' },
-  N: { start: '20:00', end: '08:00' },
+  D: { start: '07:00', end: '18:00' },
+  N: { start: '19:00', end: '06:00' },
   OFF: { start: '00:00', end: '00:00' },
 } as const
 // 기존 시연 기간을 보존하고 실제 조회일 전후도 같은 가상 순환 규칙으로 표시한다.
@@ -25,21 +24,16 @@ export const rosterMonths = [
     ...[-2, 5].map((n) => offsetDate(todayKst, n).slice(0, 7)),
   ]),
 ].sort()
-export const workers = people.map(({ id, name }, i) => ({
+export const workers = people.map(({ id, name, team }, i) => ({
   id,
   name,
-  group: groups[Math.floor(i / 17)],
+  group: team,
   position: i % 17,
 }))
 export type Worker = (typeof workers)[number]
 export const member = (id: string) => workers.find((p) => p.id === id)!
 export const members = (group: Group) => workers.filter((p) => p.group === group)
 export const myId = 'GM001'
-export function duty(date: string, group: Group): Duty {
-  const day = (Date.parse(date) - Date.parse('2026-12-01')) / 86400000
-  const i = day + groups.indexOf(group) * 2
-  return cycle[((i % 6) + 6) % 6]
-}
 export function monthDates(month: string) {
   const [year, m] = month.split('-').map(Number)
   const length = new Date(Date.UTC(year, m, 0)).getUTCDate()
@@ -70,7 +64,7 @@ export const key = (date: string, id: string) => date + '_' + id
 export function record(roster: Roster, date: string, p: Worker): Change {
   return (
     roster[key(date, p.id)] ?? {
-      slot: p.position < 12 ? [6, 5, 7][p.position % 3] : 3 + (p.position % 2),
+      slot: p.position < 12 ? [7, 5, 6][p.position % 3] : 3 + (p.position % 2),
       revision: 1,
     }
   )
@@ -83,11 +77,11 @@ export function station(date: string, p: Worker) {
   const no = kind === 'D' ? berth : 5 - berth
   return berth + '선석 · 가상해운' + pad(no) + '호 · ' + (berth === 1 ? '컨테이너' : '벌크')
 }
-export const clockAt = (type: Duty, slot: number) => pad(((type === 'D' ? 8 : 20) + slot) % 24) + ':00'
+export const clockAt = (type: Duty, slot: number) => pad(((type === 'D' ? 7 : 19) + slot) % 24) + ':00'
 export function pauseLabel(type: Duty, slot: number) {
   return type === 'OFF'
     ? '—'
-    : (type === 'N' && slot >= 4 ? '익일 ' : '') + clockAt(type, slot) + '–' + clockAt(type, slot + 1)
+    : (type === 'N' && slot >= 5 ? '익일 ' : '') + clockAt(type, slot) + '–' + clockAt(type, slot + 1)
 }
 export const dutyClock = (type: Duty) =>
   type === 'OFF'
@@ -156,7 +150,7 @@ export function shift(roster: Roster, date: string, p: Worker) {
     { slot, revision } = record(roster, date, p)
   const endDate = type === 'N' ? offsetDate(date, 1) : date
   const instant = (h: number) =>
-    offsetDate(date, type === 'N' && h >= 4 ? 1 : 0) + 'T' + clockAt(type, h) + ':00+09:00'
+    offsetDate(date, type === 'N' && h >= 5 ? 1 : 0) + 'T' + clockAt(type, h) + ':00+09:00'
   return {
     date,
     type,
@@ -186,7 +180,7 @@ export function rosterSheet(roster: Roster, month: string) {
       return [
         date,
         '일월화수목금토'[weekday(date)],
-        ...groups.map((g) => duties[duty(date, g)]),
+        ...groups.map((g) => (isSupport(date, g) ? '주간 지원' : duties[duty(date, g)])),
         counts.D,
         counts.N,
         counts.OFF,

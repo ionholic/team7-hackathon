@@ -73,12 +73,12 @@ function Chapter({
   )
 }
 function BerthChart({ night = false }: { night?: boolean }) {
-  const hours = night ? [8, 4, 0] : [12, 8, 6],
+  const hours = night ? [8, 3, 0] : [11, 8, 6],
     offset = night ? [0, 8, 0] : [0, 1, 5]
   return (
     <div className={'mgChart ' + (night ? 'mgBlue' : '')}>
       <div>
-        <b>{night ? '야간　20–08시' : '주간　08–20시'}</b>
+        <b>{night ? '야간　19–06시' : '주간　07–18시'}</b>
         <strong>{night ? '보통' : '높음'}</strong>
       </div>
       {hours.map((h, i) => (
@@ -86,14 +86,14 @@ function BerthChart({ night = false }: { night?: boolean }) {
           <span>{'ABC'[i]}선</span>
           <div>
             {!!h && (
-              <i style={{ width: (h / 12) * 100 + '%', marginLeft: (offset[i] / 12) * 100 + '%' }} />
+              <i style={{ width: (h / 11) * 100 + '%', marginLeft: (offset[i] / 11) * 100 + '%' }} />
             )}
           </div>
           <span>{h ? h + '시간' : '–'}</span>
         </div>
       ))}
       <div className="mgResult">
-        {night ? '12' : '26'}시간 ÷ 12시간 <b>평균 {night ? '1.0' : '2.2'}척</b>
+        {night ? '11' : '25'}시간 ÷ 11시간 <b>평균 {night ? '1.0' : '2.3'}척</b>
       </div>
     </div>
   )
@@ -226,7 +226,7 @@ export function ManagerGuide() {
           <div className="mgMap">
             <div>
               <strong>공개 조회</strong>
-              <b>08–20시 / 20–08시</b>
+              <b>07–18시 / 19–06시</b>
               <p>
                 KIT 컨테이너 터미널의 접안·출항 예정과 상태를 봅니다. 기상청 광양시 관측과 부두 인근
                 예보를 구분하세요.
@@ -264,7 +264,7 @@ export function ManagerGuide() {
         <Chapter
           n={2}
           title="어느 조에 지원 인력이 더 필요할까요?"
-          lead="광양항의 이지현 반장은 먼저 선박이 겹치는 시간을 봅니다. 같은 12시간 근무라도 동시에 맡는 배가 다릅니다."
+          lead="광양항의 이지현 반장은 먼저 선박이 겹치는 시간을 봅니다. 같은 11시간 근무라도 동시에 맡는 배가 다릅니다."
           tip={
             <>
               <b>선박 현황</b>에서 날짜와 근무조를 선택하세요. 막대가 높은 시간대에 쉴 사람과 호출을
@@ -278,7 +278,7 @@ export function ManagerGuide() {
             <BerthChart night />
           </div>
           <div className="mgNote">
-            <b>주간에 먼저 지원을 검토합니다.</b> 세 선박의 접안 시간을 합하면 26시간입니다. 한 사람이
+            <b>주간에 먼저 지원을 검토합니다.</b> 세 선박의 접안 시간을 합하면 25시간입니다. 한 사람이
             일한 시간과는 다릅니다.
           </div>
           <p className="mgFine">
@@ -302,19 +302,19 @@ export function ManagerGuide() {
         >
           <div className="mgNight">
             <div className="mgChartTitle">
-              <b>12월 22일 20시 → 23일 08시</b>
+              <b>12월 22일 19시 → 23일 06시</b>
               <span>주황 점은 기상 확인 구간</span>
             </div>
             <div className="mgHours">
-              {[3, 2, 2.5, 3, 3, 3, 3, 3, 2, 2, 1, 0].map((v, i) => (
+              {[2, 3, 2, 2.5, 3, 3, 3, 3, 3, 2, 2].map((v, i) => (
                 <div key={i}>
-                  <span>{i >= 4 && i <= 7 ? '●' : ''}</span>
+                  <span>{i >= 5 && i <= 8 ? '●' : ''}</span>
                   <div>
-                    <i style={{ height: (v / 3) * 100 + '%' }} data-focus={i >= 3 && i < 8}>
+                    <i style={{ height: (v / 3) * 100 + '%' }} data-focus={i >= 4 && i < 9}>
                       {v || ''}
                     </i>
                   </div>
-                  <small>{String((20 + i) % 24).padStart(2, '0')}시</small>
+                  <small>{String((19 + i) % 24).padStart(2, '0')}시</small>
                 </div>
               ))}
             </div>
