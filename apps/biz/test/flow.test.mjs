@@ -17,7 +17,7 @@ test('입항 원표본과 신규 입항 없는 날을 보존한다', () => {
   assert.deepEqual(arrivals[16], [305, 342, 600])
   for (const x of series())
     assert.deepEqual(
-      x.ships.filter(s=>!s.prior).map((s) => s.arrival),
+      x.ships.filter((s) => !s.prior).map((s) => s.arrival),
       arrivals[x.n - 1],
     )
   assert.equal(stamp(300), '익일 00:00')
@@ -66,7 +66,7 @@ test('시각 이동과 지원 조건 29,280개 조합에서 시간 보존, 착�
               assert.ok(t.ready <= t.start && t.start < t.finish && t.finish + t.close < t.ship.depart)
             }
             for (const g of betweenInspections(x)) {
-              assert.equal(g.span, g.duty + g.desk+g.idle+g.check + g.watch + g.free)
+              assert.equal(g.span, g.duty + g.desk + g.idle + g.check + g.watch + g.free)
               assert.ok(g.best <= g.free)
             }
           }
@@ -82,7 +82,9 @@ test('길어 보이는 검수 간격에서 즉시 대기와 실제 업무를 분
       from: 'A',
       to: 'A',
       span: 213,
-      duty: 33, desk:0,idle:0,
+      duty: 33,
+      desk: 0,
+      idle: 0,
       check: 10,
       watch: 142,
       free: 28,
@@ -141,4 +143,80 @@ test('날짜를 넘긴 가상 선박과 개인 구간이 내보내기 표와 같
       readFileSync(new URL('../fixtures/flow/' + name + '.csv', import.meta.url), 'utf8'),
     )
   }
+})
+
+test('선적 종료, 출항, 서류 회신과 실제 인수는 서로 다른 사건이다', () => {
+  const r = runNight(4),
+    s = r.followup.ship
+  assert.deepEqual(
+    [s.cargoEnd, s.depart, ...r.followup.log.map((x) => x.start), r.end],
+    [407, 467, 486, 634, 681],
+  )
+  assert.deepEqual([r.free, r.best, r.idle, r.desk], [75, 59, 124, 60])
+  const p = runNight(4, { pass: true })
+  assert.equal(p.followup.handed, true)
+  assert.deepEqual([p.best, p.end, p.desk], [131, 660, 32])
+  assert.equal(p.followup.log.at(-1).owner, '당직 검수사')
+  for (const support of [1, 2, 3]) {
+    const pending = runNight(4, { pass: true, support })
+    assert.deepEqual(pending.blocks, r.blocks)
+    assert.equal(pending.followup.handed, false)
+    assert.equal(runNight(13, { split: true, support }).assigned, false)
+    assert.equal(runNight(10, { relief: true, support }).reliefAt, undefined)
+  }
+  assert.deepEqual(runNight(4, { reply: 0 }).blocks, r.blocks)
+  assert.equal(runNight(4, { reply: -1 }).followup.pending, true)
+  assert.equal(runNight(4, { scope: 1 }).followup.log.length, 0)
+})
+test('입항 전과 전조 출항분을 처리하며 별도 의뢰가 있어야 장치장에 간다', () => {
+  const a = runNight(3),
+    b = runNight(19),
+    c = runNight(6)
+  assert.ok(a.followup.ship.depart < 0 && a.followup.log[0].start > 0)
+  assert.equal(a.inspect, 0)
+  assert.ok(b.preCheck.b <= b.followup.ship.arrival)
+  assert.equal(c.followup.log[0].where, '장치장')
+  assert.ok(c.followup.log[0].start >= c.followup.ship.cargoEnd)
+  assert.equal(c.followup.pending, true)
+  assert.equal(runNight(6, { scope: 3 }).followup.log.length, 0)
+  assert.equal(runNight(3, { noCarry: true }).followup.ship, undefined)
+  assert.equal(runNight(3, { noCarry: true }).free, 0)
+  assert.equal(
+    series()
+      .flatMap((x) => x.ships)
+      .filter((s) => s.excluded).length,
+    5,
+  )
+})
+test('중복 계상과 무단 재호출 방지, 승인 미확인 상태는 여유에서 제외', () => {
+  for (const o of [
+    {},
+    { scope: 4, reply: 180 },
+    { scope: 2, pass: true },
+    { hold: true },
+    { noCarry: true },
+    { sky: 1, split: true, relief: true, pass: true, extra: 60 },
+  ]) {
+    for (const r of series(o)) {
+      assert.equal(r.active + r.idle + r.watch + r.free, r.end)
+      if (o.hold) assert.equal(r.free, 0)
+      let t = 0
+      for (const b of r.blocks) {
+        assert.equal(b.a, t)
+        assert.ok(b.b > b.a)
+        t = b.b
+      }
+      for (const x of r.followup.log)
+        if (x.start != null && x.owner === '야간 담당') assert.ok(x.start < 660 && x.end <= r.end)
+      let start = 720
+      for (const j of r.tasks.filter((x) => x.handover)) {
+        assert.ok(j.start >= start + j.prep)
+        start = j.finish + j.close
+      }
+    }
+  }
+  assert.deepEqual(
+    [30, 60, 90].map((m) => series().filter((x) => x.best >= m).length),
+    [53, 33, 16],
+  )
 })

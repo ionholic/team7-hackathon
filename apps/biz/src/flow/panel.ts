@@ -35,11 +35,17 @@ function tone(r: Night) {
   return r.best >= r.target ? 'good' : r.free >= r.target ? 'mid' : 'bad'
 }
 function explain(r: Night) {
-  if(r.followup.pending) return '후속 업무가 남았습니다. 인수 상태를 확인하세요.'
-  if(r.followup.handed) return '당직 검수사가 회신 처리를 이어받습니다.'
-  if(r.followup.review) return r.previousOnly?'전조의 검수 기록을 사무실에서 대조합니다.':r.scope===4?'양하 뒤 장치장과 검수 기록을 대조합니다.':'출항 뒤에도 대조할 서류가 남습니다.'
-  if(r.preCheck)return '입항 전에 작업 의뢰와 목록부터 확인합니다.'
-  if(r.idle && r.best<r.target)return '이탈할 수 있는지 확인이 필요한 대기가 있습니다.'
+  if (!r.followup.ship) return '배정된 의뢰가 없습니다. 대기와 퇴근 지시를 확인하세요.'
+  if (r.followup.pending) return '후속 업무가 남았습니다. 인수 상태를 확인하세요.'
+  if (r.followup.handed) return '당직 검수사가 회신 처리를 이어받습니다.'
+  if (r.followup.review)
+    return r.previousOnly
+      ? '전조의 검수 기록을 사무실에서 대조합니다.'
+      : r.scope === 4
+        ? '양하 뒤 장치장과 검수 기록을 대조합니다.'
+        : '출항 뒤에도 대조할 서류가 남습니다.'
+  if (r.preCheck) return '입항 전에 작업 의뢰와 목록부터 확인합니다.'
+  if (r.idle && r.best < r.target) return '이탈할 수 있는지 확인이 필요한 대기가 있습니다.'
   if (r.best >= r.target)
     return r.queue
       ? '검수가 밀려도 연속으로 쉴 시간이 남습니다.'
@@ -63,21 +69,21 @@ function summary(r: Night, worker: boolean) {
   const delta = r.end - 660
   const newly = r.ships
     .filter((s) => !s.prior)
-    .map((s) => s.code + '선 ' + stamp(s.arrival)+(s.excluded?' (의뢰 외)':''))
+    .map((s) => s.code + '선 ' + stamp(s.arrival) + (s.excluded ? ' (의뢰 외)' : ''))
     .join(' · ')
   return `<section class="hero" aria-live="polite">
     <div class="line"><strong>${label(r.n)} 야간　·　${skies[r.sky]}　·　${count(r)}척 신규 입항</strong><b class="pill ${tone(r)}">${r.target}분 · 확인분 기준　${r.status}</b></div>
     <h2>${explain(r)}</h2>
-    <p>${newly || '신규 입항 없음'}　/　${r.hasPrior?"기접안 A선 포함":r.previousOnly?"전조 출항분":"기접안선 배정 없음"} · ${worker ? '내 검수' : '야간 담당자 검수'} ${r.mine.length}건</p>
+    <p>${newly || '신규 입항 없음'}　/　${r.hasPrior ? '기접안 A선 포함' : r.previousOnly ? '전조 출항분' : '기접안선 배정 없음'} · ${worker ? '내 검수' : '야간 담당자 검수'} ${r.mine.length}건</p>
     <div class="stats">
       <div>직접 업무<b>${r.active}<small>분</small></b><span>강도 4–5 검수 ${r.high}분</span></div>
-      <div>예상 퇴근<b>${clock(r.end)}</b><span>${delta?'예정 +'+delta+'분':'예정과 같음'}</span></div>
+      <div>예상 퇴근<b>${clock(r.end)}</b><span>${delta ? '예정 +' + delta + '분' : '예정과 같음'}</span></div>
       <div>이탈 가능 합계<b>${r.free}<small>분</small></b><span>${r.windows.length}개 구간</span></div>
       <div>최장 연속<b class="bright" data-best>${r.best}<small>분</small></b><span>${l ? clock(l.a) + ' – ' + clock(l.b) : '해당 구간 없음'}</span></div>
     </div>
-    <div class="intensity"><small>강도 4–5 검수　${r.high}분 / 검수 ${r.inspect}분</small><div><i style="width:${100*r.high/Math.max(1,r.inspect)}%"></i></div></div>
+    <div class="intensity"><small>강도 4–5 검수　${r.high}분 / 검수 ${r.inspect}분</small><div><i style="width:${(100 * r.high) / Math.max(1, r.inspect)}%"></i></div></div>
     ${scale(r)}
-    ${r.idle?`<p class="unconfirmed">이탈 미확인 ${r.idle}분은 여유에서 제외했습니다. 실제 휴게는 별도 확인이 필요합니다.</p>`:''}
+    ${r.idle ? `<p class="unconfirmed">이탈 미확인 ${r.idle}분은 여유에서 제외했습니다. 실제 휴게는 별도 확인이 필요합니다.</p>` : ''}
     ${
       gaps.length
         ? `<div class="explain">${gaps
@@ -85,16 +91,15 @@ function summary(r: Night, worker: boolean) {
               (
                 g,
               ) => `<div><b>${g.from}선 ${clock(g.a)} 종료 – ${g.to}선 ${clock(g.b)} 시작　·　검수 사이 ${g.span}분</b>
-      <small>정리·준비 ${g.duty}분　+　재확인 ${g.check}분${g.desk?" + 서류·대조 "+g.desk+"분":""}${g.idle?" + 미확인 "+g.idle+"분":""}　+　호출 대기 ${g.watch}분　+　<strong>이탈 가능 ${g.free}분</strong>${g.best < g.free ? ' (최장 ' + g.best + '분)' : ''}</small></div>`,
+      <small>정리·준비 ${g.duty}분　+　재확인 ${g.check}분${g.desk ? ' + 서류·대조 ' + g.desk + '분' : ''}${g.idle ? ' + 미확인 ' + g.idle + '분' : ''}　+　호출 대기 ${g.watch}분　+　<strong>이탈 가능 ${g.free}분</strong>${g.best < g.free ? ' (최장 ' + g.best + '분)' : ''}</small></div>`,
             )
             .join('')}</div>`
         : ''
     }
-    <p class="outcome">${w ? '근무 전체 이탈 가능　' + w + '　/　' : ''}예상 퇴근 <b>${stamp(r.end)}</b>${delta ? '　+' + delta + '분' : ''}${worker?' · 아래에서 내 귀가 시간으로 계산':''}</p>
+    <p class="outcome">${w ? '근무 전체 이탈 가능　' + w + '　/　' : ''}예상 퇴근 <b>${stamp(r.end)}</b>${delta ? '　+' + delta + '분' : ''}${worker ? ' · 아래에서 내 귀가 시간으로 계산' : ''}</p>
   </section>`
 }
 function comparison(r: Night, base: Night, worker: boolean) {
-
   return `<div class="compare">
     <div><small>최장 연속</small><b>${base.best} → ${r.best}분</b></div>
     <div><small>강도 4–5 검수</small><b>${base.high} → ${r.high}분</b></div>
@@ -109,11 +114,12 @@ function detail(r: Night) {
     <div class="fleet">${r.ships
       .map(
         (s) => `<div>
-      <strong>${s.code}선　${s.carry?'전조 출항':s.prior?'이미 접안':'신규 입항'} · ${s.operation}</strong><small>${s.prior ? '전조에서 인계' : '표본 입항 ' + stamp(s.observed!)}</small>
+      <strong>${s.code}선　${s.carry ? '전조 출항' : s.prior ? '이미 접안' : '신규 입항'} · ${s.operation}</strong><small>${s.prior ? '전조에서 인계' : '표본 입항 ' + stamp(s.observed!)}</small>
       <div class="times">${[
         ['예정 입항', s.eta],
         ['적용 입항', s.arrival],
         ['접안', s.berth],
+        ['대상분 종료', s.cargoEnd],
         ['출항 추정', s.depart],
       ]
         .map(([k, t]) => `<span>${k}<b>${stamp(+t)}</b></span>`)
@@ -122,7 +128,7 @@ function detail(r: Night) {
       )
       .join('')}</div>
     <div class="entries tasks">${r.tasks.map((t) => `<div><time>${clock(t.start)} – ${clock(t.finish)}</time><span>${t.ship.code}선 ${t.ship.operation}　${t.title} · ${t.work}분<small>착수 가능 ${stamp(t.ready)}　·　${t.queue ? '순번 지연 ' + t.queue + '분' : '바로 착수'}　·　강도 ${t.grade}/5</small></span><b>${t.backup ? '별도 조' : t.handover ? '주간조 가정' : '야간 담당'}</b></div>`).join('')}</div>
-    ${r.routed.length?`<p class="actionText">현장 반장 확인 · 예정된 재확인 중 ${r.routed.length}건은 기존 업무와 겹칩니다. 원담당 시간에는 포함하지 않았습니다. ${r.routed.map(c=>clock(c.t)+' '+c.reason+' '+c.len+'분').join(' / ')}</p>`:''}
+    ${r.routed.length ? `<p class="actionText">현장 반장 확인 · 예정된 재확인 중 ${r.routed.length}건은 기존 업무와 겹칩니다. 원담당 시간에는 포함하지 않았습니다. ${r.routed.map((c) => clock(c.t) + ' ' + c.reason + ' ' + c.len + '분').join(' / ')}</p>` : ''}
     <p>별도 조와 다음 조의 근무는 합산하지 않습니다. 착수 순서는 작업 준비가 끝나는 시각을 따릅니다. 주간조는 07시 이후 준비합니다. 06~07시 인수 공백은 반장이 확인해야 합니다. 의뢰 외 선박의 현장 작업은 집계하지 않습니다.</p></section>`
 }
 const ordered = [...Array(61)].map((_, i) => i + 1)
@@ -130,13 +136,13 @@ function pick(params: URLSearchParams, key: string, values: number[], fallback: 
   const v = Number(params.get(key))
   return params.has(key) && values.includes(v) ? v : fallback
 }
-const keys = ['early', 'relief', 'split', 'pass','hold','noCarry'] as const
+const keys = ['early', 'relief', 'split', 'pass', 'hold', 'noCarry'] as const
 export function decode(params: URLSearchParams) {
   const n = pick(params, 'night', ordered, 10)
   const opts: Options = {
-    scope: pick(params,'scope',[0,1,2,3,4],0),
-    support:pick(params,'support',[0,1,2,3],0),
-    reply:pick(params,'reply',[0,-1,30,90,180],0),
+    scope: pick(params, 'scope', [0, 1, 2, 3, 4], 0),
+    support: pick(params, 'support', [0, 1, 2, 3], 0),
+    reply: pick(params, 'reply', [0, -1, 30, 90, 180], 0),
     target: pick(params, 'target', [30, 60, 90], 60),
     extra: pick(params, 'extra', [0, 30, 45, 90], 0),
     shift: pick(params, 'shift', [0, 60, 120], 0),
@@ -148,7 +154,7 @@ export function decode(params: URLSearchParams) {
 function encode(n: number, o: Options) {
   const p = new URLSearchParams({ night: String(n) })
   if (o.sky !== undefined) p.set('sky', String(o.sky))
-  for (const k of ['target', 'extra', 'shift','scope','support','reply'] as const)
+  for (const k of ['target', 'extra', 'shift', 'scope', 'support', 'reply'] as const)
     if (o[k] && (k !== 'target' || o[k] !== 60)) p.set(k, String(o[k]))
   for (const k of keys) if (o[k]) p.set(k, '1')
   return p
@@ -205,8 +211,8 @@ function controls(r: Night, o: Options, worker: boolean) {
         skies.map((s, i) => [i, s + (r.defaultSky === i ? ' · 기준' : '')]),
         r.sky,
       )}
-      ${select('shift', '첫 신규선 입항', !arrivals[r.n-1].length ? [[0, '신규선 없음']] : delayed, o.shift || 0, !arrivals[r.n-1].length)}
-      ${select('extra', '잔량 검수 연장', extra, o.extra || 0,!r.hasPrior)}
+      ${select('shift', '첫 신규선 입항', !arrivals[r.n - 1].length ? [[0, '신규선 없음']] : delayed, o.shift || 0, !arrivals[r.n - 1].length)}
+      ${select('extra', '잔량 검수 연장', extra, o.extra || 0, !r.hasPrior)}
       ${select(
         'target',
         '연속 시간 기준',
@@ -221,10 +227,10 @@ function controls(r: Night, o: Options, worker: boolean) {
       ${conditional('split', '중복 검수 분담', '겹친 신규선 1척 · 최장 ' + duration(runNight(r.n, { ...o, split: true })))}
     </div>
     <div class="options extraops">
-      ${conditional('hold','이탈 승인 미확인','남은 시간을 여유에서 제외')}
-      ${conditional('noCarry','기접안선 배정 제외','신규 의뢰와 전조 기록만 검토')}
+      ${conditional('hold', '이탈 승인 미확인', '남은 시간을 여유에서 제외')}
+      ${conditional('noCarry', '전조 배정 제외', '신규 의뢰만 남기기')}
     </div>
-    ${!r.canHelp && (o.split||o.relief)?'<p class="actionText">지원 인수가 성립되지 않아 원래 담당자가 계속 맡습니다.</p>':''}
+    ${!r.canHelp && (o.split || o.relief) ? '<p class="actionText">지원 인수가 성립되지 않아 원래 담당자가 계속 맡습니다.</p>' : ''}
     ${o.relief && r.canHelp ? `<p>${r.reliefAt === undefined ? '인수할 호출 대기가 없습니다.' : clock(r.reliefAt) + '부터 최대 90분 동안 무전만 넘깁니다. 서류와 실물 재확인은 본인이 맡습니다.'}</p>` : ''}
     ${o.split && r.canHelp ? `<p>${r.assigned ? '별도 조가 ' + r.tasks.find((t) => t.backup)!.ship.code + '선 검수를 맡습니다. 뒤의 작업을 야간에 더 맡으면 퇴근이 늦어질 수도 있습니다.' : '별도 조에 넘길 중복 신규선이 없습니다.'}</p>` : ''}
     <h4>기준 → 현재 조건</h4>
@@ -243,10 +249,10 @@ function save(name: string, table: (string | number)[][]) {
 class ShiftFlow extends HTMLElement {
   private pane = this.attachShadow({ mode: 'open' })
   private worker = false
-  private logs=new Map<number,PrivateLog>()
-  private record(){
-    const n=this.state.n
-    if(!this.logs.has(n))this.logs.set(n,initialLog())
+  private logs = new Map<number, PrivateLog>()
+  private record() {
+    const n = this.state.n
+    if (!this.logs.has(n)) this.logs.set(n, initialLog())
     return this.logs.get(n)!
   }
   private state = decode(new URLSearchParams())
@@ -283,17 +289,19 @@ class ShiftFlow extends HTMLElement {
     })
     this.pane.addEventListener('change', (e) => {
       const el = e.target as HTMLSelectElement
-      if(el.hasAttribute('data-actual')){
-        const time=(el as unknown as HTMLInputElement).valueAsNumber/60000
-        this.record().actual=Number.isFinite(time)?300+time:0
+      if (el.hasAttribute('data-actual')) {
+        const time = (el as unknown as HTMLInputElement).valueAsNumber / 60000
+        this.record().actual = Number.isFinite(time) ? 300 + time : 0
         this.draw()
         return
       }
       const name = el.dataset.name
-      if(name && ['home','prep','next','fatigue','rest'].includes(name)){
-        this.record()[name as keyof PrivateLog]=Number(el.value)
+      if (name && ['home', 'prep', 'next', 'fatigue', 'rest'].includes(name)) {
+        this.record()[name as keyof PrivateLog] = Number(el.value)
         this.draw()
-        this.pane.querySelector<HTMLSelectElement>('[data-name="'+name+'"]')?.focus({preventScroll:true})
+        this.pane
+          .querySelector<HTMLSelectElement>('[data-name="' + name + '"]')
+          ?.focus({ preventScroll: true })
         return
       }
       if (name === 'night') this.state = { n: +el.value, opts: { target: this.state.opts.target } }
@@ -344,8 +352,8 @@ class ShiftFlow extends HTMLElement {
       ${summary(r, worker)}
       <div class="line note"><span>입항 시각은 공개 표본에서 가져왔습니다. 접안·출항·작업·휴게 기회는 가정입니다.</span>
       <a href="${url}" target="_blank" rel="noreferrer">${worker ? '같은 조건으로 쉼표 비즈 열기' : '같은 조건으로 개인용 쉼표 열기'} ↗</a></div>
-      ${orders(r,o,worker)}
-      ${worker?recovery(r,this.record()):''}
+      ${orders(r, o, worker)}
+      ${worker ? recovery(r, this.record()) : ''}
       ${controls(r, o, worker)}
       ${detail(r)}
       ${calendar(r)}

@@ -156,7 +156,8 @@ function History({ a, set }: { a: AssignmentInput; set: (d: Partial<AssignmentIn
   return (
     <>
       <div className="sc-hint">
-        20:00부터 01:40까지 340분입니다. 대기가 늘면 실작업이 줄어들 수 있습니다.
+        20:00부터 01:40까지 340분입니다. 입항 전 목록 확인과 배정된 서류 대조도 실작업에 포함하세요. 호출
+        대기는 별도입니다.
       </div>
       <div className="sc-line">
         <span style={{ flex: a.work, background: '#167c76' }} />
@@ -797,6 +798,14 @@ export function Simulator({ lab = false, onClose }: { lab?: boolean; onClose?: (
               ? '개인 입력은 관리자 화면으로 전환하면 지워집니다.'
               : '관리자 추정에는 개인 수면이나 응답을 쓰지 않습니다.'}{' '}
             실제 배정에는 반영되지 않습니다.
+            <br />이 비교는 새벽의 한 구간만 다룹니다. 출항 뒤 정정 문의와 인계는{' '}
+            <a
+              style={{ color: 'inherit', textDecoration: 'underline' }}
+              href={personal ? './쉼표.html#worker?night=4' : './index.html#flow?night=4'}
+            >
+              4월 4일 야간 근무표
+            </a>
+            에서 따로 확인하세요.
           </span>
         </div>
       </div>
